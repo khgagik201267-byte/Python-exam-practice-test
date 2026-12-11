@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Python · 40 տարբերակ</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: upbeat study companion, bright and encouraging
+   IDEA: a colourful exam booklet, each question type its own colour tab
+   PICTURE: the 40-variant board on top, then the exam with coloured type tabs and a live progress ring
+   COLOUR and TYPE: violet #6c3cf0 lead, sunny #ffd23f support, coral #ff5d73 accent; Noto Sans Armenian + JetBrains Mono
+   LAYOUT: hero with variant grid, sticky progress bar, single exam column, results card */
+:root{color-scheme:light dark;--bg:#f6f3ff;--card:#ffffff;--ink:#1c1530;--mute:#6b6385;--line:#e4dcfb;--v:#6c3cf0;--y:#ffd23f;--c:#ff5d73;--g:#18b97a;--code:#1e1833}
+@media (prefers-color-scheme:dark){:root{--bg:#14111f;--card:#1f1a30;--ink:#efeaff;--mute:#a79fc4;--line:#342c4f}}
+@supports (color:light-dark(#000,#fff)){:root{--bg:light-dark(#f6f3ff,#14111f);--card:light-dark(#ffffff,#1f1a30);--ink:light-dark(#1c1530,#efeaff);--mute:light-dark(#6b6385,#a79fc4);--line:light-dark(#e4dcfb,#342c4f)}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans Armenian",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:linear-gradient(135deg,#6c3cf0 0%,#9b4dff 45%,#ff5d73 100%);color:#fff;padding:clamp(28px,5vw,56px) max(5vw,16px) 36px}
+.hero .in{max-width:1100px;margin:0 auto}
+.hero h1{font-size:clamp(32px,5.5vw,52px);line-height:1.05;margin:0;text-wrap:balance;font-weight:800}
+.hero p{margin:10px 0 0;max-width:62ch;opacity:.92}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.pill{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:20px;padding:4px 12px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:10px;margin-top:24px}
+.vb{aspect-ratio:1;border-radius:16px;border:0;background:rgba(255,255,255,.95);color:#4b2bb8;font-weight:800;font-size:20px;display:grid;place-items:center;position:relative;box-shadow:0 4px 0 rgba(0,0,0,.15);transition:transform .15s}
+.vb:hover{transform:translateY(-3px)}
+.vb:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.vb.cur{background:var(--y);color:#1c1530}
+.vb small{position:absolute;bottom:4px;font-size:10px;font-weight:700;color:var(--g)}
+.who{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.who input{flex:1 1 240px;border-radius:12px;border:0;padding:12px 14px;font:16px inherit;min-height:46px}
+</style>
+<header class="hero"><div class="in">
+<h1>Python քննության պատրաստություն</h1>
+<p>40 խառը տարբերակ, ամեն մեկում 20 հարց և 100 միավոր, 90 րոպե։ Կոդը չես աշխատեցնում (dry run), ինչպես իսկական քննության ժամանակ։ Ամեն հարցի տակ սեղմիր «Ստուգել»․ թեստերը ստուգվում են ավտոմատ, իսկ գրավորների համար կտեսնես ճիշտ պատասխանն ու բացատրությունը և կգնահատես տրամաբանությունը, ոչ թե սինտաքսը։</p>
+<div class="pills"><span class="pill">1–4 · Թեստ</span><span class="pill">5–12 · Տեսություն</span><span class="pill">13–17 · Ծրագիր</span><span class="pill">18–20 · Debug</span></div>
+<div class="who"><input id="who" placeholder="Անուն, ազգանուն" autocomplete="name"></div>
+<div class="grid" id="grid"></div>
+</div></header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .in{max-width:1100px;margin:0 auto;padding:10px max(5vw,16px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.bar b{font-weight:800}
+.prog{flex:1 1 160px;height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--v),var(--c));transition:width .3s}
+.timer{font:700 16px "JetBrains Mono",monospace;background:var(--v);color:#fff;padding:5px 12px;border-radius:10px;white-space:nowrap}
+.timer.low{background:var(--c)}
+</style>
+<div class="bar"><div class="in"><b id="vname">Տարբերակ 1</b><div class="prog"><i id="pbar"></i></div><span id="pcount" style="white-space:nowrap">0/20</span><span class="timer" id="timer">90:00</span></div></div>
+
+<style>
+main{max-width:1100px;margin:0 auto;padding:26px max(5vw,16px) 90px}
+.q{background:var(--card);border-radius:20px;padding:20px 22px;margin:0 0 16px;border:1px solid var(--line);border-left:8px solid var(--tc);box-shadow:0 6px 20px -14px rgba(60,20,140,.4)}
+.qt{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.tag{background:var(--tc);color:#fff;font-size:13px;font-weight:700;border-radius:20px;padding:2px 10px}
+.num{font-weight:800;font-size:18px}
+.pts{margin-left:auto;font-weight:800;color:var(--tc);white-space:nowrap}
+.qb{white-space:pre-wrap;font-weight:600;font-size:16.5px}
+.t-mc{--tc:#3a86ff}.t-open{--tc:#8b5cf6}.t-code{--tc:#ff8a00}.t-debug{--tc:#ff4f7b}
+pre{background:var(--code);color:#e9e4ff;border-radius:14px;padding:14px 18px;overflow-x:auto;font:14.5px/1.6 "JetBrains Mono",monospace;margin:12px 0;max-width:720px}
+.kw{color:#ff8fd8}.st{color:#a5f3a0}.nm{color:#ffc46b}.fn{color:#8ecbff}.cm{color:#8b84a8}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin-top:10px}
+.opt{display:flex;align-items:center;gap:10px;padding:10px 14px;border:2px solid var(--line);border-radius:14px;cursor:pointer;min-height:48px;font-family:"JetBrains Mono","Noto Sans Armenian",monospace;font-size:15px}
+.opt:has(input:checked){border-color:var(--tc);background:color-mix(in srgb,var(--tc) 10%,transparent)}
+.opt input{accent-color:var(--tc);width:18px;height:18px}
+.opt.ok{border-color:var(--g);background:color-mix(in srgb,var(--g) 14%,transparent)}
+.opt.no{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+textarea{width:100%;min-height:150px;margin-top:10px;border:2px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg);color:var(--ink);font:15px/1.55 "JetBrains Mono","Noto Sans Armenian",monospace;resize:vertical;tab-size:4}
+textarea:focus,input:focus{outline:none;border-color:var(--tc,var(--v))}
+.fb{display:none;margin-top:12px;border-radius:14px;padding:12px 16px;background:color-mix(in srgb,var(--tc) 8%,var(--card));border:1px dashed var(--tc)}
+.fb.on{display:block}
+.fb .sc{font-weight:800}
+.fb details{margin-top:8px}.fb summary{cursor:pointer;font-weight:700;color:var(--tc)}
+.self{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.self button{border:2px solid var(--tc);background:transparent;color:var(--ink);border-radius:20px;padding:4px 12px;min-height:38px;font-weight:700}
+.self button.on{background:var(--tc);color:#fff}
+.act{margin-top:10px}
+.chk{border:2px solid var(--tc);background:transparent;color:var(--tc);border-radius:12px;padding:6px 18px;min-height:40px;font-weight:800}
+.chk:hover,.chk:focus-visible{background:var(--tc);color:#fff;outline:none}
+.verdict{font-weight:800;font-size:17px}
+.verdict span{margin-left:6px;opacity:.85}
+.verdict.good{color:var(--g)}.verdict.bad{color:var(--c)}.verdict.mid{color:#c98a00}
+.fb p{margin:4px 0}
+.fb .lbl{font-weight:800;margin:12px 0 2px;color:var(--tc)}
+.fb .hint{color:var(--mute);font-size:14px;margin-top:12px}
+.fb code{font-family:"JetBrains Mono",monospace;background:var(--line);border-radius:6px;padding:1px 6px}
+textarea[readonly]{opacity:.85}
+.opt:has(input:disabled){cursor:default}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,24px);opacity:0;pointer-events:none;z-index:20;padding:14px 24px;border-radius:16px;font-weight:800;font-size:18px;color:#fff;background:var(--v);box-shadow:0 10px 30px -10px rgba(0,0,0,.5);transition:opacity .25s,transform .25s;max-width:calc(100vw - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.good{background:var(--g)}.toast.bad{background:var(--c)}.toast.mid{background:var(--y);color:#1c1530}
+</style>
+<main>
+<div id="qs"></div>
+
+<style>
+.go{display:block;width:100%;max-width:420px;margin:24px auto 0;border:0;border-radius:18px;padding:16px;background:linear-gradient(90deg,var(--v),var(--c));color:#fff;font-weight:800;font-size:18px;min-height:56px;box-shadow:0 6px 0 #4b2bb8}
+.go:disabled{opacity:.6}
+.res{display:none;margin-top:28px;background:var(--card);border-radius:24px;padding:26px;border:1px solid var(--line);text-align:center}
+.res.on{display:block}
+.ring{--p:0;width:170px;height:170px;margin:0 auto;border-radius:50%;background:conic-gradient(var(--v) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.ring div{width:132px;height:132px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-weight:800;font-size:38px}
+.res h2{margin:14px 0 4px;font-size:26px}
+.res p{color:var(--mute);margin:4px 0}
+.chips{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{background:var(--bg);border-radius:12px;padding:8px 12px;font-size:14px}
+.chip b{color:var(--v)}
+.next{margin-top:16px;border:2px solid var(--v);background:transparent;color:var(--v);border-radius:14px;padding:10px 18px;font-weight:800;min-height:46px}
+</style>
+<button class="go" id="go">Ուղարկել պատասխանները</button>
+<div class="res" id="res">
+<div class="ring" id="ring"><div id="score">0</div></div>
+<h2 id="msg">Արդյունք</h2>
+<p id="sub"></p>
+<div class="chips" id="chips"></div>
+<button class="next" id="next">Հաջորդ տարբերակը →</button>
+</div>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const KW=['def','return','for','in','if','elif','else','while','import','lambda','try','except','finally','with','as','not','and','or','is','break','continue','True','False','None','del','pass','global'];
+const FN=['print','range','len','list','set','dict','tuple','map','filter','sorted','sum','max','min','int','str','float','bool','isinstance','open','input','type','abs','round','zip','enumerate','reversed'];
+function hl(code){
+  return code.split('\n').map(line=>{
+    const toks=line.match(/#.*$|"[^"]*"|'[^']*'|\b\d+(?:\.\d+)?\b|\b\w+\b|\s+|./g)||[];
+    return toks.map(t=>{
+      if(t[0]==='#')return `<span class="cm">${esc(t)}</span>`;
+      if(t[0]==='"'||t[0]==="'")return `<span class="st">${esc(t)}</span>`;
+      if(/^\d/.test(t))return `<span class="nm">${t}</span>`;
+      if(KW.includes(t))return `<span class="kw">${t}</span>`;
+      if(FN.includes(t))return `<span class="fn">${t}</span>`;
+      return esc(t)}).join('')}).join('\n');
+}
+
+/* ===== QUESTION BANK ===== */
+const MC=[
+["print(7 // 2 + 7 % 2)",["3","4","3.5","5"],1,"7 // 2 = 3, 7 % 2 = 1 → 4"],
+["x = [1, 2, 3]\ny = x\ny.append(4)\nprint(len(x))",["3","4","Error","None"],1,"y-ն և x-ը նույն ցուցակն են"],
+["print(bool(\"\") or not 0)",["False","True","0","Error"],1,"False or True → True"],
+["count = 0\nfor i in range(1, 10, 3):\n    count += 1\nprint(count)",["3","4","9","10"],0,"1, 4, 7"],
+["d = {\"a\": 1, \"b\": 2}\nd[\"a\"] = 5\nprint(len(d), d[\"a\"])",["2 1","3 5","2 5","Error"],2,"key-ը նույնն է, արժեքն է փոխվում"],
+["s = {1, 2, 2, 3, 3, 3}\nprint(len(s))",["6","3","1","Error"],1,"set-ը կրկնություններ չի պահում"],
+["x = 10\nwhile x > 3:\n    x -= 4\nprint(x)",["2","3","-2","6"],0,"10 → 6 → 2"],
+["nums = [3, 1, 2]\nr = nums.sort()\nprint(r)",["[1, 2, 3]","None","[3, 1, 2]","Error"],1,".sort()-ը վերադարձնում է None"],
+["t = (1, 2, 3)\nt[0] = 9\nprint(t)",["(9, 2, 3)","(1, 2, 3)","TypeError","None"],2,"tuple-ը immutable է"],
+["print(list(range(5, 0, -2)))",["[5, 3, 1]","[5, 4, 3, 2, 1]","[]","[5, 3, 1, -1]"],0,"5, 3, 1 (0-ը չի ներառվում)"],
+["print(\"abc\" * 2 + \"d\")",["abcabcd","abcd2","Error","abc2d"],0,"տողը կրկնվում է 2 անգամ"],
+["f = lambda x, y: x * y + 1\nprint(f(3, 4))",["13","12","7","Error"],0,"3*4+1 = 13"],
+["print(list(map(lambda x: x ** 2, [1, 2, 3])))",["[1, 4, 9]","[2, 4, 6]","[1, 2, 3]","14"],0,"ամեն տարր քառակուսի"],
+["print(list(filter(lambda x: x > 2, [1, 5, 2, 8])))",["[5, 8]","[1, 2]","[True, False]","[5, 2, 8]"],0,"մնում են > 2-ները"],
+["def f(n):\n    if n == 0:\n        return 0\n    return n + f(n - 1)\nprint(f(4))",["10","4","0","24"],0,"4+3+2+1+0"],
+["x = 5\nif x > 2 and x < 5:\n    print(\"A\")\nelif x == 5 or x < 0:\n    print(\"B\")\nelse:\n    print(\"C\")",["A","B","C","A B"],1,"x < 5 կեղծ է, իսկ x == 5 ճիշտ"],
+["a = [1, 2]\nb = [1, 2]\nprint(a == b, a is b)",["True True","True False","False False","False True"],1,"արժեքները հավասար են, օբյեկտները տարբեր"],
+["try:\n    print(10 / 0)\nexcept ZeroDivisionError:\n    print(\"err\")\nfinally:\n    print(\"end\")",["err","err end","end","Error"],1,"except, ապա finally"],
+["def f():\n    print(\"hi\")\nx = f()\nprint(x)",["hi","hi None","None","Error"],1,"return չկա → None"],
+["print(len({\"a\": [1, 2, 3], \"b\": 4}))",["2","4","5","1"],0,"2 key"],
+["s = \"Python\"\nprint(s[1:4], s[-1])",["yth n","Pyt n","yth o","ytho n"],0,"ինդեքս 1,2,3 և վերջինը"],
+["n = 0\nfor i in range(3):\n    for j in range(i):\n        n += 1\nprint(n)",["3","6","9","0"],0,"0 + 1 + 2"],
+["x = [1, 2, 3, 4]\nprint(x[::-1][1])",["3","2","4","1"],0,"[4,3,2,1]-ի 1-ին ինդեքսը"],
+["d = {}\nfor ch in \"aba\":\n    d[ch] = d.get(ch, 0) + 1\nprint(d)",["{'a': 2, 'b': 1}","{'a': 1, 'b': 1}","{'aba': 1}","Error"],0,"տառերի հաշվարկ"],
+["print(type((5)), type((5,)))",["int tuple","tuple tuple","int int","Error"],0,"(5,)-ը tuple է, (5)-ը թիվ"],
+["i = 0\nwhile True:\n    i += 2\n    if i > 5:\n        break\nprint(i)",["6","5","4","8"],0,"2, 4, 6 → break"],
+["for i in range(5):\n    if i == 2:\n        continue\n    if i == 4:\n        break\n    print(i, end=\" \")",["0 1 3","0 1 2 3","0 1","0 1 3 4"],0,"2-ը բաց է թողնվում, 4-ում կանգ"],
+["print(sorted([3, 1, 2], reverse=True))",["[3, 2, 1]","[1, 2, 3]","None","[2, 1, 3]"],0,"նվազման կարգ"]
+].map(([code,o,a,why])=>({t:"mc",p:3,q:"Ի՞նչ կտպի հետևյալ կոդը։",code,o,a,why}));
+MC.push({t:"mc",p:3,q:"Տվյալների ո՞ր տեսակն է պահում միայն չկրկնվող տարրեր։",o:["list","tuple","set","dict"],a:2,why:"set"},
+{t:"mc",p:3,q:"Ո՞ր տեսակն է անփոփոխելի (immutable)։",o:["list","set","tuple","dict"],a:2,why:"tuple"});
+
+const OPEN=[
+["Բացատրեք break և continue բառերի տարբերությունը։ Բերեք օրինակ։","break-ը դուրս է գալիս ցիկլից, continue-ն բաց է թողնում ընթացիկ քայլը և անցնում հաջորդին։"],
+["Նշեք list, tuple և set տեսակների առնվազն երկու տարբերություն։","list/set mutable են, tuple-ը immutable։ set-ը չունի կրկնություններ և կարգ/ինդեքս, list/tuple-ը ունեն կարգ և թույլ են տալիս կրկնություններ։ [] () {}"],
+["Ի՞նչ է try / except / finally-ն։ Բերեք օրինակ։","try-ում կոդ, որը կարող է սխալ տալ, except-ը բռնում է սխալը, որ ծրագիրը չկանգնի, finally-ն աշխատում է միշտ։"],
+["Ի՞նչ տարբերություն կա map() և filter() ֆունկցիաների միջև։ Օրինակ lambda-ով։","map-ը կիրառում է ֆունկցիան ամեն տարրի վրա (list(map(lambda x:x*2,l))), filter-ը թողնում է միայն այն տարրերը, որոնց համար պայմանը True է։"],
+["Ի՞նչ է nested (ներդրված) ֆունկցիան։ Բերեք օրինակ։","Ֆունկցիա մեկ այլ ֆունկցիայի ներսում, որը կարող է օգտագործել արտաքին ֆունկցիայի փոփոխականները։"],
+["Ինչպե՞ս բացել ֆայլ, կարդալ և գրել։ Ի՞նչ են \"r\", \"w\", \"a\" ռեժիմները։","open(name, mode), with open(...) as f: f.read()/f.write(). r - կարդալ, w - գրել (ջնջում է հինը), a - ավելացնել վերջից։ with-ը ինքն է փակում։"],
+["Ի՞նչ է lambda ֆունկցիան։ Ինչո՞վ է տարբերվում def-ից։","Անանուն մեկ տողանի ֆունկցիա, մեկ արտահայտությամբ, որի արդյունքն ավտոմատ վերադարձվում է։ def-ն ունի անուն, շատ տող, return։"],
+["Ի՞նչ է ռեկուրսիան։ Ի՞նչ է base case-ը, և ի՞նչ կլինի առանց դրա։","Ֆունկցիան կանչում է ինքն իրեն։ base case-ը կանգառի պայմանն է։ Առանց դրա անվերջ կանչ և RecursionError։"],
+["Ի՞նչ է dict-ը։ Ինչպե՞ս ավելացնել, ջնջել key և ստուգել՝ key կա՞։","key:value զույգեր, key-երը եզակի են։ d[k]=v, del d[k], if k in d, d.get(k)։"],
+["Ի՞նչ տարբերություն կա == և is օպերատորների միջև։","== համեմատում է արժեքները, is ստուգում է՝ նույն օբյեկտն է հիշողության մեջ։"],
+["Բացատրեք and, or, not օպերատորները օրինակներով։","and - երկուսն էլ True, or - գոնե մեկը True, not - շրջում է արժեքը։"],
+["Ե՞րբ է նպատակահարմար for, իսկ ե՞րբ while։","for - երբ գիտենք քանակը կամ անցնում ենք հավաքածուի վրայով, while - երբ կրկնում ենք մինչև պայմանը կեղծ դառնա (քանակը անհայտ է)։"],
+["Բացատրեք range(start, stop, step) պարամետրերը օրինակով։","start-ը ներառված է, stop-ը չի ներառվում, step-ը քայլն է, կարող է բացասական լինել։ range(2,8,2) → 2 4 6"],
+["Ի՞նչ է debug անելը։ Նշեք երեք տարածված սխալ։","Սխալներ գտնել և ուղղել։ IndentationError, NameError, TypeError, IndexError, ZeroDivisionError, տրամաբանական սխալներ (= vs +=, return ցիկլի ներսում)։"],
+["Ո՞րն է print-ի և return-ի տարբերությունը։ Ի՞նչ է վերադարձնում ֆունկցիան առանց return-ի։","print-ը ցույց է տալիս էկրանին, return-ը վերադարձնում է արժեքը կանչողին և ավարտում ֆունկցիան։ Առանց return՝ None։"],
+["Ի՞նչ տարբերություն կա list.sort()-ի և sorted()-ի միջև։","sort()-ը փոխում է հենց ցուցակը և վերադարձնում None, sorted()-ը վերադարձնում է նոր դասավորված ցուցակ, իսկ հինը չի փոխվում։"],
+["Ի՞նչ է mutable և immutable տվյալը։ Բերեք օրինակներ։","mutable-ը կարելի է փոխել ստեղծվելուց հետո (list, dict, set), immutable-ը՝ ոչ (int, str, tuple)։"],
+["Ի՞նչ է *args-ը և **kwargs-ը։","*args-ը ընդունում է անորոշ քանակի դիրքային արգումենտներ (tuple), **kwargs-ը՝ անվանված արգումենտներ (dict)։"],
+["Ի՞նչ է local և global փոփոխականը։","local-ը հասանելի է միայն ֆունկցիայի ներսում, global-ը ամբողջ ծրագրում։ global բառով կարելի է ֆունկցիայում փոխել global փոփոխականը։"],
+["Ինչպե՞ս գտնել ցուցակի ամենամեծ տարրը առանց max()-ի։ Բացատրեք քայլերը։","Վերցնում ենք առաջին տարրը որպես max, անցնում ցուցակով և եթե տարրը մեծ է, թարմացնում max-ը։"]
+].map(([q,ans])=>({t:"open",p:4,q,ans}));
+
+const CODE=[
+["Գրեք ծրագիր, որը ստանում է n և *-երով տպում բուրգ։\nn = 4\n   *\n  ***\n *****\n*******","n = int(input())\nfor i in range(1, n + 1):\n    print(\" \" * (n - i) + \"*\" * (2 * i - 1))"],
+["Գրեք remove_duplicates(lst), որը հեռացնում է կրկնվողները՝ պահպանելով հերթականությունը (առանց set)։\n[3, 1, 3, 2, 1] → [3, 1, 2]","def remove_duplicates(lst):\n    result = []\n    for x in lst:\n        if x not in result:\n            result.append(x)\n    return result"],
+["Բոլոր թվերը կրկնվում են 2 անգամ, բացի մեկից։ dict-ով գտեք մեկ անգամ հանդիպողը։\nnums = [4, 1, 2, 1, 2] → 4","counts = {}\nfor x in nums:\n    counts[x] = counts.get(x, 0) + 1\nfor k in counts:\n    if counts[k] == 1:\n        print(k)"],
+["Գրեք is_anagram(a, b)։\n\"listen\", \"silent\" → True","def is_anagram(a, b):\n    return sorted(a) == sorted(b)\n# կամ dict-ով հաշվել տառերը"],
+["Գրեք flatten(lst) ռեկուրսիվ ֆունկցիա։\n[1, [2, [3, 4]], 5] → [1, 2, 3, 4, 5]","def flatten(lst):\n    result = []\n    for x in lst:\n        if isinstance(x, list):\n            result += flatten(x)\n        else:\n            result.append(x)\n    return result"],
+["Տպեք n x n շախմատային պատկեր # և . նշաններով։\nn = 4\n#.#.\n.#.#\n#.#.\n.#.#","for i in range(n):\n    row = \"\"\n    for j in range(n):\n        row += \"#\" if (i + j) % 2 == 0 else \".\"\n    print(row)"],
+["Հաշվեք՝ տողում ամեն բառը քանի անգամ է հանդիպում (dict)։\n\"a b a c b a\" → {'a': 3, 'b': 2, 'c': 1}","counts = {}\nfor w in text.split():\n    counts[w] = counts.get(w, 0) + 1\nprint(counts)"],
+["Տպեք 1-ից 50 բոլոր պարզ թվերը և դրանց քանակը։","count = 0\nfor n in range(2, 51):\n    prime = True\n    for i in range(2, n):\n        if n % i == 0:\n            prime = False\n            break\n    if prime:\n        print(n)\n        count += 1\nprint(count)"],
+["students = {\"Ani\": 85, \"Aram\": 60, \"Mariam\": 95, \"David\": 45}\nՏպեք ≥70 միավորով անունները, միջինը և լավագույնի անունը։","for name in students:\n    if students[name] >= 70:\n        print(name)\nprint(sum(students.values()) / len(students))\nbest = max(students, key=students.get)\nprint(best)"],
+["Գրեք sum_digits(n) ռեկուրսիվ ֆունկցիա (առանց ցիկլի)։\nsum_digits(1234) → 10","def sum_digits(n):\n    if n < 10:\n        return n\n    return n % 10 + sum_digits(n // 10)"],
+["Մորզեի բառարանով գրեք encode(word)։\nmorse = {\"s\": \"...\", \"o\": \"---\"}\nencode(\"sos\") → \"... --- ...\"","def encode(word):\n    result = []\n    for ch in word:\n        result.append(morse[ch])\n    return \" \".join(result)"],
+["Ստանալ n և for-ով հաշվել 1-ից n զույգ թվերի գումարը։\n10 → 30","n = int(input())\ntotal = 0\nfor i in range(1, n + 1):\n    if i % 2 == 0:\n        total += i\nprint(total)"],
+["numbers = [5, 12, 7, 12, 3, 5, 20, 7]\nset-ով հեռացրեք կրկնվողները, դասավորեք աճման կարգով, տպեք ամենամեծն ու ամենափոքրը։","u = sorted(set(numbers))\nprint(u)\nprint(u[-1], u[0])"],
+["is_prime(n) ֆունկցիա, հետո filter()-ով և lambda-ով ստացեք 1-30 պարզ թվերը։","def is_prime(n):\n    if n < 2:\n        return False\n    for i in range(2, n):\n        if n % i == 0:\n            return False\n    return True\nprint(list(filter(lambda x: is_prime(x), range(1, 31))))"],
+["Ցուցակից հեռացրեք բոլոր զույգ թվերը (նոր ցուցակով)։\n[2, 4, 5, 6, 7] → [5, 7]","result = []\nfor x in nums:\n    if x % 2 != 0:\n        result.append(x)\nprint(result)"],
+["Գրեք ծրագիր, որը try/except-ով թիվ է ստանում օգտվողից, մինչև ճիշտ ամբողջ թիվ մուտքագրի։","while True:\n    try:\n        n = int(input())\n        break\n    except ValueError:\n        print(\"Սխալ է, նորից փորձեք\")"],
+["Գրեք count_vowels(s), որը հաշվում է ձայնավորները (a e i o u)։\n\"programming\" → 3","def count_vowels(s):\n    count = 0\n    for ch in s.lower():\n        if ch in \"aeiou\":\n            count += 1\n    return count"],
+["Տպեք թվերի եռանկյունի.\nn = 4\n1\n1 2\n1 2 3\n1 2 3 4","for i in range(1, n + 1):\n    for j in range(1, i + 1):\n        print(j, end=\" \")\n    print()"],
+["Գրեք ֆունկցիա, որը ֆայլում գրում է 1-ից 10 թվերը (ամեն մեկը նոր տողում), հետո կարդում և տպում դրանց գումարը։","with open(\"n.txt\", \"w\") as f:\n    for i in range(1, 11):\n        f.write(str(i) + \"\\n\")\ntotal = 0\nwith open(\"n.txt\") as f:\n    for line in f:\n        total += int(line)\nprint(total)"],
+["Գրեք ռեկուրսիվ reverse(s), որը շրջում է տողը։\n\"abc\" → \"cba\"","def reverse(s):\n    if len(s) <= 1:\n        return s\n    return reverse(s[1:]) + s[0]"]
+].map(([q,ans])=>({t:"code",p:8,q,ans}));
+const CODE_EX=[
+"i-րդ տողում կա n − i բացատ և 2·i − 1 աստղ։ Ցիկլը անցնում է 1-ից n, և ամեն տողում տպում ենք նախ բացատները, հետո աստղերը։",
+"Ստեղծում ենք դատարկ result և ավելացնում ենք տարրը միայն եթե այն դեռ result-ում չկա։ Այդպես պահպանվում է առաջին հանդիպման հերթականությունը։",
+"dict-ում հաշվում ենք՝ ամեն թիվը քանի անգամ է հանդիպում (get(x, 0) + 1), հետո գտնում ենք այն key-ը, որի արժեքը 1 է։",
+"Երկու բառը անագրամ են, եթե ունեն նույն տառերը նույն քանակով։ Դասավորելուց (sorted) հետո դրանք նույնն են։ Կարելի է նաև dict-ով հաշվել տառերը և համեմատել։",
+"Անցնում ենք տարրերով․ եթե տարրը ցուցակ է, ռեկուրսիվ կանչում ենք flatten և ավելացնում արդյունքը, այլապես ավելացնում ենք հենց տարրը։",
+"Երկու ներդրված ցիկլ՝ տողեր (i) և սյուներ (j)։ Եթե (i + j)-ն զույգ է՝ '#', կենտ՝ '.'։ Ամեն տողը կառուցում ենք և տպում։",
+"split()-ով տողը բաժանում ենք բառերի, հետո dict-ում ամեն բառի արժեքը մեծացնում ենք 1-ով (get(w, 0) + 1)։",
+"Թիվը պարզ է, եթե 2-ից մինչև n − 1 ոչ մի թվի չի բաժանվում։ break-ը կանգնեցնում է ստուգումը առաջին բաժանարարի վրա։ Ամեն պարզի դեպքում տպում ենք և count-ը մեծացնում։",
+"Անցնում ենք dict-ով և տպում ≥ 70 միավորով անունները։ Միջինը՝ sum(values) / len, լավագույնը՝ max key=students.get-ով (կամ ցիկլով պահում ենք ամենամեծը)։",
+"n % 10-ը վերջին թվանշանն է, n // 10-ը հեռացնում է այն։ Base case՝ մեկ թվանշան (n < 10) → վերադարձնում ենք n։",
+"Ամեն տառի համար բառարանից վերցնում ենք կոդը, հավաքում ցուցակում և միացնում բացատով (\" \".join)։",
+"Անցնում ենք 1-ից n (range(1, n + 1)) և եթե i % 2 == 0, ավելացնում total-ին։ Կարելի է նաև range(2, n + 1, 2)։",
+"set()-ը հեռացնում է կրկնվողները, sorted()-ը տալիս է աճող ցուցակ։ Ամենափոքրը առաջինն է [0], ամենամեծը՝ վերջինը [-1]։",
+"is_prime-ը False է վերադարձնում n < 2-ի և բաժանարար գտնելու դեպքում։ filter-ը թողնում է միայն այն թվերը, որոնց համար lambda-ն True է, list()-ը դարձնում է ցուցակ։",
+"Ստեղծում ենք նոր ցուցակ և ավելացնում միայն կենտերը (x % 2 != 0)։ Ցիկլի ընթացքում հին ցուցակից remove անելը տարրեր է բաց թողնում։",
+"Անվերջ while True ցիկլ․ try-ում int(input()), հաջողության դեպքում break։ ValueError-ի դեպքում տպում ենք հաղորդագրություն, և ցիկլը կրկնվում է։",
+"Անցնում ենք ամեն տառով (lower()-ով, որ մեծատառերն էլ հաշվվեն), և եթե տառը \"aeiou\"-ի մեջ է, count += 1։",
+"Արտաքին ցիկլը տողերն են (1-ից n), ներքինը նույն տողում տպում է 1-ից i (end=\" \"), հետո print()-ը անցնում է նոր տող։",
+"\"w\" ռեժիմով գրում ենք թվերը, ամեն մեկից հետո \"\\n\"։ Հետո բացում ենք կարդալու համար, ամեն տողը int() ենք դարձնում և գումարում։ with-ը ֆայլը ինքն է փակում։",
+"Base case՝ 0 կամ 1 տառ ունեցող տողը հենց ինքն է։ Այլապես շրջում ենք մնացածը (s[1:]) և վերջում կցում առաջին տառը (s[0])։"
+];
+CODE.forEach((c,i)=>{c.ex=CODE_EX[i]});
+
+const DEBUG=[
+["Ֆունկցիան պետք է ստուգի՝ թիվը պարզ է։","def is_prime(n):\n    for i in range(2, n):\n        if n % i == 0:\n            return True\n    return False","True/False-ը տեղերով են, և պետք է n < 2 → False։"],
+["Պետք է հեռացնի զույգերը և տպի [5]։","nums = [2, 4, 5, 6, 8]\nfor x in nums:\n    if x % 2 == 0:\n        nums.remove(x)\nprint(nums)","Ցիկլի ընթացքում remove անելը տարրեր է բաց թողնում ([4, 5, 8])։ Պետք է նոր ցուցակ ստեղծել։"],
+["Պետք է բառը Մորզեի կոդի վերածի։","def encode(word):\n    result = \"\"\n    for ch in word:\n        result = morse[ch] + \" \"\n    return result","= → += , այլապես մնում է միայն վերջին տառը։"],
+["Պետք է տպի 1-ից 5։","i = 1\nwhile i <= 5:\n    print(i)\ni += 1","i += 1-ը ցիկլից դուրս է → անվերջ ցիկլ։ Պետք է ներս տանել։"],
+["Պետք է վերադարձնի զույգերի գումարը։","def even_sum(nums):\n    total = 0\n    for x in nums:\n        if x % 2 == 0:\n            total += x\n        return total","return-ը ցիկլի ներսում է, պետք է դուրս բերել։"],
+["Պետք է հաշվի ֆակտորիալը։","def factorial(n):\n    if n == 0:\n        return 0\n    return n * factorial(n - 1)","base case-ը պետք է 1 վերադարձնի։"],
+["Պետք է վերադարձնի դրական թվերի գումարը։","def positive_sum(numbers):\n    total = 0\n    for num in numbers:\n        if num > 0:\n            total = num\n    return total","total = num → total += num։"],
+["Պետք է տպի 1-ից n ներառյալ թվերի գումարը։","n = 5\ntotal = 0\nfor i in range(1, n):\n    total += i\nprint(total)","range(1, n)-ը n-ը չի ներառում → range(1, n + 1)։"],
+["Պետք է տպի ամենամեծ տարրը։","nums = [-5, -2, -9]\nbiggest = 0\nfor x in nums:\n    if x > biggest:\n        biggest = x\nprint(biggest)","Սկզբնական 0-ն սխալ է բացասական թվերի համար → biggest = nums[0]։"],
+["Պետք է դասավորի և տպի ամենափոքրը։","nums = [5, 3, 8]\nsorted_nums = nums.sort()\nprint(sorted_nums[0])","sort()-ը վերադարձնում է None → sorted(nums) կամ nums.sort(); nums[0]։"],
+["Պետք է տպի 70-ից բարձր միավորներ ունեցողներին։","students = {\"Ani\": 85, \"Aram\": 60}\nfor s in students.value:\n    if s >= 70:\n        print(s)","values()-ը մեթոդ է, ու պետք է անունը տպել՝ for name in students: if students[name] >= 70: print(name)։"],
+["Պետք է հաշվի տառերի քանակը։","def count_letters(s):\n    d = {}\n    for ch in s:\n        d[ch] += 1\n    return d","Առաջին անգամ key չկա → KeyError։ d[ch] = d.get(ch, 0) + 1։"],
+["Պետք է վերադարձնի ռեկուրսիվ թվանշանների գումարը։","def sum_digits(n):\n    return n % 10 + sum_digits(n // 10)","base case չկա → անվերջ ռեկուրսիա։ if n < 10: return n։"],
+["Պետք է անսխալ բաժանի, իսկ 0-ի դեպքում տպի «Սխալ»։","try:\n    x = int(input())\n    print(10 / x)\nexcept ValueError:\n    print(\"Սխալ\")","ZeroDivisionError-ը բռնված չէ → except ZeroDivisionError ավելացնել։"],
+["Պետք է տպի զույգ թվերի ցուցակը։","nums = [1, 2, 3, 4]\nevens = filter(lambda x: x % 2 == 1, nums)\nprint(evens)","Պայմանը պետք է == 0 լինի, և list() փաթաթել՝ print(list(evens))։"]
+].map(([q,code,ans])=>({t:"debug",p:5,q:"Գտեք սխալները, գրեք ուղղված տարբերակը և կարճ բացատրեք։\n"+q,code,ans}));
+const DEBUG_FIX=[
+"def is_prime(n):\n    if n < 2:\n        return False\n    for i in range(2, n):\n        if n % i == 0:\n            return False\n    return True",
+"nums = [2, 4, 5, 6, 8]\nresult = []\nfor x in nums:\n    if x % 2 != 0:\n        result.append(x)\nprint(result)",
+"def encode(word):\n    result = \"\"\n    for ch in word:\n        result += morse[ch] + \" \"\n    return result.strip()",
+"i = 1\nwhile i <= 5:\n    print(i)\n    i += 1",
+"def even_sum(nums):\n    total = 0\n    for x in nums:\n        if x % 2 == 0:\n            total += x\n    return total",
+"def factorial(n):\n    if n == 0:\n        return 1\n    return n * factorial(n - 1)",
+"def positive_sum(numbers):\n    total = 0\n    for num in numbers:\n        if num > 0:\n            total += num\n    return total",
+"n = 5\ntotal = 0\nfor i in range(1, n + 1):\n    total += i\nprint(total)",
+"nums = [-5, -2, -9]\nbiggest = nums[0]\nfor x in nums:\n    if x > biggest:\n        biggest = x\nprint(biggest)",
+"nums = [5, 3, 8]\nsorted_nums = sorted(nums)\nprint(sorted_nums[0])",
+"students = {\"Ani\": 85, \"Aram\": 60}\nfor name in students:\n    if students[name] >= 70:\n        print(name)",
+"def count_letters(s):\n    d = {}\n    for ch in s:\n        d[ch] = d.get(ch, 0) + 1\n    return d",
+"def sum_digits(n):\n    if n < 10:\n        return n\n    return n % 10 + sum_digits(n // 10)",
+"try:\n    x = int(input())\n    print(10 / x)\nexcept ValueError:\n    print(\"Սխալ\")\nexcept ZeroDivisionError:\n    print(\"Սխալ\")",
+"nums = [1, 2, 3, 4]\nevens = filter(lambda x: x % 2 == 0, nums)\nprint(list(evens))"
+];
+DEBUG.forEach((d,i)=>{d.fix=DEBUG_FIX[i]});
+
+/* ===== 40 VARIANTS (seeded mix) ===== */
+function rng(seed){let s=seed*9301+49297;return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646}}
+function pickN(arr,n,r){const a=arr.map((x,i)=>[r(),i]).sort((p,q)=>p[0]-q[0]).slice(0,n).map(p=>arr[p[1]]);return a}
+function variant(k){
+  const r=rng(k+7);
+  const d=pickN(DEBUG,3,r).map((q,i)=>({...q,p:i===2?6:5}));
+  return [...pickN(MC,4,r),...pickN(OPEN,8,r),...pickN(CODE,5,r),...d];
+}
+
+const TL={mc:"Թեստ",open:"Տեսություն",code:"Ծրագիր",debug:"Debug"};
+const grid=document.getElementById('grid'),qsEl=document.getElementById('qs');
+let cur=1,Q=[],done=false,sec=5400,endAt=0,tick,manual={},checked={};
+/* Autosave: the current exam survives a refresh or a phone reloading the tab. */
+const SKEY='pyState';
+function readState(){try{return JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){return null}}
+function save(){
+  try{const a={};Q.forEach((q,i)=>{if(q.t==='mc'){const c=document.querySelector(`input[name=r${i}]:checked`);if(c)a[i]=+c.value}else{const v=document.getElementById('t'+i).value;if(v)a[i]=v}});
+    localStorage.setItem(SKEY,JSON.stringify({v:cur,end:endAt,done,a,c:Object.keys(checked).map(Number),m:manual}))}catch(e){}
+}
+function inProgress(){return !done&&Q.some((_,i)=>answered(i))}
+function best(){try{return JSON.parse(localStorage.getItem('pyBest')||'{}')}catch(e){return{}}}
+function drawGrid(){const b=best();grid.innerHTML=Array.from({length:40},(_,i)=>`<button class="vb${i+1===cur?' cur':''}" data-v="${i+1}" aria-label="Տարբերակ ${i+1}">${i+1}${b[i+1]!=null?`<small>${b[i+1]}</small>`:''}</button>`).join('')}
+grid.addEventListener('click',e=>{const b=e.target.closest('.vb');if(!b)return;
+  if(inProgress()&&!confirm('Սկսե՞լ տարբերակ '+b.dataset.v+'։ Ընթացիկ պատասխանները կջնջվեն։'))return;
+  cur=+b.dataset.v;load();document.querySelector('.bar').scrollIntoView({behavior:'smooth'})});
+
+function load(st){
+  Q=variant(cur);done=false;manual={};checked={};
+  document.getElementById('vname').textContent='Տարբերակ '+cur;
+  document.getElementById('res').classList.remove('on');
+  const go=document.getElementById('go');go.style.display='';go.disabled=false;go.textContent='Ուղարկել պատասխանները';
+  qsEl.innerHTML=Q.map((q,i)=>{
+    let h=`<section class="q t-${q.t}" id="q${i}"><div class="qt"><span class="num">${i+1}.</span><span class="tag">${TL[q.t]}</span><span class="pts">${q.p} միավոր</span></div><div class="qb">${esc(q.q)}</div>`;
+    if(q.code)h+=`<pre>${hl(q.code)}</pre>`;
+    if(q.t==='mc')h+=`<div class="opts">${q.o.map((o,j)=>`<label class="opt" id="o${i}_${j}"><input type="radio" name="r${i}" value="${j}">${esc(o)}</label>`).join('')}</div>`;
+    else h+=`<textarea id="t${i}" placeholder="Գրեք պատասխանը այստեղ..." spellcheck="false"></textarea>`;
+    return h+`<div class="act"><button class="chk" data-i="${i}">Ստուգել</button></div><div class="fb" id="f${i}"></div></section>`}).join('');
+  qsEl.querySelectorAll('textarea').forEach(ta=>ta.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();ta.setRangeText('    ',ta.selectionStart,ta.selectionEnd,'end');}}));
+  clearInterval(tick);
+  endAt=st&&st.end?st.end:Date.now()+5400*1000;
+  if(st){
+    Object.entries(st.a||{}).forEach(([i,v])=>{if(!Q[i])return;if(Q[i].t==='mc'){const r=document.querySelector(`input[name=r${i}][value="${v}"]`);if(r)r.checked=true}else document.getElementById('t'+i).value=v});
+    (st.c||[]).forEach(i=>{if(Q[i])checkQ(i,false)});
+    Object.entries(st.m||{}).forEach(([i,v])=>{if(document.getElementById('v'+i))selfMark(+i,v,false)});
+  }
+  prog();drawGrid();
+  const step=()=>{if(done)return;sec=Math.max(0,Math.ceil((endAt-Date.now())/1000));drawT();if(!sec)submit(true)};
+  if(st&&st.done)submit(true);else{step();tick=setInterval(step,1000)}
+  save();
+}
+function answered(i){const q=Q[i];return q.t==='mc'?!!document.querySelector(`input[name=r${i}]:checked`):document.getElementById('t'+i).value.trim().length>0}
+function prog(){const n=Q.filter((_,i)=>answered(i)).length;document.getElementById('pbar').style.width=(n/20*100)+'%';document.getElementById('pcount').textContent=n+'/20'}
+function drawT(){const t=document.getElementById('timer');t.textContent=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;t.classList.toggle('low',sec<600)}
+
+qsEl.addEventListener('input',()=>{prog();save()});qsEl.addEventListener('change',()=>{prog();save()});
+qsEl.addEventListener('click',e=>{
+  const c=e.target.closest('.chk');if(c){checkQ(+c.dataset.i,true);return}
+  const s=e.target.closest('.self button');if(s)selfMark(+s.dataset.i,+s.dataset.v,true);
+});
+
+let toastT;
+function toast(msg,kind){const t=document.getElementById('toast');t.textContent=msg;t.className='toast on '+(kind||'');clearTimeout(toastT);toastT=setTimeout(()=>{t.className='toast'},1900)}
+
+/* Check one question. single=true when the student pressed that question's own button. */
+function checkQ(i,single){
+  if(checked[i])return;
+  const q=Q[i];
+  if(single&&!answered(i)){toast(q.t==='mc'?'Նախ ընտրիր պատասխանը':'Նախ գրիր պատասխանը');return}
+  checked[i]=true;
+  const box=document.getElementById('q'+i);
+  const act=box.querySelector('.act');if(act)act.remove();
+  const f=document.getElementById('f'+i);f.classList.add('on');
+  if(q.t==='mc'){
+    const c=document.querySelector(`input[name=r${i}]:checked`);const a=c?+c.value:-1;const ok=a===q.a;
+    box.querySelectorAll('input').forEach(x=>{x.disabled=true});
+    document.getElementById(`o${i}_${q.a}`).classList.add('ok');
+    if(a>=0&&!ok)document.getElementById(`o${i}_${a}`).classList.add('no');
+    f.innerHTML=`<div class="verdict ${ok?'good':'bad'}">${ok?'✅ Ճիշտ է!':a<0?'⚪ Պատասխան չկա':'❌ Սխալ է'}<span>${ok?q.p:0}/${q.p}</span></div>`
+      +(ok?'':`<p>Ճիշտ պատասխանը՝ <code>${esc(q.o[q.a])}</code></p>`)
+      +`<p><b>Բացատրություն․</b> ${esc(q.why)}</p>`;
+    if(single)toast(ok?`✅ Ճիշտ է! +${q.p}`:'❌ Սխալ է',ok?'good':'bad');
+  }else{
+    const ta=document.getElementById('t'+i);ta.readOnly=true;
+    let body;
+    if(q.t==='open')body=`<p class="lbl">Ճիշտ պատասխան</p><p>${esc(q.ans)}</p>`;
+    else if(q.t==='code')body=`<p class="lbl">Ճիշտ լուծում</p><pre>${hl(q.ans)}</pre><p class="lbl">Բացատրություն</p><p>${esc(q.ex)}</p>`;
+    else body=`<p class="lbl">Ուղղված կոդ</p><pre>${hl(q.fix)}</pre><p class="lbl">Ինչն էր սխալը</p><p>${esc(q.ans)}</p>`;
+    if(!ta.value.trim()){manual[i]=0;f.innerHTML=`<div class="verdict bad">⚪ Պատասխան չկա<span>0/${q.p}</span></div>`+body}
+    else{
+      const h=Math.round(q.p/2);
+      f.innerHTML=`<div class="verdict" id="v${i}">🧐 Համեմատիր քո պատասխանի հետ</div>`+body
+        +`<p class="hint">Գնահատիր տրամաբանությունը, ոչ թե սինտաքսը․ մոռացված «:», ներքաշման կամ անվան մանր սխալները չեն հաշվվում։ Այլ ճիշտ մոտեցումն էլ է ճիշտ։</p>`
+        +`<div class="self"><button data-i="${i}" data-v="${q.p}">✅ Ճիշտ էր · ${q.p}</button><button data-i="${i}" data-v="${h}">🟡 Մասամբ · ${h}</button><button data-i="${i}" data-v="0">❌ Սխալ էր · 0</button></div>`;
+    }
+  }
+  if(done)total();
+  if(single)save();
+}
+
+function selfMark(i,v,pop){
+  const q=Q[i];manual[i]=v;
+  document.querySelectorAll(`#f${i} .self button`).forEach(b=>b.classList.toggle('on',+b.dataset.v===v));
+  const cls=v===q.p?'good':v>0?'mid':'bad';
+  const vd=document.getElementById('v'+i);
+  vd.className='verdict '+cls;vd.innerHTML=`${v===q.p?'✅ Ճիշտ է':v>0?'🟡 Մասամբ ճիշտ է':'❌ Սխալ է'}<span>${v}/${q.p}</span>`;
+  if(pop)toast(v===q.p?`✅ Ճիշտ է! +${v}`:v>0?`🟡 Մասամբ · +${v}`:'❌ Սխալ է · կարդա բացատրությունը',cls);
+  if(done)total();
+  if(pop)save();
+}
+
+function submit(quiet){
+  if(done)return;done=true;clearInterval(tick);
+  Q.forEach((_,i)=>checkQ(i,false));
+  document.getElementById('go').style.display='none';
+  document.getElementById('res').classList.add('on');
+  total();save();
+  if(quiet!==true)document.getElementById('res').scrollIntoView({behavior:'smooth'});
+}
+function total(){
+  let mc=0,op=0;Q.forEach((q,i)=>{if(q.t==='mc'){const c=document.querySelector(`input[name=r${i}]:checked`);if(c&&+c.value===q.a)mc+=q.p}else op+=manual[i]||0});
+  const pending=Q.filter((q,i)=>q.t!=='mc'&&manual[i]==null).length;
+  document.getElementById('sub').textContent=pending?`Գնահատիր ևս ${pending} գրավոր պատասխան՝ «Ճիշտ էր / Մասամբ / Սխալ էր» կոճակներով, որ միավորը ճշգրիտ լինի։`:'Բոլոր պատասխանները գնահատված են։';
+  const s=mc+op;document.getElementById('score').textContent=s;document.getElementById('ring').style.setProperty('--p',s);
+  document.getElementById('msg').textContent=s>=85?'Հիանալի է 🔥':s>=70?'Լավ է, մի քիչ էլ':s>=50?'Կեսից ավել, շարունակիր':'Կրկնիր թեմաները և փորձիր նորից';
+  const who=document.getElementById('who').value.trim();
+  document.getElementById('chips').innerHTML=`<span class="chip">Թեստ <b>${mc}/12</b></span><span class="chip">Գրավոր <b>${op}/88</b></span><span class="chip">Ժամանակ <b>${Math.round((5400-sec)/60)} ր</b></span>`+(who?`<span class="chip">${esc(who)}</span>`:'');
+  try{const b=best();if(b[cur]==null||s>b[cur]){b[cur]=s;localStorage.setItem('pyBest',JSON.stringify(b))}}catch(e){}
+  drawGrid();
+}
+document.getElementById('go').addEventListener('click',()=>submit());
+document.getElementById('next').addEventListener('click',()=>{cur=cur%40+1;load();document.querySelector('.bar').scrollIntoView({behavior:'smooth'})});
+const who=document.getElementById('who');try{who.value=localStorage.getItem('who')||''}catch(e){}
+who.addEventListener('input',()=>{try{localStorage.setItem('who',who.value)}catch(e){}});
+const saved=readState();
+if(saved&&saved.v>=1&&saved.v<=40){cur=saved.v;load(saved)}else load();
+}
+</script>
+</body>
+</html>
