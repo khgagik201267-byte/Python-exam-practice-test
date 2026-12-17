@@ -25,6 +25,7 @@
     dash: '<path d="M6 12h12"/>',
     clock: '<circle cx="12" cy="12" r="8.25"/><path d="M12 7.5V12l3 2"/>',
     right: '<path d="M9 5.5l6.5 6.5L9 18.5"/>',
+    play: '<path d="M8 5.5v13l10.5-6.5z"/>',
     left: '<path d="M15 5.5L8.5 12l6.5 6.5"/>',
     reset: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/>',
     sun: '<circle cx="12" cy="12" r="3.75"/><path d="M12 2.75v2M12 19.25v2M2.75 12h2M19.25 12h2M5.5 5.5l1.4 1.4M17.1 17.1l1.4 1.4M5.5 18.5l1.4-1.4M17.1 6.9l1.4-1.4"/>',
@@ -153,6 +154,51 @@
 
   /* ---------- rendering one question ---------- */
   const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+  /* Python questions get a Run panel: the real exam has a compiler too. */
+  const runnable = q => (q.type === 'code' || q.type === 'debug') && q.lang === 'py' && !!ACP.py;
+  function runPanel(q, i, st, locked) {
+    const inp = (st.stdin || {})[i] || '';
+    return `<div class="run" data-run="${i}">
+      <div class="run-bar">
+        <button type="button" class="btn btn-small run-go" data-act="run" data-i="${i}">${ACP.icon('play')}${esc(t('runBtn'))}</button>
+        <button type="button" class="btn btn-small btn-quiet run-stop" data-act="run-stop" data-i="${i}" hidden>${esc(t('runStop'))}</button>
+        ${q.type === 'debug' && !locked ? `<button type="button" class="btn btn-small btn-quiet" data-act="run-paste" data-i="${i}">${esc(t('runPaste'))}</button>` : ''}
+        <span class="run-status" aria-live="polite"></span>
+        <span class="run-keys muted">${esc(t('runKeys'))}</span>
+      </div>
+      <details class="run-in"${inp ? ' open' : ''}><summary>${esc(t('runIn'))}</summary>
+        <label class="sr-only" for="in${i}">${esc(t('runIn'))}</label><textarea id="in${i}" class="run-stdin mono" data-stdin="${i}" rows="3" placeholder="${esc(t('runInPh'))}" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(inp)}</textarea></details>
+      <pre class="run-out" hidden></pre>
+    </div>`;
+  }
+
+  /* Editor keys in a code box: Enter keeps the indent (+4 after ':'), Shift+Tab and Backspace remove 4 spaces,
+     Tab on several lines indents them all. Returns true when it handled the key. */
+  function codeKey(el, e) {
+    const v = el.value, s = el.selectionStart, en = el.selectionEnd;
+    const ls = v.lastIndexOf('\n', s - 1) + 1;
+    const fire = () => el.dispatchEvent(new Event('input', { bubbles: true }));
+    if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && !e.isComposing) {
+      const line = v.slice(ls, s); const ind = line.match(/^[ \t]*/)[0];
+      e.preventDefault(); el.setRangeText('\n' + ind + (/:\s*(#.*)?$/.test(line) ? '    ' : ''), s, en, 'end'); fire(); return true;
+    }
+    if (e.key === 'Tab' && (e.shiftKey || v.slice(s, en).includes('\n'))) {
+      e.preventDefault();
+      const le = v.indexOf('\n', Math.max(en - (en > s && v[en - 1] === '\n' ? 1 : 0), s)); const be = le < 0 ? v.length : le;
+      const block = v.slice(ls, be);
+      const out = e.shiftKey ? block.replace(/^ {1,4}/gm, '') : block.replace(/^/gm, '    ');
+      el.setRangeText(out, ls, be, 'preserve');
+      if (s === en) { const moved = out.length - block.length; el.selectionStart = el.selectionEnd = Math.max(ls, s + moved); }
+      else { el.selectionStart = ls; el.selectionEnd = ls + out.length; }
+      fire(); return true;
+    }
+    if (e.key === 'Backspace' && s === en && s > ls) {
+      const before = v.slice(ls, s);
+      if (/^ +$/.test(before)) { e.preventDefault(); const n = before.length % 4 || 4; el.setRangeText('', s - n, s, 'end'); fire(); return true; }
+    }
+    return false;
+  }
+
   function answerArea(q, i, st, locked) {
     const a = st.ans[i];
     const dis = locked ? ' disabled' : '';
@@ -184,7 +230,7 @@
         }).join('')}</div>${q.author ? `<p class="fill-author">${esc(q.author)}</p>` : ''}`;
       }
       case 'open': case 'code': case 'debug':
-        return `<label class="sr-only" for="t${i}">${esc(t('answerPh'))}</label><textarea id="t${i}" class="answer${q.type !== 'open' ? ' mono' : ''}" rows="${q.type === 'open' ? 4 : 7}" placeholder="${esc(t('answerPh'))}" spellcheck="false" autocapitalize="off" autocomplete="off"${locked ? ' readonly' : ''}>${esc(a || '')}</textarea>`;
+        return `<label class="sr-only" for="t${i}">${esc(t('answerPh'))}</label><textarea id="t${i}" class="answer${q.type !== 'open' ? ' mono' : ''}${runnable(q) ? ' code-edit' : ''}" rows="${q.type === 'open' ? 4 : runnable(q) ? 10 : 7}" placeholder="${esc(t(runnable(q) ? 'codePh' : 'answerPh'))}" spellcheck="false" autocapitalize="off" autocomplete="off"${locked ? ' readonly' : ''}>${esc(a || '')}</textarea>${runnable(q) ? runPanel(q, i, st, locked) : ''}`;
       case 'short':
         return `<div class="short"><label class="sr-only" for="s${i}">${esc(t('shortPh'))}</label><input id="s${i}" class="answer-line${q.mono ? ' mono' : ''}" type="text" value="${esc(a || '')}" placeholder="${esc(t('shortPh'))}" spellcheck="false" autocapitalize="off" autocomplete="off"${locked ? ' readonly' : ''}>${q.unit ? `<span class="unit">${esc(L(q.unit))}</span>` : ''}</div>`;
       case 'problem':
@@ -260,8 +306,9 @@
       case 'open': case 'code': case 'debug': {
         let model;
         if (q.type === 'open') model = `<div class="fb-block"><h4>${esc(t('rightAnswer'))}</h4><p>${rich(L(q.ans))}</p></div>`;
-        else if (q.type === 'code') model = `<div class="fb-block"><h4>${esc(t('modelSolution'))}</h4><pre class="code"><code>${ACP.hl(q.ans, q.lang)}</code></pre>${q.ex ? `<h4>${esc(t('explanation'))}</h4><p>${rich(L(q.ex))}</p>` : ''}</div>`;
-        else model = `<div class="fb-block"><h4>${esc(t('fixedCode'))}</h4><pre class="code"><code>${ACP.hl(q.fix, q.lang)}</code></pre><h4>${esc(t('whatWrong'))}</h4><p>${rich(L(q.ans))}</p></div>`;
+        const runModel = runnable(q) ? `<p><button type="button" class="btn btn-small btn-quiet" data-act="run-model" data-i="${i}">${ACP.icon('play')}${esc(t('runModel'))}</button></p>` : '';
+        if (q.type === 'code') model = `<div class="fb-block"><h4>${esc(t('modelSolution'))}</h4><pre class="code"><code>${ACP.hl(q.ans, q.lang)}</code></pre>${runModel}${q.ex ? `<h4>${esc(t('explanation'))}</h4><p>${rich(L(q.ex))}</p>` : ''}</div>`;
+        else model = `<div class="fb-block"><h4>${esc(t('fixedCode'))}</h4><pre class="code"><code>${ACP.hl(q.fix, q.lang)}</code></pre>${runModel}<h4>${esc(t('whatWrong'))}</h4><p>${rich(L(q.ans))}</p></div>`;
         if (!s.answered) return verdict('none', 0, s.max) + model;
         const m = st.marks[i]; const half = Math.round(q.pts / 2);
         const head = m == null ? verdict('ask') : verdict(m === q.pts ? 'good' : m > 0 ? 'mid' : 'bad', m, q.pts);
@@ -508,7 +555,9 @@
 
     /* ---------- events ---------- */
     function onInput(e) {
-      const el = e.target; const qel = el.closest('.q'); if (!qel || st.done) return;
+      const el = e.target; const qel = el.closest('.q');
+      if (qel && el.dataset.stdin != null) { st.stdin = st.stdin || {}; st.stdin[+el.dataset.stdin] = el.value; clearTimeout(saveTimer); saveTimer = setTimeout(save, 300); return; }
+      if (!qel || st.done) return;
       const i = +qel.dataset.i; const q = Q[i]; if (st.checked[i]) return;
       if (el.type === 'radio') st.ans[i] = +el.value;
       else if (el.type === 'checkbox') { const set = new Set(st.ans[i] || []); if (el.checked) set.add(+el.value); else set.delete(+el.value); st.ans[i] = Array.from(set).sort((x, y) => x - y); }
@@ -521,6 +570,38 @@
       if (cfg.instant && st.mode === 'practice' && q.type === 'pick') { checkNow(i); return; }
       clearTimeout(saveTimer); saveTimer = setTimeout(save, el.type === 'radio' || el.type === 'checkbox' || el.tagName === 'SELECT' ? 0 : 300);
       updateBar();
+    }
+    /* Run the code in question i (or its model solution) and show the output under it. */
+    function runCode(i, model) {
+      const q = Q[i]; const box = root.querySelector('[data-run="' + i + '"]'); if (!box) return;
+      const code = model ? (q.type === 'debug' ? q.fix : q.ans) : root.querySelector('#t' + i).value;
+      if (!code.trim()) { ACP.toast(t('runEmpty')); root.querySelector('#t' + i).focus(); return; }
+      const out = box.querySelector('.run-out'), status = box.querySelector('.run-status');
+      const go = box.querySelector('.run-go'), stop = box.querySelector('.run-stop');
+      let raf = 0;
+      const add = (kind, s) => {
+        const prev = out.lastChild;
+        if (prev && prev.className === 'ro-' + kind) prev.textContent += s;
+        else { const sp = document.createElement('span'); sp.className = 'ro-' + kind; sp.textContent = s; out.appendChild(sp); }
+        if (!raf) raf = requestAnimationFrame(() => { raf = 0; out.scrollTop = out.scrollHeight; });
+      };
+      out.hidden = false; out.textContent = '';
+      if (model) add('note', t('runModelNote') + '\n');
+      let printed = false, errText = '';
+      go.disabled = true; stop.hidden = false; status.className = 'run-status';
+      status.textContent = t('runRunning');
+      ACP.py.run(code, box.querySelector('.run-stdin').value, (k, s) => { if (k !== 'in') printed = true; if (k === 'err') errText += s; add(k, s); },
+        phase => { status.textContent = t(phase === 'loading' ? 'runLoading' : 'runRunning'); })
+        .then(r => {
+          go.disabled = false; stop.hidden = true;
+          const tail = s => add('note', (out.textContent && !out.textContent.endsWith('\n') ? '\n' : '') + s);
+          if (r.how === 'ok') { if (!printed) tail(t('runNoOut')); status.textContent = t('runDone', { s: r.secs.toFixed(2) }); status.classList.add('is-good'); }
+          else if (r.how === 'error') { if (/EOFError/.test(errText)) tail(t('runEofHint')); status.textContent = t('runError'); status.classList.add('is-bad'); }
+          else if (r.how === 'timeout') { tail(t('runTimeout', { s: r.limit })); status.textContent = t('runStoppedShort'); status.classList.add('is-bad'); }
+          else if (r.how === 'toomuch') { tail(t('runTooMuch')); status.textContent = t('runStoppedShort'); status.classList.add('is-bad'); }
+          else if (r.how === 'stopped') { tail(t('runStopped')); status.textContent = t('runStoppedShort'); }
+          else { add('err', t('runFail')); if (r.error) add('note', '\n(' + r.error + ')'); status.textContent = ''; }
+        });
     }
     function checkNow(i) {
       st.checked[i] = true; save(); rerenderQ(i); updateBar();
@@ -560,7 +641,11 @@
         else if (e.key === 'l' && e.ctrlKey) { e.preventDefault(); termRun(i, 'clear'); }
         return;
       }
-      if (el.tagName === 'TEXTAREA' && e.key === 'Tab' && !e.shiftKey && el.classList.contains('mono')) { e.preventDefault(); el.setRangeText('    ', el.selectionStart, el.selectionEnd, 'end'); el.dispatchEvent(new Event('input', { bubbles: true })); return; }
+      if (el.tagName === 'TEXTAREA' && (el.classList.contains('code-edit') || el.classList.contains('run-stdin')) && e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault(); const qel = el.closest('.q'); if (qel) runCode(+qel.dataset.i, false); return;
+      }
+      if (el.tagName === 'TEXTAREA' && el.classList.contains('code-edit') && !el.readOnly && codeKey(el, e)) return;
+      if (el.tagName === 'TEXTAREA' && e.key === 'Tab' && !e.shiftKey && el.classList.contains('mono') && !el.classList.contains('run-stdin')) { e.preventDefault(); el.setRangeText('    ', el.selectionStart, el.selectionEnd, 'end'); el.dispatchEvent(new Event('input', { bubbles: true })); return; }
       if (e.key === 'Escape' && confirmOpen) { closeConfirm(); return; }
       // 1-6 picks an option in the question nearest the top, an Armenian letter picks that letter; Enter moves on. Not while typing.
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'radio' && el.type !== 'checkbox') return;
@@ -614,6 +699,13 @@
       else if (act === 'ovr') { st.ovr[i] = !st.ovr[i]; save(); rerenderQ(i); updateBar(); if (st.done) { record(); drawEnd(); } }
       else if (act === 'skip') { st.skip[i] = !st.skip[i]; save(); rerenderQ(i); updateBar(); if (st.skip[i]) { const nx = Q.findIndex((q, k) => k > i && !hasAnswer(q, st.ans[k]) && !st.skip[k]); if (nx >= 0) jump(nx); } }
       else if (act === 'term-reset') { if (!confirm(t('resetTermConfirm'))) return; st.ans[i] = []; save(); drawTerm(root, Q[i], i, st); updateBar(); root.querySelector('#ti' + i).focus(); }
+      else if (act === 'run' || act === 'run-model') runCode(i, act === 'run-model');
+      else if (act === 'run-stop') ACP.py.stop();
+      else if (act === 'run-paste') {
+        const ta = root.querySelector('#t' + i);
+        if (ta.value.trim() && !confirm(t('runPasteConfirm'))) return;
+        ta.value = Q[i].code; ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus();
+      }
       else if (act === 'retry-mistakes') { const scores = Q.map((q, k) => scoreOf(q, st, k)); cfg.onRetryMistakes(Q.filter((q, k) => !scores[k].ok).map(q => q.id)); }
       else if (act === 'retake') {
         if (cfg.onRetake) { cfg.onRetake(); return; }
@@ -627,12 +719,15 @@
     root.addEventListener('input', onInput); root.addEventListener('change', onInput);
     root.addEventListener('click', onClick); root.addEventListener('submit', onSubmitForm);
     document.addEventListener('keydown', onKeyDown);
+    const onFocus = e => { if (e.target.classList && e.target.classList.contains('code-edit')) ACP.py.warm(); };
+    if (Q.some(runnable)) root.addEventListener('focusin', onFocus);
     if (!st.done && st.end) { if (Date.now() >= st.end) finish(true); else tick = setInterval(drawTimer, 1000); }
 
     const cleanup = () => {
       clearInterval(tick); clearTimeout(saveTimer); save();
       root.removeEventListener('input', onInput); root.removeEventListener('change', onInput);
-      root.removeEventListener('click', onClick); root.removeEventListener('submit', onSubmitForm);
+      root.removeEventListener('click', onClick); root.removeEventListener('submit', onSubmitForm); root.removeEventListener('focusin', onFocus);
+      if (ACP.py && ACP.py.busy) ACP.py.stop();
       document.removeEventListener('keydown', onKeyDown);
     };
     ACP.renderExam.cleanup = cleanup;

@@ -398,6 +398,23 @@ textarea[readonly], input[readonly] { background: var(--sheet-2); color: var(--i
 .results-note.is-warn { color: var(--mid); font-weight: 600; }
 .results-tables { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 32px; align-items: start; }
 .results-actions { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 6px; }
+/* Python runner */
+.code-edit { tab-size: 4; line-height: 1.55; min-height: 12em; white-space: pre; overflow-wrap: normal; overflow-x: auto; }
+.run { margin-top: 10px; display: grid; gap: 8px; }
+.run-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.run-go .ico { width: 15px; height: 15px; fill: currentColor; stroke: none; }
+.run [hidden] { display: none; }
+.run-go:disabled { opacity: .6; cursor: progress; }
+.run-status { font-size: .875rem; color: var(--ink-2); }
+.run-status.is-good { color: var(--good); } .run-status.is-bad { color: var(--bad); }
+.run-keys { margin-left: auto; font-size: .75rem; }
+.run-in summary { cursor: pointer; font-size: .875rem; font-weight: 600; color: var(--ink-2); padding: 2px 0; }
+.run-stdin { margin-top: 6px; min-height: 4.5em; }
+.run-out { margin: 0; padding: 12px 14px; max-height: 22em; overflow: auto; background: #16181d; color: #e6e4de; border-radius: var(--r); font: 400 .875rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.run-out .ro-err { color: #ff9b8f; }
+.run-out .ro-in { color: #8fc1ff; }
+.run-out .ro-note { color: #9aa0ab; font-style: italic; }
+.fb-block .btn .ico { width: 14px; height: 14px; fill: currentColor; stroke: none; }
 .mistakes h3 { font-size: 1.0625rem; margin-bottom: 8px; }
 .mistake-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
 .mistake-list li { display: flex; align-items: baseline; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
@@ -476,6 +493,7 @@ textarea[readonly], input[readonly] { background: var(--sheet-2); color: var(--i
   .hy-stem { font-size: 1.3rem; }
   .opts-chips .opt { min-width: 56px; flex: 1 0 auto; }
   .mistake-list li { flex-wrap: wrap; }
+  .run-keys { display: none; }
   .set-row { grid-template-columns: 1fr; gap: 10px; }
   /* register rows become stacked entries */
   .register thead { display: none; }
