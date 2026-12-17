@@ -64,6 +64,16 @@ Every Python Program and Debug question has a Run panel, in practice and exam mo
 - Every section is computed from the solid's coordinates (plane through three points, cut with every edge), so the figure, its name and its lengths come from the same numbers.
 - The questions are written in the style of the course, not copied from any teacher's paper.
 
+## Physics
+
+`data/physics.js`: textbook «Ֆիզիկա 10», chapters I–V (§1–§21). One `SECTIONS` list sets the paper
+(now 10 multiple choice × 4, 6 numeric × 5, 2 problems with parts ա/բ/գ × 15 = 100, 90 minutes); the teacher has
+not confirmed the format yet, so change it there. Numbers are generated from parameters, and every item has a
+`verify()` that recomputes the answer another way. g = 10 m/s². A numeric answer is accepted within ±1%, with or
+without the unit, with a dot or a comma. Graphs (`x(t)`, `v(t)`) are drawn from the same numbers as the answer.
+Pages: overview, a paper (`#/physics/7`), theory and a quiz per § (`#/physics/t/12`), the formula sheet
+(`#/physics/formulas`, printable) and "My mistakes".
+
 ## Add a question
 
 ### Operating Systems (`data/os.js`)
@@ -115,9 +125,10 @@ sh tests/python-identity.sh                                                   # 
 sh tests/run.sh tests/os-bank.js js/engine.js data/os.js                      # 40 OS variants add up to 100, every terminal task solvable
 sh tests/run.sh tests/armenian-bank.js js/engine.js data/armenian.js          # every Armenian quiz adds up to 100; right = full marks, wrong = 0
 sh tests/math.sh                                                              # 200 Math papers have the exact structure and total 100; every answer is recomputed; KaTeX parses every formula
+sh tests/physics.sh                                                           # 200 Physics papers; every answer recomputed a second way; ±1% checker; problem-book answers; KaTeX
 ```
 
-`tests/math.sh` downloads KaTeX once into `tests/vendor/` (not committed).
+`tests/math.sh` and `tests/physics.sh` download KaTeX once into `tests/vendor/` (not committed).
 
 Each prints `OK: ...` or the first problem it found.
 

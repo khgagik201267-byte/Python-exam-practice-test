@@ -73,6 +73,8 @@
   const stripVar = s => String(s).replace(/^\s*\|?\s*[a-zA-Zա-ֆԱ-Ֆ][\w₀-₉]*\s*\|?\s*=\s*/, '');
   // units after a number: 6 սմ, 12.5 cm², 3 մ^2
   const stripUnit = s => String(s).replace(/\s*(?:սմ|մմ|դմ|մ|cm|mm|dm|m|միավոր|units?)\s*(?:\^?\s*[23]|[²³])?\s*$/i, '');
+  // physics units after a number: 12 m/s, 36 կմ/ժ, 2 մ/վ², 5 Hz, 3.14 ռադ/վ, 90 s, 45°
+  const stripPhysUnit = s => String(s).replace(/\s*(?:°|[a-zA-Zա-ֆԱ-Ֆ]+\.?(?:\s*\/\s*[a-zA-Zա-ֆԱ-Ֆ]+\.?)?(?:\s*\^?\s*[23]|[²³])?)\s*$/, m => /^\s*(pi|inf|sqrt|x)\s*$/i.test(m) ? m : '');
   const isEmptySet = s => /^\s*(∅|ø|\{\s*\}|չկա|լուծում չունի|լուծումներ չունի|no( solutions?)?|none)\s*$/i.test(s);
   function nums(s) { // "1, 2; x=3", "x = ±2" -> numbers
     if (isEmptySet(s)) return [];
@@ -134,10 +136,14 @@
   }
   function checkOne(ans, t) {
     switch (ans.kind) {
-      case 'num': { const v = evalExpr(stripUnit(stripVar(t))); return close(v, ans.v); }
+      case 'num': {
+        const base = stripVar(t); let v = evalExpr(stripUnit(base)); if (ans.units && !isFinite(v)) v = evalExpr(stripPhysUnit(base));
+        return ans.rel != null ? isFinite(v) && Math.abs(v - ans.v) <= ans.rel * Math.abs(ans.v) + 1e-9 : close(v, ans.v);
+      }
       case 'set': {
-        const a = nums(t.replace(/[{}]/g, ' ')).sort((p, q) => p - q), b = ans.v.slice().sort((p, q) => p - q);
-        return a.length === b.length && a.every((v, k) => close(v, b[k]));
+        const a = nums(t.replace(/[{}]/g, ' ').split(/[,;]/).map(p => ans.units ? stripPhysUnit(p) : p).join(',')).sort((p, q) => p - q), b = ans.v.slice().sort((p, q) => p - q);
+        const eq = (v, w) => ans.rel != null ? Math.abs(v - w) <= ans.rel * Math.abs(w) + 1e-9 : close(v, w);
+        return a.length === b.length && a.every((v, k) => eq(v, b[k]));
       }
       case 'list': {
         const a = nums(stripLabels(t).replace(/[()\[\]{}]/g, ' '));

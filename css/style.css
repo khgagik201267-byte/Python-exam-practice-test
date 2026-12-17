@@ -655,3 +655,22 @@ main.is-enter > .exam-bar { animation: fade-in .25s ease both; }
   .walk-steps li.is-new { animation: none; }
   .fig-sline, .fig-sect, .math-card { transition: none; }
 }
+
+/* ---------- Physics ---------- */
+.pgraph { width: 100%; max-width: 360px; height: auto; display: block; }
+.pg-grid { stroke: var(--rule-2); stroke-width: 1; }
+.pg-axis { stroke: var(--ink); stroke-width: 1.4; }
+.pg-num { font: 11px var(--font-num, inherit); fill: var(--ink-2, var(--ink)); }
+.pg-lbl { font: italic 12px inherit; fill: var(--ink); }
+.pg-line { fill: none; stroke: var(--c-physics); stroke-width: 2.4; stroke-linejoin: round; }
+.pg-dot { fill: var(--c-physics); }
+.phys-rules { border-left-color: var(--c-physics); }
+.phys-links .math-card:hover { border-color: var(--c-physics); }
+.chart-phys .chart-bar { fill: var(--c-physics); }
+.phys-pager { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.formula-table th { width: 34%; vertical-align: top; font-weight: 600; }
+.formula-table td ul { margin: 0; padding-left: 1.1em; }
+.formula-table td li { margin: 4px 0; }
+@media (max-width: 560px) { .formula-table, .formula-table tbody, .formula-table tr, .formula-table th, .formula-table td { display: block; width: auto; } .formula-table th { border-bottom: 0; padding-bottom: 0; } }
+@media print { .no-print, .site-head, .site-foot, .crumbs { display: none !important; } .formula-table { break-inside: auto; } .formula-table tr { break-inside: avoid; } }
+.formula-table td li, .math-theory li { overflow-x: auto; overflow-y: hidden; }

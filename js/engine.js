@@ -113,7 +113,7 @@
     if (a == null) return false;
     if (q.type === 'mc' || q.type === 'pick') return typeof a === 'number';
     if (q.type === 'multi') return Array.isArray(a) && a.length > 0;
-    if (q.type === 'problem' || q.type === 'fill') return Object.values(a).some(v => v != null && String(v).trim());
+    if (q.type === 'problem' || q.type === 'fill' || q.type === 'parts') return Object.values(a).some(v => v != null && String(v).trim());
     if (q.type === 'term') return Array.isArray(a) && a.length > 0;
     if (q.type === 'sect') return typeof a === 'object' && Object.values(a).some(v => v != null && String(v).trim() !== '');
     return String(a).trim().length > 0;
@@ -152,6 +152,11 @@
         const auto = answered && ACP.math.check(q.ans, a); const m = st.marks[i];
         const earned = auto ? max : m != null ? Math.round(m / 10 * max * 10) / 10 : 0;
         return { earned, max, answered, pending: false, ok: earned >= max - 1e-9, auto };
+      }
+      case 'parts': { // physics problem: every part (ա, բ, գ) checked on its own
+        const o = a || {}; const got = q.parts.map((p, k) => ACP.math.check(p.ans, o[k]) ? p.pts : 0);
+        const raw = got.reduce((x, y) => x + y, 0), full = q.parts.reduce((x, p) => x + p.pts, 0);
+        return { earned: Math.round(raw / full * max * 10) / 10, max, answered, pending: false, ok: raw === full, got };
       }
       case 'sect': { // (a) self-graded 0–5, (b) shape, (c) length, (d) area/perimeter: checked automatically
         const o = a || {}; const P = q.parts; const m = st.marks[i];
@@ -250,7 +255,11 @@
       case 'term':
         return termArea(q, i, st, locked);
       case 'calc':
-        return `<div class="short calc"><label class="sr-only" for="s${i}">${esc(t('calcPh'))}</label><input id="s${i}" class="answer-line" type="text" value="${esc(a || '')}" placeholder="${esc(t('calcPh'))}" spellcheck="false" autocapitalize="off" autocomplete="off"${locked ? ' readonly' : ''}></div>${locked ? '' : symBar(i)}`;
+        return `<div class="short calc"><label class="sr-only" for="s${i}">${esc(t('calcPh'))}</label><input id="s${i}" class="answer-line" type="text" value="${esc(a || '')}" placeholder="${esc(t('calcPh'))}" spellcheck="false" autocapitalize="off" autocomplete="off"${locked ? ' readonly' : ''}>${q.unit ? `<span class="unit">${rich(L(q.unit))}</span>` : ''}</div>${locked || q.noSym ? '' : symBar(i)}`;
+      case 'parts': {
+        const o = a || {}; const pw = q.parts.reduce((x, p) => x + p.pts, 0);
+        return `<div class="sect-parts">${q.parts.map((p, k) => `<div class="sect-part"><p class="sect-q">${rich(L(p.q))} <span class="muted">· ${fmtPts(p.pts / pw * q.pts)}</span></p><div class="short calc"><input class="answer-line" type="text" inputmode="text" data-part="${k}" value="${esc(o[k] || '')}" placeholder="${esc(t('calcPh'))}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="${esc(L(p.q))}"${locked ? ' readonly' : ''}>${p.unit ? `<span class="unit">${rich(L(p.unit))}</span>` : ''}</div></div>`).join('')}</div>`;
+      }
       case 'sect': {
         const o = a || {}; const P = q.parts;
         return `<figure class="fig-wrap">${ACP.math.figure(q.fig)}</figure>
@@ -363,9 +372,16 @@
       case 'calc': {
         const m = st.marks[i];
         let h = verdict(!s.answered ? 'none' : s.auto ? 'good' : s.earned > 0 ? 'mid' : 'bad', s.earned, s.max);
-        h += `<p class="fb-answer">${esc(t('rightAnswer'))}: $${q.tex}$ <span class="muted">· ${esc(t('typeAs'))} <code>${esc(q.plain)}</code></span></p>`;
+        h += `<p class="fb-answer">${esc(t('rightAnswer'))}: $${q.tex}$${q.unit ? ' ' + rich(L(q.unit)) : ''} <span class="muted">· ${esc(t('typeAs'))} <code>${esc(q.plain)}</code></span></p>`;
         h += `<div class="fb-block"><h4>${esc(t('solutionSteps'))}</h4><ol class="sol-steps">${q.sol.map(x => `<li>${rich(L(x))}</li>`).join('')}</ol></div>`;
         if (s.answered && !s.auto) h += `<p class="fb-hint">${esc(t('selfHintMath'))}</p>` + selfSlider(i, m, 10);
+        return h;
+      }
+      case 'parts': {
+        const o = a || {}; const g = s.got; const pw = q.parts.reduce((x, p) => x + p.pts, 0);
+        let h = verdict(!s.answered ? 'none' : s.ok ? 'good' : s.earned > 0 ? 'mid' : 'bad', s.earned, s.max);
+        h += q.parts.map((p, k) => `<div class="sect-fb ${g[k] > 0 ? 'is-good' : o[k] && String(o[k]).trim() ? 'is-bad' : ''}"><h4><span>${rich(L(p.q))}</span> <span class="sect-pts">${fmtPts(g[k] / pw * q.pts)} / ${fmtPts(p.pts / pw * q.pts)}</span></h4><p class="fb-answer">${esc(t('rightAnswer'))}: $${p.tex}$${p.unit ? ' ' + rich(L(p.unit)) : ''} <span class="muted">· ${esc(t('typeAs'))} <code>${esc(p.plain)}</code></span></p></div>`).join('');
+        h += `<div class="fb-block"><h4>${esc(t('solutionSteps'))}</h4><ol class="sol-steps">${q.sol.map(x => `<li>${rich(L(x))}</li>`).join('')}</ol></div>`;
         return h;
       }
       case 'sect': {
@@ -408,7 +424,7 @@
     return `<section class="q ${state}" id="q${i}" data-i="${i}" aria-labelledby="qh${i}">
       <header class="q-head"><h3 class="q-num" id="qh${i}">${i + 1}</h3><span class="q-type">${esc(L(sec ? sec.label : q.section || ''))}${q.topic && cfg.subj.topics && cfg.subj.topics[q.topic] ? ` · ${esc(L(cfg.subj.topics[q.topic]))}` : ''}</span>${q.check ? badge() : ''}<span class="q-pts">${esc(t('pts', { p: fmtPts(q.pts) }))}</span></header>
       <div class="q-body">
-        <div class="q-text"${q.lang === 'hy' && typeof q.q === 'string' ? ' lang="hy"' : ''}>${rich(L(q.q))}</div>
+        <div class="q-text"${q.lang === 'hy' && typeof q.q === 'string' ? ' lang="hy"' : ''}>${rich(L(q.q))}</div>${q.svg ? `<figure class="fig-wrap">${q.svg}</figure>` : ''}
         ${q.gloss ? `<p class="q-gloss">${esc(L(q.gloss))}</p>` : ''}
         ${q.code ? `<pre class="code"><code>${ACP.hl(q.code, q.lang)}</code></pre>` : ''}
         ${answerArea(q, i, st, locked)}

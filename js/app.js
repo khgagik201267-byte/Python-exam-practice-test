@@ -402,6 +402,116 @@
     if (!run || (st && st.done) || !st) { if (!ids.length) { ACP.toast(t('mathNoMistakes')); location.replace('#/math'); return; } ACP.store.set('math-run-mistakes', { ids: ids.slice(0, 20), seed: newSeed() }); if (st && st.done) ACP.store.del('exam-math-mistakes'); }
     pageMathQuiz(sub, 'mistakes', '#/math', t('mathMistakes'));
   }
+  /* ---------- Physics: mock papers, theory per §, formula sheet, mistakes (same result shape as Math) ---------- */
+  const pBank = () => ACP.banks.physics;
+  const pWrong = () => ACP.store.get('physics-wrong', []);
+  const physRules = () => `<div class="math-rules phys-rules"><h3>${esc(t('mathRulesTitle'))}</h3><ul>
+      <li>${esc(t('physRule1'))}</li><li>${esc(t('physRule2'))} <code>12.5</code> · <code>12,5</code></li>
+      <li>${esc(t('physRule3'))} <code>20</code> · <code>20 m/s</code></li><li>${esc(t('physRule4'))} <code>16.6; 15.4</code></li></ul></div>`;
+  function physRecord(Q) {
+    return (st, scores) => { const w = new Set(pWrong());
+      Q.forEach((q, i) => { if (scores[i].pending) return; if (scores[i].ok) w.delete(q.id); else if (scores[i].answered || st.done) w.add(q.id); });
+      ACP.store.set('physics-wrong', Array.from(w)); };
+  }
+  function physCheck(Q) { return (i, sc) => { if (sc.pending) return; const w = new Set(pWrong()); if (sc.ok) w.delete(Q[i].id); else w.add(Q[i].id); ACP.store.set('physics-wrong', Array.from(w)); }; }
+  function physChart() {
+    const at = ACP.progress('physics').attempts.filter(a => /^\d+$/.test(a.key)).slice(0, 12).reverse();
+    if (!at.length) return `<p class="empty">${esc(t('mathChartEmpty'))}</p>`;
+    const W = 34, H = 120;
+    return `<svg class="chart chart-phys" viewBox="0 0 ${at.length * W + 10} ${H + 34}" role="img" aria-label="${esc(t('mathChart'))}">
+      <line x1="0" y1="${H}" x2="${at.length * W + 10}" y2="${H}" class="chart-axis"/>
+      ${[50, 100].map(v => `<line x1="0" y1="${H - v * H / 100}" x2="${at.length * W + 10}" y2="${H - v * H / 100}" class="chart-grid"/>`).join('')}
+      ${at.map((a, k) => { const h = Math.max(2, a.score * H / 100); return `<g><rect x="${k * W + 8}" y="${H - h}" width="${W - 12}" height="${h}" class="chart-bar${a.score >= 85 ? ' is-good' : a.score < 50 ? ' is-bad' : ''}"/><text x="${k * W + 8 + (W - 12) / 2}" y="${H - h - 4}" text-anchor="middle" class="chart-n">${a.score}</text><text x="${k * W + 8 + (W - 12) / 2}" y="${H + 16}" text-anchor="middle" class="chart-l">${esc(a.key)}</text></g>`; }).join('')}
+    </svg>`;
+  }
+  function pagePhys(sub) {
+    const bank = pBank(); const wrong = pWrong().filter(id => bank.byId[id]);
+    const head = `<thead><tr><th scope="col">${esc(t('physSection'))}</th><th scope="col" class="num">${esc(t('colQuestions'))}</th><th scope="col" class="num">${esc(t('colBest'))}</th><th scope="col"><span class="sr-only">${esc(t('open'))}</span></th></tr></thead>`;
+    const rows = ids => ids.map(id => { const n = bank.inTopic(id).length; const b = ACP.progress('physics').best[id];
+      return `<tr style="--subj: var(--c-physics)"><th scope="row"><a class="reg-link" href="#/physics/t/${id}"><span class="muted">§${id} · </span>${esc(L(bank.TOPICS[id]))}</a></th>
+        <td data-label="${esc(t('colQuestions'))}" class="num">${n}</td><td data-label="${esc(t('colBest'))}" class="num">${b != null ? `<b>${b}</b>` : '<span class="muted">—</span>'}</td><td class="reg-go" aria-hidden="true">${ACP.icon('right')}</td></tr>`; }).join('');
+    main().innerHTML = `<div class="page subj" style="--subj: var(--c-physics)">
+      ${crumbs([[t('navHome'), '#/'], [L(sub.name)]])}
+      <header class="page-head"><h1 tabindex="-1">${swatch('physics')}${esc(L(sub.name))}</h1><p class="lead">${esc(t('physLead'))}</p></header>
+      <div class="subj-top">${structureTable(sub)}<div class="subj-side">${modeSwitch(sub)}${physRules()}</div></div>
+      <section class="block" aria-labelledby="vH"><div class="block-head"><h2 id="vH">${esc(t('chooseVariant'))}</h2><button type="button" class="btn btn-quiet btn-small" id="pRandom">${esc(t('mathRandom'))}</button></div>${variantGrid(sub)}</section>
+      <section class="block math-links phys-links" aria-label="${esc(t('mathMore'))}">
+        <a class="math-card" href="#/physics/formulas"><b>${esc(t('physFormulas'))}</b><span>${esc(t('physFormulasLead'))}</span></a>
+        <a class="math-card${wrong.length ? '' : ' is-empty'}" href="#/physics/mistakes"><b>${esc(t('mathMistakes'))} · ${wrong.length}</b><span>${esc(wrong.length ? t('mathMistakesLead') : t('mathNoMistakes'))}</span></a>
+      </section>
+      ${bank.CHAPTERS.map((c, k) => `<section class="block" aria-labelledby="pc${k}"><div class="block-head"><h2 id="pc${k}">${esc(L(c.name))}</h2></div><table class="table register hy-topics">${head}<tbody>${rows(c.topics)}</tbody></table></section>`).join('')}
+      <section class="block" aria-labelledby="cH"><div class="block-head"><h2 id="cH">${esc(t('mathChart'))}</h2></div>${physChart()}</section>
+      <p class="hy-note">${esc(t('physNote'))}</p>
+    </div>`;
+    bindMode(sub);
+    document.getElementById('pRandom').addEventListener('click', () => { location.hash = '#/physics/' + (100 + Math.floor(Math.random() * 9900)); });
+  }
+  function pagePhysPaper(sub, v) {
+    const settings = ACP.settings(); const mode = (settings.modes || {}).physics || sub.defaultMode;
+    const st = ACP.examState('physics', v); const Q = pBank().paper(v);
+    cleanup = ACP.renderExam(main(), {
+      subj: sub, key: v, variant: v, label: t('variantN', { v }) + (v > 40 ? ' · ' + t('mathSeed', { s: v }) : ''), questions: Q, minutes: st && st.end == null ? null : pBank().MINUTES,
+      mode: st ? st.mode : mode, typeset: true, notice: physRules(), onRecord: physRecord(Q), onCheck: physCheck(Q), topicHref: tp => '#/physics/t/' + tp,
+      nextHash: `#/physics/${v % 40 + 1}`
+    });
+  }
+  function pagePhysTopic(sub, id) {
+    const bank = pBank(); const name = bank.TOPICS[id]; if (!name) return pageNotFound();
+    const g = bank.GUIDE[id] || {}; const items = bank.inTopic(id); const best = ACP.progress('physics').best[id];
+    const prev = bank.TOPICS[+id - 1] ? `<a class="btn btn-quiet btn-small" href="#/physics/t/${+id - 1}">${ACP.icon('left')}§${+id - 1}</a>` : '<span></span>';
+    const next = bank.TOPICS[+id + 1] ? `<a class="btn btn-quiet btn-small" href="#/physics/t/${+id + 1}">§${+id + 1}${ACP.icon('right')}</a>` : '<span></span>';
+    main().innerHTML = `<div class="page subj hy-topic" style="--subj: var(--c-physics)">
+      ${crumbs([[t('navHome'), '#/'], [L(sub.name), '#/physics'], ['§' + id]])}
+      <header class="page-head"><h1 tabindex="-1">${swatch('physics')}§${id}. ${esc(L(name))}</h1><p class="lead">${esc(t('hyItems', { n: items.length }))}${best != null ? ' · ' + esc(t('colBest')) + ': ' + best : ''}</p></header>
+      <div class="hy-topic-grid">
+        <div class="hy-rule-col"><article class="rule-card math-theory" aria-labelledby="thH">
+          <h2 id="thH">${esc(t('mathTheory'))}</h2>
+          ${g.eli5 ? `<p class="eli5"><span class="tag">${esc(t('mathEli5'))}</span> ${ACP.rich(L(g.eli5))}</p>` : ''}
+          ${g.formal ? `<div class="formal"><h3>${esc(t('physFormal'))}</h3><ul>${g.formal.map(x => `<li>${ACP.rich(L(x))}</li>`).join('')}</ul></div>` : ''}
+          ${g.traps ? `<div class="traps"><h3>${esc(t('mathTraps'))}</h3><ul>${g.traps.map(x => `<li>${ACP.rich(L(x))}</li>`).join('')}</ul></div>` : ''}
+        </article><nav class="phys-pager" aria-label="§">${prev}${next}</nav></div>
+        <aside class="hy-quiz-col" aria-labelledby="qzH"><h2 id="qzH">${esc(t('hyQuiz'))}</h2><p class="muted">${esc(t('physQuizLead', { n: Math.min(items.length, 12) }))}</p>
+          <div class="page-actions"><button type="button" class="btn btn-primary btn-large" id="qStart">${esc(t('hyStart'))}${ACP.icon('right')}</button></div></aside>
+      </div></div>`;
+    ACP.typeset(main());
+    document.getElementById('qStart').addEventListener('click', () => {
+      const r = ACP.rng(newSeed()); const ids = ACP.shuffle(items.map(q => q.id), r).slice(0, 12);
+      ACP.store.set('physics-run-t-' + id, { ids, seed: newSeed() }); ACP.store.del('exam-physics-t-' + id); location.hash = `#/physics/t/${id}/quiz`;
+    });
+  }
+  function pagePhysQuiz(sub, key, back, label) {
+    const bank = pBank(); const run = ACP.store.get('physics-run-' + key, null);
+    if (!run || !run.ids.length) { location.replace(back); return; }
+    const Q = bank.practice(run.ids, run.seed); const st = ACP.examState('physics', key);
+    const topic = key.startsWith('t-') ? key.slice(2) : null;
+    cleanup = ACP.renderExam(main(), {
+      subj: sub, key, label, questions: Q, minutes: null, mode: st ? st.mode : 'practice', typeset: true, notice: physRules(), onRecord: physRecord(Q), onCheck: physCheck(Q),
+      countScore: true, bestKey: topic, backHash: back, backLabel: t('mathBack'), topicHref: tp => '#/physics/t/' + tp,
+      retakeLabel: t('hyAnotherSet'),
+      onRetake: () => { leave(); const ids = topic ? ACP.shuffle(bank.inTopic(topic).map(q => q.id), ACP.rng(newSeed())).slice(0, 12) : pWrong().filter(id => bank.byId[id]).slice(0, 20);
+        if (!ids.length) { ACP.toast(t('mathNoMistakes')); location.hash = back; return; }
+        ACP.store.set('physics-run-' + key, { ids, seed: newSeed() }); ACP.store.del('exam-physics-' + key); route(); }
+    });
+  }
+  function pagePhysMistakes(sub) {
+    const ids = pWrong().filter(id => pBank().byId[id]);
+    const run = ACP.store.get('physics-run-mistakes', null); const st = ACP.examState('physics', 'mistakes');
+    if (!run || (st && st.done) || !st) { if (!ids.length) { ACP.toast(t('mathNoMistakes')); location.replace('#/physics'); return; } ACP.store.set('physics-run-mistakes', { ids: ids.slice(0, 20), seed: newSeed() }); if (st && st.done) ACP.store.del('exam-physics-mistakes'); }
+    pagePhysQuiz(sub, 'mistakes', '#/physics', t('mathMistakes'));
+  }
+  function pagePhysFormulas(sub) {
+    const bank = pBank();
+    main().innerHTML = `<div class="page subj phys-sheet" style="--subj: var(--c-physics)">
+      ${crumbs([[t('navHome'), '#/'], [L(sub.name), '#/physics'], [t('physFormulas')]])}
+      <header class="page-head"><h1 tabindex="-1">${swatch('physics')}${esc(t('physFormulas'))}</h1><p class="lead">${esc(t('physFormulasLead'))}</p></header>
+      <div class="page-actions no-print"><button type="button" class="btn btn-quiet btn-small" id="pPrint">${esc(t('physPrint'))}</button></div>
+      ${bank.FORMULAS.filter(c => c.rows.length).map(c => `<section class="block"><div class="block-head"><h2>${esc(L(c.chapter.name))}</h2></div>
+        <table class="table formula-table"><tbody>${c.rows.map(r => `<tr><th scope="row"><a class="reg-link" href="#/physics/t/${r.topic}">§${r.topic}. ${esc(L(bank.TOPICS[r.topic]))}</a></th><td><ul>${r.items.map(x => `<li>${ACP.rich(L(x))}</li>`).join('')}</ul></td></tr>`).join('')}</tbody></table></section>`).join('')}
+      <p class="hy-note">${esc(t('physRule1'))}</p>
+    </div>`;
+    ACP.typeset(main());
+    document.getElementById('pPrint').addEventListener('click', () => window.print());
+  }
   /* The section method, with the four worked examples drawn step by step. */
   function pageMathSections(sub) {
     const bank = mBank();
@@ -500,6 +610,12 @@
       else if (sub.kind === 'hy' && parts[1] === 't' && parts[2] && !parts[3]) pageHyTopic(sub, parts[2]);
       else if (sub.kind === 'hy' && (parts[1] === 'mix' || parts[1] === 'retry') && !parts[2]) pageHyQuiz(sub, parts[1]);
       else if (sub.kind === 'hy' && parts[1]) pageNotFound();
+      else if (sub.kind === 'phys' && !parts[1]) pagePhys(sub);
+      else if (sub.kind === 'phys' && parts[1] === 'formulas' && !parts[2]) pagePhysFormulas(sub);
+      else if (sub.kind === 'phys' && parts[1] === 'mistakes' && !parts[2]) pagePhysMistakes(sub);
+      else if (sub.kind === 'phys' && parts[1] === 't' && parts[2] && !parts[3]) pagePhysTopic(sub, parts[2]);
+      else if (sub.kind === 'phys' && parts[1] === 't' && parts[2] && parts[3] === 'quiz' && !parts[4]) pagePhysQuiz(sub, 't-' + parts[2], '#/physics/t/' + parts[2], t('hyTopicQuiz', { t: L((pBank().TOPICS[parts[2]]) || '') }));
+      else if (sub.kind === 'phys') { const v = /^\d{1,5}$/.test(parts[1] || '') ? +parts[1] : 0; if (v >= 1 && !parts[2]) pagePhysPaper(sub, v); else pageNotFound(); }
       else if (sub.kind === 'math' && !parts[1]) pageMath(sub);
       else if (sub.kind === 'math' && parts[1] === 'sections' && !parts[2]) pageMathSections(sub);
       else if (sub.kind === 'math' && parts[1] === 'mistakes' && !parts[2]) pageMathMistakes(sub);
