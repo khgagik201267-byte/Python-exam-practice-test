@@ -68,7 +68,7 @@
     </div>`;
     const done = document.getElementById('pickDone'); const hint = document.getElementById('pickHint');
     bindSwitches(document.getElementById('pick'), list => { sel = list; done.disabled = !list.length; hint.hidden = !!list.length; });
-    done.addEventListener('click', () => { ACP.saveSettings({ subjects: ACP.SUBJECTS.map(s => s.id).filter(id => sel.includes(id)) }); location.hash = '#/'; });
+    done.addEventListener('click', () => { ACP.saveSettings({ subjects: ACP.SUBJECTS.map(s => s.id).filter(id => sel.includes(id)), known: ACP.SUBJECTS.map(s => s.id) }); location.hash = '#/'; });
   }
 
   /* ---------- home ---------- */
@@ -312,7 +312,7 @@
     root.querySelectorAll('input[name="lang"]').forEach(r => r.addEventListener('change', () => { ACP.saveSettings({ lang: r.value }); chrome(); route(); }));
     root.querySelectorAll('input[name="theme"]').forEach(r => r.addEventListener('change', () => { ACP.saveSettings({ theme: r.value }); applyTheme(); chrome(); }));
     const nm = document.getElementById('sName'); nm.addEventListener('input', () => ACP.saveSettings({ name: nm.value.trim() }));
-    bindSwitches(document.getElementById('setPick'), list => { ACP.saveSettings({ subjects: ACP.SUBJECTS.map(x => x.id).filter(id => list.includes(id)) }); ACP.toast(t('saved')); });
+    bindSwitches(document.getElementById('setPick'), list => { ACP.saveSettings({ subjects: ACP.SUBJECTS.map(x => x.id).filter(id => list.includes(id)), known: ACP.SUBJECTS.map(x => x.id) }); ACP.toast(t('saved')); });
     document.getElementById('expBtn').addEventListener('click', () => {
       const data = {}; ACP.store.keys().forEach(k => { data[k] = ACP.store.get(k); });
       const blob = new Blob([JSON.stringify({ app: 'act-practise', version: 1, exported: new Date().toISOString(), data }, null, 1)], { type: 'application/json' });
@@ -359,8 +359,19 @@
     if (h && !location.hash.includes('#q')) { window.scrollTo(0, 0); h.focus({ preventScroll: true }); }
   }
 
+  /* A subject added to the site after someone picked their classes is switched on for them once
+     (they can switch it off). `known` remembers which subjects existed when they last chose. */
+  function addNewSubjects() {
+    const s = ACP.settings(); if (s.subjects == null) return;
+    const all = ACP.SUBJECTS.map(x => x.id);
+    const known = s.known || all.filter(id => !ACP.subject(id).isNew);
+    const fresh = all.filter(id => !known.includes(id) && !s.subjects.includes(id));
+    if (fresh.length || !s.known) ACP.saveSettings({ subjects: all.filter(id => s.subjects.includes(id) || fresh.includes(id)), known: all });
+  }
+
   /* ---------- boot ---------- */
   function boot() {
+    addNewSubjects();
     applyTheme(); chrome();
     document.getElementById('langBtn').addEventListener('click', () => { ACP.saveSettings({ lang: ACP.lang() === 'hy' ? 'en' : 'hy' }); chrome(); route(); });
     document.getElementById('themeBtn').addEventListener('click', () => { const order = ['system', 'light', 'dark']; const cur = ACP.settings().theme; ACP.saveSettings({ theme: order[(order.indexOf(cur) + 1) % 3] }); applyTheme(); chrome(); });
