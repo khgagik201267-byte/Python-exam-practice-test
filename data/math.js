@@ -72,7 +72,9 @@
       traps: [T(R`$x_1^2+x_2^2\ne(x_1+x_2)^2$։`, R`$x_1^2+x_2^2\ne(x_1+x_2)^2$.`), T('$x_1+x_2=-p$ (մինուսով)։', '$x_1+x_2=-p$ (with a minus).')] },
     6: { eli5: T('Միջակայքերի եղանակը «նշանների քարտեզ» է՝ զրոները բաժանում են ուղիղը մասերի, և յուրաքանչյուր մասում նշանը հաստատուն է։', 'The interval method is a “map of signs”: the zeros split the line into parts and the sign is constant on each part.'),
       formal: [T('Գտեք համարիչի և հայտարարի զրոները, դրեք առանցքի վրա, աջից նշանը $+$ է, ամեն կետում նշանը փոխվում է, բացի զույգ աստիճաններից։', 'Find the zeros of the numerator and denominator, put them on the line; the sign is $+$ on the right and flips at each point, except at even powers.'),
-        T('Հայտարարի զրոները միշտ դատարկ (բաց) կետեր են։', 'Zeros of the denominator are always open points.')],
+        T('Հայտարարի զրոները միշտ դատարկ (բաց) կետեր են։', 'Zeros of the denominator are always open points.'),
+        T(R`Քառակուսի՝ $ax^2+bx+c$, $a>0$ ⇒ արմատների միջև $<0$, դրսում $>0$ ($a<0$՝ հակառակը)։`, R`Quadratic $ax^2+bx+c$, $a>0$ ⇒ $<0$ between the roots, $>0$ outside ($a<0$: the other way round).`),
+        T(R`Մոդուլ՝ $|t|<c \Leftrightarrow -c<t<c$ (հատում), $|t|>c \Leftrightarrow t<-c$ կամ $t>c$ (միավորում), $c>0$։`, R`Modulus: $|t|<c \Leftrightarrow -c<t<c$ (intersection), $|t|>c \Leftrightarrow t<-c$ or $t>c$ (union), $c>0$.`)],
       traps: [T('Զույգ աստիճանի կետը ոչ խիստ անհավասարման դեպքում կարող է մտնել պատասխանի մեջ որպես առանձին կետ։', 'An even-power zero can belong to the answer as a single point (non-strict case).'), T('Մի բազմապատկեք հայտարարով առանց նշանը իմանալու։', 'Do not multiply by the denominator without knowing its sign.')] },
     7: { eli5: T('Համակարգ = «և» (հատում), համախումբ = «կամ» (միավորում)։', 'A system means “and” (intersection); a union means “or”.'),
       formal: [T('Լուծեք յուրաքանչյուր անհավասարումը և վերցրեք պատասխանների հատումը։', 'Solve each inequality and take the intersection of the answers.')],
@@ -81,13 +83,16 @@
       formal: [T(R`$|AB|=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2+(z_2-z_1)^2}$, $M=\left(\frac{x_1+x_2}{2};\frac{y_1+y_2}{2};\frac{z_1+z_2}{2}\right)$։`, R`$|AB|=\sqrt{(x_2-x_1)^2+(y_2-y_1)^2+(z_2-z_1)^2}$, $M=\left(\frac{x_1+x_2}{2};\frac{y_1+y_2}{2};\frac{z_1+z_2}{2}\right)$.`)],
       traps: [T('Միջնակետում գումար է, ոչ թե տարբերություն։', 'The midpoint uses a sum, not a difference.'), T('Ուղիղ անկյունը ստուգեք սկալյար արտադրյալով (=0), ոչ թե «աչքով»։', 'Check a right angle with the dot product (=0), not by eye.')] },
     9: { eli5: T('Սկալյար արտադրյալը ցույց է տալիս, թե որքան են վեկտորները «նույն ուղղությամբ»։ 0 ⇒ ուղղահայաց են։', 'The dot product shows how much two vectors point the same way. 0 ⇒ perpendicular.'),
-      formal: [T(R`$\vec a\cdot\vec b=x_1x_2+y_1y_2(+z_1z_2)=|\vec a||\vec b|\cos\varphi$։`, R`$\vec a\cdot\vec b=x_1x_2+y_1y_2(+z_1z_2)=|\vec a||\vec b|\cos\varphi$.`)],
-      traps: [T('Մի բազմապատկեք «խաչաձև»։', 'Do not multiply “crosswise”.')] },
+      formal: [T(R`$\vec a=\{x;y\}$ ⇒ $|\vec a|=\sqrt{x^2+y^2}$, $\ k\vec a+m\vec b=\{kx_1+mx_2;\ ky_1+my_2\}$։`, R`$\vec a=\{x;y\}$ ⇒ $|\vec a|=\sqrt{x^2+y^2}$, $\ k\vec a+m\vec b=\{kx_1+mx_2;\ ky_1+my_2\}$.`),
+        T(R`$\vec a\cdot\vec b=x_1x_2+y_1y_2(+z_1z_2)=|\vec a||\vec b|\cos\varphi$ ⇒ $\cos\varphi=\dfrac{\vec a\cdot\vec b}{|\vec a||\vec b|}$։`, R`$\vec a\cdot\vec b=x_1x_2+y_1y_2(+z_1z_2)=|\vec a||\vec b|\cos\varphi$ ⇒ $\cos\varphi=\dfrac{\vec a\cdot\vec b}{|\vec a||\vec b|}$.`),
+        T(R`Համագիծ՝ $\dfrac{x_1}{x_2}=\dfrac{y_1}{y_2}$. ուղղահայաց՝ $\vec a\cdot\vec b=0$։`, R`Collinear: $\dfrac{x_1}{x_2}=\dfrac{y_1}{y_2}$; perpendicular: $\vec a\cdot\vec b=0$.`)],
+      traps: [T('Մի բազմապատկեք «խաչաձև»։', 'Do not multiply “crosswise”.'), T('Համագծության և ուղղահայացության պայմանները մի շփոթեք։', 'Do not mix up the collinear and perpendicular conditions.')] },
     11: { eli5: T('Թալեսը՝ «զուգահեռ գծերը կտրում են հավասար մասեր»։ Միջին գիծը հիմքի կեսն է։', 'Thales: “parallel lines cut equal pieces”. A midline is half the base.'),
       formal: [T('Զուգահեռագծի մակերես՝ $S=a h_a=b h_b$։', 'Parallelogram area: $S=a h_a=b h_b$.'), T('Նման եռանկյունների կողմերը համեմատական են, մակերեսները՝ $k^2$-ով։', 'Similar triangles: sides scale by $k$, areas by $k^2$.')],
       traps: [T('Բարձրությունը տարվում է համապատասխան կողմին։', 'Each height belongs to its own side.')] },
     14: { eli5: T('Շրջանագիծը բոլոր կետերն են, որոնք կենտրոնից նույն հեռավորության վրա են։', 'A circle is all points at the same distance from the centre.'),
-      formal: [T('$(x-a)^2+(y-b)^2=R^2$, կենտրոն $(a;b)$։ Լրիվ քառակուսի՝ $x^2-2ax=(x-a)^2-a^2$։', '$(x-a)^2+(y-b)^2=R^2$, centre $(a;b)$. Completing the square: $x^2-2ax=(x-a)^2-a^2$.')],
+      formal: [T('$(x-a)^2+(y-b)^2=R^2$, կենտրոն $(a;b)$։ Լրիվ քառակուսի՝ $x^2-2ax=(x-a)^2-a^2$։', '$(x-a)^2+(y-b)^2=R^2$, centre $(a;b)$. Completing the square: $x^2-2ax=(x-a)^2-a^2$.'),
+        T(R`Ուղիղը շոշափում է շրջանագիծը ⇔ կենտրոնից ուղղի հեռավորությունը $R$ է՝ $d=\dfrac{|Ax_0+By_0+C|}{\sqrt{A^2+B^2}}=R$։ $Ox$-ը շոշափող՝ $R=|b|$, $Oy$-ը՝ $R=|a|$։`, R`A line touches the circle ⇔ its distance from the centre is $R$: $d=\dfrac{|Ax_0+By_0+C|}{\sqrt{A^2+B^2}}=R$. Touching $Ox$: $R=|b|$; touching $Oy$: $R=|a|$.`)],
       traps: [T('$(x+3)^2$ ⇒ $a=-3$։', '$(x+3)^2$ ⇒ $a=-3$.'), T('Աջ մասը $R^2$ է, ոչ թե $R$։', 'The right side is $R^2$, not $R$.')] },
     16: { eli5: T(R`$\sqrt[n]{a}$-ն այն թիվն է, որը $n$ անգամ իրենով բազմապատկելիս տալիս է $a$։`, R`$\sqrt[n]{a}$ is the number that gives $a$ when multiplied by itself $n$ times.`),
       formal: [T(R`Կենտ $n$՝ $\sqrt[n]{-a}=-\sqrt[n]{a}$։ Զույգ $n$՝ միայն $a\ge0$։`, R`Odd $n$: $\sqrt[n]{-a}=-\sqrt[n]{a}$. Even $n$: only $a\ge0$.`)],
@@ -147,6 +152,11 @@
     while (out.length < n && groups.some(g => g.length)) groups.forEach(g => { if (out.length < n && g.length) out.push(g.shift()); });
     return out;
   }
+  /* The final's topic list (teacher's structure sheet): 14–17 powers and roots, logarithms, 2D vectors, the circle
+     equation; 18–20 inequalities (rational, quadratic, modulus), cubic factoring, roots and simplifying, exponential and
+     logarithmic equations, circle / tangent / vectors. Everything else stays in the lessons for practice. */
+  const PAPER_MC_T = [1, 16, 17, 19, 9, 14];
+  const PAPER_OPEN_SKIP = /^a-op-(dist|mid)-/;
   function paper(seed) {
     const r = ACP.rng(seed);
     const tfTrue = G.TF.filter(q => q.a === 0), tfFalse = G.TF.filter(q => q.a === 1);
@@ -155,8 +165,8 @@
       .concat(tf.map(q => ready(q, 2, r)))
       .concat(spread(G.MC, 2, r).map(q => ready(q, 5, r)))
       .concat(ACP.shuffle(G.SECTS, r).slice(0, 1).map(q => ready(q, 20, r)))
-      .concat(spread(A.MC, 4, r).map(q => ready(q, 5, r)))
-      .concat(spread(A.OPEN, 3, r).map(q => ready(q, 10, r)));
+      .concat(spread(A.MC.filter(q => PAPER_MC_T.includes(q.topic)), 4, r).map(q => ready(q, 5, r)))
+      .concat(spread(A.OPEN.filter(q => !PAPER_OPEN_SKIP.test(q.id)), 3, r).map(q => ready(q, 10, r)));
     // the structure is fixed: check it every time
     const total = out.reduce((a, q) => a + q.pts, 0);
     PLAN.forEach(p => { const k = out.filter(q => q.section === p.sec); if (k.length !== p.n || k.some(q => q.pts !== p.pts)) throw new Error('math paper: wrong structure in ' + p.sec); });

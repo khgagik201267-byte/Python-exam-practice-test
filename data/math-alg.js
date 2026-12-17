@@ -340,5 +340,101 @@
       verify: () => ab[0] * ac[0] + ab[1] * ac[1] === 0 && Math.abs(Math.hypot(...ab) * Math.hypot(...ac) / 2 - S) < 1e-9 });
   });
 
+  /* ======================= added to match the teacher's topic list (questions 14–20) ======================= */
+  const par = n => (n < 0 ? '(' + n + ')' : String(n));
+  // 2D vectors: length
+  [[3, -4], [-5, 12], [6, 8], [-8, -15], [7, 24]].forEach(([x, y], k) => {
+    const v = Math.hypot(x, y);
+    mc({ id: `a-mc-vlen-${k}`, topic: 9, q: T(R`$\vec a=\{${x}; ${y}\}$։ Գտեք $|\vec a|$-ն։`, R`$\vec a=\{${x}; ${y}\}$. Find $|\vec a|$.`),
+      o: [`$${v}$`, `$${Math.abs(x) + Math.abs(y)}$`, `$${x * x + y * y}$`, `$\\sqrt{${Math.abs(x * x - y * y)}}$`], a: 0,
+      why: T(R`$|\vec a|=\sqrt{x^2+y^2}=\sqrt{${x * x}+${y * y}}=${v}$։ Սխալներ՝ մոդուլների գումար, արմատը մոռացված, քառակուսիների տարբերություն։`, R`$|\vec a|=\sqrt{x^2+y^2}=\sqrt{${x * x}+${y * y}}=${v}$. Mistakes: adding the moduli, forgetting the root, subtracting the squares.`),
+      verify: () => Number.isInteger(v) && new Set([v, Math.abs(x) + Math.abs(y), x * x + y * y]).size === 3 && Math.sqrt(Math.abs(x * x - y * y)) !== v });
+  });
+  // 2D vectors: linear combination
+  [[[2, -1], [1, 3], 2, -3], [[-1, 4], [2, 1], 3, 2], [[3, 0], [-2, 5], -1, 2], [[4, -2], [1, 3], 2, -1]].forEach(([a, b, p, q], k) => {
+    const c = [p * a[0] + q * b[0], p * a[1] + q * b[1]]; const w1 = [p * a[0] - q * b[0], p * a[1] - q * b[1]], w2 = [p * a[0] + q * b[1], p * a[1] + q * b[0]], w3 = [a[0] + b[0], a[1] + b[1]].map((z, i) => z * (p + q));
+    const vt = (v) => `$\\{${v[0]}; ${v[1]}\\}$`; const L = lin(p, R`\vec a`) + (q < 0 ? ' - ' : ' + ') + (Math.abs(q) === 1 ? '' : Math.abs(q)) + R`\vec b`;
+    mc({ id: `a-mc-vlin-${k}`, topic: 9, q: T(R`$\vec a=\{${a[0]}; ${a[1]}\}$, $\vec b=\{${b[0]}; ${b[1]}\}$։ Գտեք $${L}$ վեկտորի կոորդինատները։`, R`$\vec a=\{${a[0]}; ${a[1]}\}$, $\vec b=\{${b[0]}; ${b[1]}\}$. Find the coordinates of $${L}$.`),
+      o: [vt(c), vt(w1), vt(w2), vt(w3)], a: 0,
+      why: T(R`Կոորդինատները բազմապատկվում և գումարվում են առանձին՝ $\{${p}\cdot${par(a[0])}${q < 0 ? '-' : '+'}${Math.abs(q)}\cdot${par(b[0])};\ ${p}\cdot${par(a[1])}${q < 0 ? '-' : '+'}${Math.abs(q)}\cdot${par(b[1])}\}=\{${c[0]}; ${c[1]}\}$։`, R`Coordinates are multiplied and added separately: $\{${p}\cdot${par(a[0])}${q < 0 ? '-' : '+'}${Math.abs(q)}\cdot${par(b[0])};\ ${p}\cdot${par(a[1])}${q < 0 ? '-' : '+'}${Math.abs(q)}\cdot${par(b[1])}\}=\{${c[0]}; ${c[1]}\}$.`),
+      verify: () => new Set([c, w1, w2, w3].map(String)).size === 4 });
+  });
+  // 2D vectors: collinear (parallel) vectors, find the parameter
+  [[2, -3, 6], [4, 1, -8], [-3, 5, 9], [1, 4, -2]].forEach(([x, y, m], k) => {
+    const v = y * m / x; // {x; y} ∥ {m; v}
+    mc({ id: `a-mc-vpar-${k}`, topic: 9, q: T(R`$\vec a=\{${x}; ${y}\}$ և $\vec b=\{${m}; t\}$ վեկտորները համագիծ են։ Գտեք $t$-ն։`, R`The vectors $\vec a=\{${x}; ${y}\}$ and $\vec b=\{${m}; t\}$ are collinear. Find $t$.`),
+      o: [`$${nice(v)}$`, `$${nice(-x * m / y)}$`, `$${nice(x * m / y)}$`, `$${nice(-v)}$`], a: 0,
+      why: T(R`Համագիծ ⇔ կոորդինատները համեմատական են՝ $\dfrac{${m}}{${x}}=\dfrac{t}{${y}}$ ⇒ $t=${nice(v)}$։ $${nice(-x * m / y)}$-ն ուղղահայացության պայմանից է ($\vec a\cdot\vec b=0$)։`, R`Collinear ⇔ proportional coordinates: $\dfrac{${m}}{${x}}=\dfrac{t}{${y}}$ ⇒ $t=${nice(v)}$. $${nice(-x * m / y)}$ comes from the perpendicular condition ($\vec a\cdot\vec b=0$).`),
+      verify: () => Math.abs(x * v - y * m) < 1e-9 && new Set([v, -x * m / y, x * m / y, -v].map(z => nice(z))).size === 4 });
+  });
+  // Circle tangent to an axis (multiple choice)
+  [[3, -5, 'x'], [-4, 3, 'y'], [6, 2, 'x'], [-2, -7, 'y']].forEach(([a, b, ax], k) => {
+    const r = ax === 'x' ? Math.abs(b) : Math.abs(a); const wrong = ax === 'x' ? Math.abs(a) : Math.abs(b);
+    const eq = r2 => `(x ${sgn(-a)} ${Math.abs(a)})^2 + (y ${sgn(-b)} ${Math.abs(b)})^2 = ${r2}`;
+    mc({ id: `a-mc-ctan-${k}`, topic: 14, q: T(R`$(${a};\ ${b})$ կենտրոնով շրջանագիծը շոշափում է $O${ax}$ առանցքը։ Ո՞րն է նրա հավասարումը։`, R`A circle with centre $(${a};\ ${b})$ touches the $O${ax}$ axis. Which is its equation?`),
+      o: [`$${eq(r * r)}$`, `$${eq(wrong * wrong)}$`, `$${eq(r)}$`, `$${eq(a * a + b * b)}$`], a: 0,
+      why: T(R`Շառավիղը կենտրոնից $O${ax}$ առանցքի հեռավորությունն է՝ $R=|${ax === 'x' ? 'y_0' : 'x_0'}|=${r}$, ուստի $R^2=${r * r}$։ Սխալներ՝ մյուս կոորդինատը, $R$-ը $R^2$-ի փոխարեն, հեռավորությունը սկզբնակետից։`, R`The radius is the distance from the centre to the $O${ax}$ axis: $R=|${ax === 'x' ? 'y_0' : 'x_0'}|=${r}$, so $R^2=${r * r}$. Mistakes: the other coordinate, $R$ instead of $R^2$, the distance to the origin.`),
+      verify: () => new Set([r * r, wrong * wrong, r, a * a + b * b]).size === 4 });
+  });
+
+  // Quadratic inequalities (interval method, factored by the roots)
+  [[1, -2, 3, '<='], [1, -4, 1, '>'], [2, 0.5, 3, '>='], [-1, -1, 5, '>='], [-1, 2, 4, '<']].forEach(([A, r1, r2, rel], j) => {
+    const B = -A * (r1 + r2), C = A * r1 * r2; const flip = { '<': '>', '<=': '>=', '>': '<', '>=': '<=' };
+    const relN = A > 0 ? rel : flip[rel]; // sign of (x - r1)(x - r2)
+    const fs = [{ r: Math.min(r1, r2), k: 1, den: false }, { r: Math.max(r1, r2), k: 1, den: false }];
+    const iv = solveRational(fs, relN); const qt = quad(A, B, C);
+    open({ id: `a-op-qin-${j}`, topic: 6, q: T(R`Լուծեք անհավասարումը՝ $$${qt} ${RELTEX[rel]} 0$$`, R`Solve the inequality $$${qt} ${RELTEX[rel]} 0$$`),
+      ans: { kind: 'interval', v: iv }, tex: ivTex(iv), plain: ivPlain(iv),
+      sol: [T(R`$${qt}=0$ ⇒ $D=${B * B - 4 * A * C}$, $x_1=${nice(Math.min(r1, r2))}$, $x_2=${nice(Math.max(r1, r2))}$։`, R`$${qt}=0$ ⇒ $D=${B * B - 4 * A * C}$, $x_1=${nice(Math.min(r1, r2))}$, $x_2=${nice(Math.max(r1, r2))}$.`),
+        T(A > 0 ? R`Պարաբոլի ճյուղերը վեր են ($a>0$)՝ արմատների միջև արտահայտությունը բացասական է, դրսում՝ դրական։` : R`Պարաբոլի ճյուղերը ներքև են ($a<0$)՝ արմատների միջև արտահայտությունը դրական է, դրսում՝ բացասական։`,
+          A > 0 ? R`The parabola opens up ($a>0$): negative between the roots, positive outside.` : R`The parabola opens down ($a<0$): positive between the roots, negative outside.`),
+        T(R`Պատասխան՝ $${ivTex(iv)}$։`, R`Answer: $${ivTex(iv)}$.`)],
+      fs, rel: relN, verify: () => [r1, r2, (r1 + r2) / 2, Math.min(r1, r2) - 1, Math.max(r1, r2) + 1].every(x => { const v = A * x * x + B * x + C; const h = rel === '<' ? v < 0 : rel === '<=' ? v <= 1e-12 : rel === '>' ? v > 0 : v >= -1e-12;
+        return h === iv.some(p => (x > p.a || (x === p.a && p.lc)) && (x < p.b || (x === p.b && p.rc))); }) });
+  });
+  // Modulus inequalities |a x + b| < c  and  |a x + b| >= c
+  [[2, -3, 5, '<'], [1, 4, 2, '>='], [3, 1, 7, '<='], [2, 5, 1, '>']].forEach(([a, b, c, rel], j) => {
+    const lo = (-c - b) / a, hi = (c - b) / a; const inside = rel === '<' || rel === '<=', closed = rel.includes('=');
+    const iv = inside ? [{ a: lo, b: hi, lc: closed, rc: closed }] : [{ a: -Infinity, b: lo, lc: false, rc: closed }, { a: hi, b: Infinity, lc: closed, rc: false }];
+    const ex = `${lin(a, 'x')} ${sgn(b)} ${Math.abs(b)}`;
+    open({ id: `a-op-mod-${j}`, topic: 6, q: T(R`Լուծեք անհավասարումը՝ $$|${ex}| ${RELTEX[rel]} ${c}$$`, R`Solve the inequality $$|${ex}| ${RELTEX[rel]} ${c}$$`),
+      ans: { kind: 'interval', v: iv }, tex: ivTex(iv), plain: ivPlain(iv),
+      sol: [T(inside ? R`$|t| ${RELTEX[rel]} ${c}$ ⇔ $-${c} ${RELTEX[rel]} t ${RELTEX[rel]} ${c}$ (կրկնակի անհավասարում)։` : R`$|t| ${RELTEX[rel]} ${c}$ ⇔ $t ${RELTEX[flipRel(rel)]} -${c}$ կամ $t ${RELTEX[rel]} ${c}$ (համախումբ)։`,
+          inside ? R`$|t| ${RELTEX[rel]} ${c}$ ⇔ $-${c} ${RELTEX[rel]} t ${RELTEX[rel]} ${c}$ (a double inequality).` : R`$|t| ${RELTEX[rel]} ${c}$ ⇔ $t ${RELTEX[flipRel(rel)]} -${c}$ or $t ${RELTEX[rel]} ${c}$ (a union).`),
+        T(R`$${ex}=-${c}$ ⇒ $x=${nice(lo)}$, $${ex}=${c}$ ⇒ $x=${nice(hi)}$։`, R`$${ex}=-${c}$ ⇒ $x=${nice(lo)}$, $${ex}=${c}$ ⇒ $x=${nice(hi)}$.`),
+        T(R`Պատասխան՝ $${ivTex(iv)}$։`, R`Answer: $${ivTex(iv)}$.`)],
+      verify: () => [lo, hi, (lo + hi) / 2, lo - 0.5, hi + 0.5, lo + 0.01, hi - 0.01].every(x => { const v = Math.abs(a * x + b); const h = rel === '<' ? v < c - 1e-12 : rel === '<=' ? v <= c + 1e-12 : rel === '>' ? v > c + 1e-12 : v >= c - 1e-12;
+        return h === iv.some(p => (x > p.a || (Math.abs(x - p.a) < 1e-12 && p.lc)) && (x < p.b || (Math.abs(x - p.b) < 1e-12 && p.rc))); }) });
+  });
+  function flipRel(r) { return { '<': '>', '<=': '>=', '>': '<', '>=': '<=' }[r]; }
+  // Circle tangent to a line: the radius is the distance from the centre to the line
+  [[1, 2, 3, 4, -1], [-2, 3, 4, -3, 2], [0, -1, 5, 12, 25], [3, 1, 8, 6, -11]].forEach(([x0, y0, A, B, C], j) => {
+    const n = Math.hypot(A, B); const r = Math.abs(A * x0 + B * y0 + C) / n; const line = `${lin(A, 'x')} ${sgn(B)} ${Math.abs(B) === 1 ? '' : Math.abs(B)}y ${sgn(C)} ${Math.abs(C)} = 0`;
+    open({ id: `a-op-ctan-${j}`, topic: 14, q: T(R`$(${x0};\ ${y0})$ կենտրոնով շրջանագիծը շոշափում է $${line}$ ուղիղը։ Գտեք շրջանագծի շառավիղը։`, R`A circle with centre $(${x0};\ ${y0})$ touches the line $${line}$. Find its radius.`),
+      ans: { kind: 'num', v: r }, tex: nice(r), plain: M.plain(r),
+      sol: [T(R`Շոշափման դեպքում շառավիղը հավասար է կենտրոնից ուղղի հեռավորությանը՝ $R=\dfrac{|Ax_0+By_0+C|}{\sqrt{A^2+B^2}}$։`, R`For a tangent line the radius equals the distance from the centre to the line: $R=\dfrac{|Ax_0+By_0+C|}{\sqrt{A^2+B^2}}$.`),
+        T(R`$R=\dfrac{|${A}\cdot${par(x0)}+${par(B)}\cdot${par(y0)}+${par(C)}|}{\sqrt{${A * A}+${B * B}}}=\dfrac{${Math.abs(A * x0 + B * y0 + C)}}{${n}}=${nice(r)}$։`, R`$R=\dfrac{|${A}\cdot${par(x0)}+${par(B)}\cdot${par(y0)}+${par(C)}|}{\sqrt{${A * A}+${B * B}}}=\dfrac{${Math.abs(A * x0 + B * y0 + C)}}{${n}}=${nice(r)}$.`)],
+      verify: () => { // the foot of the perpendicular is on the line and at distance r
+        const t = -(A * x0 + B * y0 + C) / (n * n); const fx = x0 + A * t, fy = y0 + B * t; return Number.isInteger(n) && Math.abs(A * fx + B * fy + C) < 1e-9 && Math.abs(Math.hypot(fx - x0, fy - y0) - r) < 1e-9 && r > 0; } });
+  });
+  // Horizontal tangent lines y = k to a circle
+  [[2, -1, 3], [-3, 4, 2], [1, 5, 5]].forEach(([a, b, r], j) => {
+    const eq = `(x ${sgn(-a)} ${Math.abs(a)})^2 + (y ${sgn(-b)} ${Math.abs(b)})^2 = ${r * r}`;
+    open({ id: `a-op-ctank-${j}`, topic: 14, q: T(R`$k$-ի ո՞ր արժեքների դեպքում $y=k$ ուղիղը կշոշափի $${eq}$ շրջանագիծը։`, R`For which $k$ does the line $y=k$ touch the circle $${eq}$?`),
+      ans: { kind: 'set', v: [b - r, b + r] }, tex: `${b - r};\\ ${b + r}`, plain: `${b - r}, ${b + r}`,
+      sol: [T(R`Կենտրոնը՝ $(${a};\ ${b})$, $R=${r}$։ $y=k$ հորիզոնական ուղիղը շոշափում է, երբ կենտրոնից հեռավորությունը $R$ է՝ $|k-${par(b)}|=${r}$։`, R`Centre $(${a};\ ${b})$, $R=${r}$. The horizontal line $y=k$ touches when its distance from the centre is $R$: $|k-${par(b)}|=${r}$.`),
+        T(R`$k=${b}\pm${r}$ ⇒ $k=${b - r}$ կամ $k=${b + r}$։`, R`$k=${b}\pm${r}$ ⇒ $k=${b - r}$ or $k=${b + r}$.`)],
+      verify: () => [b - r, b + r].every(k => { const D = r * r - (k - b) * (k - b); return Math.abs(D) < 1e-12; }) });
+  });
+  // Angle between two vectors (dot product)
+  [[[1, 1], [0, 3], 45], [[1, 2], [4, -2], 90], [[2, 0], [-3, 3], 135], [[3, -1], [1, 3], 90], [[-2, 2], [0, -5], 135], [[4, 0], [5, 5], 45]].forEach(([u, w, deg], j) => {
+    const d = u[0] * w[0] + u[1] * w[1]; const nu = Math.hypot(...u), nw = Math.hypot(...w); const ang = Math.acos(d / (nu * nw)) * 180 / Math.PI;
+    open({ id: `a-op-vang-${j}`, topic: 9, q: T(R`$\vec a=\{${u[0]}; ${u[1]}\}$, $\vec b=\{${w[0]}; ${w[1]}\}$։ Գտեք $\vec a$ և $\vec b$ վեկտորների միջև եղած անկյունը (աստիճաններով)։`, R`$\vec a=\{${u[0]}; ${u[1]}\}$, $\vec b=\{${w[0]}; ${w[1]}\}$. Find the angle between $\vec a$ and $\vec b$ (in degrees).`),
+      ans: { kind: 'num', v: deg, units: true }, tex: deg + R`^\circ`, plain: String(deg),
+      sol: [T(R`$\vec a\cdot\vec b=${u[0]}\cdot${par(w[0])}+${par(u[1])}\cdot${par(w[1])}=${d}$, $|\vec a|=${nice(nu)}$, $|\vec b|=${nice(nw)}$։`, R`$\vec a\cdot\vec b=${u[0]}\cdot${par(w[0])}+${par(u[1])}\cdot${par(w[1])}=${d}$, $|\vec a|=${nice(nu)}$, $|\vec b|=${nice(nw)}$.`),
+        T(R`$\cos\varphi=\dfrac{\vec a\cdot\vec b}{|\vec a|\,|\vec b|}=${d === 0 ? '0' : nice(d / (nu * nw))}$ ⇒ $\varphi=${deg}^\circ$։`, R`$\cos\varphi=\dfrac{\vec a\cdot\vec b}{|\vec a|\,|\vec b|}=${d === 0 ? '0' : nice(d / (nu * nw))}$ ⇒ $\varphi=${deg}^\circ$.`)],
+      verify: () => Math.abs(ang - deg) < 1e-9 });
+  });
+
   ACP.mathAlg = { MC, OPEN, solveRational };
 })();

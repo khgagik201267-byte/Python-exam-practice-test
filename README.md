@@ -63,6 +63,7 @@ Every Python Program and Debug question has a Run panel, in practice and exam mo
 - **Section problem** (question 13): (a) the construction is self-graded 0–5 against the model steps, (b) the figure is picked from a list, (c) and (d) are numbers checked automatically. The split 5 + 5 + 5 + 5 is the `SPLIT` constant in `data/math-geo.js`.
 - Every section is computed from the solid's coordinates (plane through three points, cut with every edge), so the figure, its name and its lengths come from the same numbers.
 - The questions are written in the style of the course, not copied from any teacher's paper.
+- **Paper topics** follow the teacher's structure sheet: questions 14–17 come only from powers and roots, logarithms, 2D vectors and the circle equation (`PAPER_MC_T` in `data/math.js`); questions 18–20 from inequalities (rational, quadratic, modulus), cubic factoring, simplifying, exponential and logarithmic equations, circle / tangent / vectors. The other items (Vieta, Bézout, domain, 3D coordinates…) stay in the lessons for practice.
 
 ## Physics
 
