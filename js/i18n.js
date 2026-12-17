@@ -98,8 +98,8 @@
       hyKind: 'Թեստ', hyTopic: 'Թեմա', hyPage: 'էջ {p}', hyHasRule: 'Կա', hyFmt: '{t} թեմա · {n} հարց · խառը թեստ', hyTimerHint: 'Ժամանակը լրանալիս պատասխաններն ուղարկվում են ինքնաշխատ։',
       hyKeys: 'Ստեղնաշարով՝ գրիր տառը կամ սեղմիր 1–6, Enter՝ հաջորդ հարցը։',
       // Math
-      calcPh: 'Վերջնական պատասխանը', sectBuildPh: 'Կառուցման քայլերը (կարճ)՝ ո՞ր կետերն եք միացնում և ինչո՞ւ', selfGrade: 'Ինքնագնահատում',
-      selfHintMath: 'Պատասխանը չհամընկավ։ Համեմատեք ձեր լուծումը քայլերի հետ և նշեք, քանի միավոր կտար ուսուցիչը։', selfHintBuild: 'Համեմատեք ձեր կառուցումը քայլերի հետ և գնահատեք (0–5)։',
+      calcPh: 'Վերջնական պատասխանը', sectBuildPh: 'Կառուցման քայլերը (կարճ)՝ ո՞ր կետերն եք միացնում և ինչո՞ւ։ Կարող եք կառուցել նաև թղթի վրա։', selfGrade: 'Ինքնագնահատում',
+      selfHintMath: 'Պատասխանը չհամընկավ։ Համեմատեք ձեր լուծումը քայլերի հետ և նշեք, քանի միավոր կտար ուսուցիչը։', selfHintBuild: 'Համեմատեք ձեր կառուցումը (այստեղ կամ թղթի վրա) քայլերի հետ և գնահատեք (0–5)։',
       typeAs: 'մուտքագրել այսպես՝', solutionSteps: 'Լուծում', studyNext: 'կրկնել',
       mathRulesTitle: 'Պատասխանների գրառման կանոնները', mathRule1: 'Տասնորդական թվեր՝ կետով, օրինակ՝', mathRule2: 'Արտադրիչներ՝ փակագծերում, առանց բազմապատկման նշանի, օրինակ՝',
       mathRule3: 'Կոորդինատներ՝ կլոր փակագծերում, օրինակ՝', mathRule4: 'Միջակայքեր՝ փակագծերով, օրինակ՝', mathRule5: 'Արմատը կարելի է գրել √-ով կամ տասնորդականով (0.01 ճշտությամբ)՝',
@@ -119,7 +119,7 @@
       mathA5: 'Անվանեք ստացված պատկերը և ապացուցեք (զուգահեռ կողմեր, հավասար կողմեր, ուղիղ անկյուն)։',
       mathA6: 'Երկարությունները՝ Թալեսի թեորեմով, միջին գծով, նման եռանկյուններով, Պյութագորասով։',
       mathA7: 'Հաշվեք մակերեսը կամ պարագիծը։',
-      nextStep: 'Հաջորդ քայլը', showAll: 'Ցույց տալ ամբողջը'
+      nextStep: 'Հաջորդ քայլը', showAll: 'Ցույց տալ ամբողջը', symBar: 'Նշաններ'
     },
     en: {
       appName: 'ACT Practise',
@@ -217,8 +217,8 @@
       hyKind: 'Test', hyTopic: 'Topic', hyPage: 'p. {p}', hyHasRule: 'Yes', hyFmt: '{t} topics · {n} questions · mixed test', hyTimerHint: 'When time runs out the answers are submitted automatically.',
       hyKeys: 'Keyboard: type the letter or press 1–6, Enter for the next question.',
       // Math
-      calcPh: 'Final answer', sectBuildPh: 'Construction steps (short): which points do you join, and why?', selfGrade: 'Self-grade',
-      selfHintMath: 'The answer did not match. Compare your work with the steps and set the marks a teacher would give.', selfHintBuild: 'Compare your construction with the steps and grade it (0–5).',
+      calcPh: 'Final answer', sectBuildPh: 'Construction steps (short): which points do you join, and why? You can also build it on paper.', selfGrade: 'Self-grade',
+      selfHintMath: 'The answer did not match. Compare your work with the steps and set the marks a teacher would give.', selfHintBuild: 'Compare your construction (here or on paper) with the steps and grade it (0–5).',
       typeAs: 'type it as', solutionSteps: 'Solution', studyNext: 'study next',
       mathRulesTitle: 'How to write answers', mathRule1: 'Decimals with a dot, e.g.', mathRule2: 'Factors in brackets, no multiplication sign, e.g.',
       mathRule3: 'Coordinates in round brackets, e.g.', mathRule4: 'Intervals with brackets, e.g.', mathRule5: 'Roots with √ or as a decimal (to 0.01):',
@@ -238,7 +238,7 @@
       mathA5: 'Name the figure you got and prove it (parallel sides, equal sides, a right angle).',
       mathA6: 'Lengths: Thales, midlines, similar triangles, Pythagoras.',
       mathA7: 'Compute the area or the perimeter.',
-      nextStep: 'Next step', showAll: 'Show all'
+      nextStep: 'Next step', showAll: 'Show all', symBar: 'Symbols'
     }
   };
 

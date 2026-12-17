@@ -57,7 +57,9 @@ Every Python Program and Debug question has a Run panel, in practice and exam mo
 ## Mathematics
 
 - **Formulas** are LaTeX between `$...$` and are drawn by KaTeX 0.16, loaded from cdn.jsdelivr.net the first time a Math page opens.
-- **Open answers** are checked by value, so equivalent forms count: `2√5`, `sqrt(20)` and `4.47` are all accepted (to 0.01). Sets, coordinate lists, intervals with unions (`(-∞, -4] ∪ (3, +∞)`) and factored polynomials are compared as such. A wrong final answer can still earn marks: the student compares with the steps and sets a self-grade from 0 to 10.
+- **Open answers** are checked by value, so equivalent forms count: `2√5`, `sqrt(20)` and `4.47` are all accepted (to 0.01). Sets, coordinate lists, intervals with unions (`(-∞, -4] ∪ (3, +∞)`) and factored polynomials are compared as such.
+- The reader also takes the way answers are written by hand: a decimal comma (`12,5`), labels and units (`S = 12,5 սմ²`, `|AB| = 6`, `M(2; 0; -1)`), `x = 1 կամ x = 2`, `{1; 2}`, `x = ±2`, `∅`, and inequalities instead of intervals (`-4 ≤ x < 3`, `x ≤ -4 կամ x > 3`). Wrong values are still wrong.
+- Under every answer box there are buttons for √ π ∞ ∪ ≤ ≥ ² ± ∅. Enter moves to the next box; in practice mode it checks the question. A wrong final answer can still earn marks: the student compares with the steps and sets a self-grade from 0 to 10.
 - **Section problem** (question 13): (a) the construction is self-graded 0–5 against the model steps, (b) the figure is picked from a list, (c) and (d) are numbers checked automatically. The split 5 + 5 + 5 + 5 is the `SPLIT` constant in `data/math-geo.js`.
 - Every section is computed from the solid's coordinates (plane through three points, cut with every edge), so the figure, its name and its lengths come from the same numbers.
 - The questions are written in the style of the course, not copied from any teacher's paper.

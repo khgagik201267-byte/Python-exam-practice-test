@@ -217,7 +217,7 @@
     switch (q.type) {
       case 'mc':
         return `<fieldset class="opts"><legend class="sr-only">${esc(t('jumpTo', { n: i + 1 }))}</legend>` +
-          q.o.map((o, j) => `<label class="opt" data-opt="${j}"><input type="radio" name="q${i}" value="${j}"${a === j ? ' checked' : ''}${dis}><span class="opt-key" aria-hidden="true">${LETTERS[j]}</span><span class="opt-text${q.mono ? ' mono' : ''}">${esc(L(o))}</span></label>`).join('') + '</fieldset>';
+          q.o.map((o, j) => `<label class="opt${locked && j === q.a && a !== j ? ' is-right' : ''}" data-opt="${j}"><input type="radio" name="q${i}" value="${j}"${a === j ? ' checked' : ''}${dis}><span class="opt-key" aria-hidden="true">${LETTERS[j]}</span><span class="opt-text${q.mono ? ' mono' : ''}">${esc(L(o))}</span></label>`).join('') + '</fieldset>';
       case 'pick': {
         // Short labels (letters, numbers) sit in one row of chips; words and right/wrong use the list.
         const chips = !q.wide && q.o.every(o => String(L(o)).length <= 3);
@@ -250,20 +250,23 @@
       case 'term':
         return termArea(q, i, st, locked);
       case 'calc':
-        return `<div class="short calc"><label class="sr-only" for="s${i}">${esc(t('calcPh'))}</label><input id="s${i}" class="answer-line" type="text" value="${esc(a || '')}" placeholder="${esc(t('calcPh'))}" spellcheck="false" autocapitalize="off" autocomplete="off"${locked ? ' readonly' : ''}></div>`;
+        return `<div class="short calc"><label class="sr-only" for="s${i}">${esc(t('calcPh'))}</label><input id="s${i}" class="answer-line" type="text" value="${esc(a || '')}" placeholder="${esc(t('calcPh'))}" spellcheck="false" autocapitalize="off" autocomplete="off"${locked ? ' readonly' : ''}></div>${locked ? '' : symBar(i)}`;
       case 'sect': {
         const o = a || {}; const P = q.parts;
         return `<figure class="fig-wrap">${ACP.math.figure(q.fig)}</figure>
           <div class="sect-parts">
             <div class="sect-part"><p class="sect-q">${rich(L(P[0].q))} <span class="muted">· ${P[0].pts}</span></p><textarea class="sect-build" data-sp="build" rows="4" placeholder="${esc(t('sectBuildPh'))}"${locked ? ' readonly' : ''}>${esc(o.build || '')}</textarea></div>
-            <div class="sect-part"><p class="sect-q">${rich(L(P[1].q))} <span class="muted">· ${P[1].pts}</span></p><fieldset class="opts opts-chips"><legend class="sr-only">${esc(L(P[1].q))}</legend>${P[1].o.map((x, j) => `<label class="opt" data-opt="${j}"><input type="radio" name="q${i}s" value="${j}" data-sp="shape"${o.shape === j ? ' checked' : ''}${dis}><span class="opt-text">${esc(L(x))}</span></label>`).join('')}</fieldset></div>
+            <div class="sect-part"><p class="sect-q">${rich(L(P[1].q))} <span class="muted">· ${P[1].pts}</span></p><fieldset class="opts opts-shape"><legend class="sr-only">${esc(L(P[1].q))}</legend>${P[1].o.map((x, j) => `<label class="opt${locked && j === P[1].a ? ' is-right' : locked && o.shape === j ? ' is-wrong' : ''}" data-opt="${j}"><input type="radio" name="q${i}s" value="${j}" data-sp="shape"${o.shape === j ? ' checked' : ''}${dis}><span class="opt-text">${esc(L(x))}</span></label>`).join('')}</fieldset></div>
             <div class="sect-part"><p class="sect-q">${rich(L(P[2].q))} <span class="muted">· ${P[2].pts}</span></p><input class="answer-line" type="text" data-sp="len" value="${esc(o.len || '')}" placeholder="${esc(t('calcPh'))}" spellcheck="false" autocomplete="off" aria-label="${esc(L(P[2].q))}"${locked ? ' readonly' : ''}></div>
-            <div class="sect-part"><p class="sect-q">${rich(L(P[3].q))} <span class="muted">· ${P[3].pts}</span></p><input class="answer-line" type="text" data-sp="fin" value="${esc(o.fin || '')}" placeholder="${esc(t('calcPh'))}" spellcheck="false" autocomplete="off" aria-label="${esc(L(P[3].q))}"${locked ? ' readonly' : ''}></div>
+            <div class="sect-part"><p class="sect-q">${rich(L(P[3].q))} <span class="muted">· ${P[3].pts}</span></p><input class="answer-line" type="text" data-sp="fin" value="${esc(o.fin || '')}" placeholder="${esc(t('calcPh'))}" spellcheck="false" autocomplete="off" aria-label="${esc(L(P[3].q))}"${locked ? ' readonly' : ''}>${locked ? '' : symBar(i)}</div>
           </div>`;
       }
     }
     return '';
   }
+  /* Buttons for the symbols that are hard to type on a laptop or phone; they type into the answer box last used. */
+  const SYMS = ['√', 'π', '∞', '∪', '≤', '≥', '²', '±', '∅'];
+  const symBar = i => `<div class="sym-bar" role="group" aria-label="${esc(t('symBar'))}">${SYMS.map(c => `<button type="button" class="key sym" data-sym="${c}" data-i="${i}" tabindex="-1">${c}</button>`).join('')}</div>`;
   /* Slider for marks the student gives themself (part marks of an exercise, the construction of a section). */
   function selfSlider(i, m, top) {
     return `<label class="self-range"><span>${esc(t('selfGrade'))}</span><input type="range" min="0" max="${top}" step="1" value="${m != null ? m : 0}" data-selfmark="${i}"><output>${m != null ? m : '–'} / ${top}</output></label>`;
@@ -369,7 +372,7 @@
         const P = q.parts; const o = a || {}; const g = s.got; const m = st.marks[i];
         const row = (k, ok, body) => `<div class="sect-fb ${ok === true ? 'is-good' : ok === false ? 'is-bad' : ''}"><h4><span>${rich(L(P[k].q))}</span> <span class="sect-pts">${fmtPts(g[k])} / ${P[k].pts}</span></h4>${body}</div>`;
         let h = verdict(!s.answered ? 'none' : s.pending ? 'ask' : s.ok ? 'good' : s.earned > 0 ? 'mid' : 'bad', s.earned, s.max);
-        h += row(0, m == null ? null : m === P[0].pts, `<ol class="sol-steps">${q.steps.map(x => `<li>${rich(L(x))}</li>`).join('')}</ol>` + (o.build && o.build.trim() ? `<p class="fb-hint">${esc(t('selfHintBuild'))}</p>` + selfSlider(i, m, P[0].pts) : ''));
+        h += row(0, m == null ? null : m === P[0].pts, `<ol class="sol-steps">${q.steps.map(x => `<li>${rich(L(x))}</li>`).join('')}</ol>` + (s.answered ? `<p class="fb-hint">${esc(t('selfHintBuild'))}</p>` + selfSlider(i, m, P[0].pts) : ''));
         h += row(1, g[1] > 0, `<p class="fb-answer">${esc(t('rightAnswer'))}: <b>${esc(L(P[1].o[P[1].a]))}</b></p><p>${rich(L(P[1].why))}</p>`);
         h += row(2, g[2] > 0, `<p class="fb-answer">${esc(t('rightAnswer'))}: $${P[2].tex}$ <span class="muted">· ${esc(t('typeAs'))} <code>${esc(P[2].plain)}</code></span></p><p>${rich(L(P[2].why))}</p>`);
         h += row(3, g[3] > 0, `<p class="fb-answer">${esc(t('rightAnswer'))}: $${P[3].tex}$ <span class="muted">· ${esc(t('typeAs'))} <code>${esc(P[3].plain)}</code></span></p><p>${rich(L(P[3].why))}</p>`);
@@ -608,7 +611,7 @@
       const el = e.target; const qel = el.closest('.q');
       if (qel && el.dataset.selfmark != null) { // self-given marks: live number while dragging, re-score when let go
         const i = +el.dataset.selfmark; st.marks[i] = +el.value; const out = el.parentNode.querySelector('output'); if (out) out.textContent = el.value + ' / ' + el.max;
-        if (e.type === 'change') { save(); rerenderQ(i); updateBar(); if (st.done) { record(); drawEnd(); } const again = root.querySelector(`[data-selfmark="${i}"]`); if (again) again.focus(); }
+        if (e.type === 'change') { save(); rerenderQ(i); updateBar(); if (st.done) { record(); drawEnd(); } else if (cfg.onCheck) cfg.onCheck(i, scoreOf(Q[i], st, i)); const again = root.querySelector(`[data-selfmark="${i}"]`); if (again) again.focus(); }
         return;
       }
       if (qel && el.dataset.stdin != null) { st.stdin = st.stdin || {}; st.stdin[+el.dataset.stdin] = el.value; clearTimeout(saveTimer); saveTimer = setTimeout(save, 300); return; }
@@ -664,7 +667,8 @@
     }
     function checkNow(i) {
       st.checked[i] = true; save(); rerenderQ(i); updateBar();
-      const s = scoreOf(Q[i], st, i); if (!s.pending) ACP.toast(s.ok ? t('correct') + ' · +' + fmtPts(s.earned) : s.earned > 0 ? t('partly') + ' · +' + fmtPts(s.earned) : t('wrong'), s.ok ? 'good' : s.earned > 0 ? 'mid' : 'bad');
+      const s = scoreOf(Q[i], st, i); if (cfg.onCheck) cfg.onCheck(i, s);
+      if (!s.pending) ACP.toast(s.ok ? t('correct') + ' · +' + fmtPts(s.earned) : s.earned > 0 ? t('partly') + ' · +' + fmtPts(s.earned) : t('wrong'), s.ok ? 'good' : s.earned > 0 ? 'mid' : 'bad');
       const fb = root.querySelector('#fb' + i); if (fb) { fb.classList.add('is-new'); fb.setAttribute('tabindex', '-1'); fb.focus({ preventScroll: true }); }
     }
     function termRun(i, line) {
@@ -706,6 +710,18 @@
       if (el.tagName === 'TEXTAREA' && el.classList.contains('code-edit') && !el.readOnly && codeKey(el, e)) return;
       if (el.tagName === 'TEXTAREA' && e.key === 'Tab' && !e.shiftKey && el.classList.contains('mono') && !el.classList.contains('run-stdin')) { e.preventDefault(); el.setRangeText('    ', el.selectionStart, el.selectionEnd, 'end'); el.dispatchEvent(new Event('input', { bubbles: true })); return; }
       if (e.key === 'Escape' && confirmOpen) { closeConfirm(); return; }
+      // Enter in a one-line answer: next box of the same question, else check it (practice), else the next question.
+      if (e.key === 'Enter' && !e.isComposing && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && el.tagName === 'INPUT' && el.classList.contains('answer-line')) {
+        const qel = el.closest('.q');
+        if (qel) {
+          e.preventDefault(); const i = +qel.dataset.i;
+          const lines = Array.from(qel.querySelectorAll('input.answer-line:not([readonly])')); const nx = lines[lines.indexOf(el) + 1];
+          if (nx) { nx.focus(); return; }
+          if (!st.done && st.mode === 'practice' && !st.checked[i] && qel.querySelector('[data-act="check"]') && hasAnswer(Q[i], st.ans[i])) { checkNow(i); return; }
+          if (i < N - 1) jump(i + 1);
+          return;
+        }
+      }
       // 1-6 picks an option in the question nearest the top, an Armenian letter picks that letter; Enter moves on. Not while typing.
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'radio' && el.type !== 'checkbox') return;
       if (e.metaKey || e.ctrlKey || e.altKey || st.done) return;
@@ -740,6 +756,15 @@
     }
     function onClick(e) {
       const j = e.target.closest('[data-jump]'); if (j) { e.preventDefault(); jump(+j.dataset.jump); return; }
+      const sy = e.target.closest('[data-sym]');
+      if (sy) {
+        const qel = sy.closest('.q'); if (!qel) return; const i = +qel.dataset.i;
+        const inp = lastLine[i] && lastLine[i].isConnected && !lastLine[i].readOnly ? lastLine[i] : qel.querySelector('input.answer-line:not([readonly])');
+        if (!inp) return;
+        const a = inp.selectionStart != null ? inp.selectionStart : inp.value.length, z = inp.selectionEnd != null ? inp.selectionEnd : a;
+        inp.focus(); inp.setRangeText(sy.dataset.sym, a, z, 'end'); inp.dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
       const k = e.target.closest('[data-key],[data-ins]');
       if (k) { const i = +k.dataset.i; if (k.dataset.key) termKey(i, k.dataset.key); else { const inp = root.querySelector('#ti' + i); inp.setRangeText(k.dataset.ins, inp.selectionStart, inp.selectionEnd, 'end'); inp.focus(); } return; }
       const b = e.target.closest('[data-act]'); if (!b) return;
@@ -781,6 +806,10 @@
     document.addEventListener('keydown', onKeyDown);
     const onFocus = e => { if (e.target.classList && e.target.classList.contains('code-edit')) ACP.py.warm(); };
     if (Q.some(runnable)) root.addEventListener('focusin', onFocus);
+    const lastLine = {};
+    const onLine = e => { const el = e.target; if (el.classList && el.classList.contains('answer-line')) { const qel = el.closest('.q'); if (qel) lastLine[+qel.dataset.i] = el; } };
+    const keepFocus = e => { if (e.target.closest && e.target.closest('[data-sym]')) e.preventDefault(); };
+    root.addEventListener('focusin', onLine); root.addEventListener('mousedown', keepFocus);
     if (!st.done && st.end) { if (Date.now() >= st.end) finish(true); else tick = setInterval(drawTimer, 1000); }
 
     let closed = false;
@@ -789,6 +818,7 @@
       clearInterval(tick); clearTimeout(saveTimer); save();
       root.removeEventListener('input', onInput); root.removeEventListener('change', onInput);
       root.removeEventListener('click', onClick); root.removeEventListener('submit', onSubmitForm); root.removeEventListener('focusin', onFocus);
+      root.removeEventListener('focusin', onLine); root.removeEventListener('mousedown', keepFocus);
       if (ACP.py && ACP.py.busy) ACP.py.stop();
       document.removeEventListener('keydown', onKeyDown);
     };

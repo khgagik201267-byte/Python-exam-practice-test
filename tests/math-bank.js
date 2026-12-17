@@ -57,6 +57,19 @@ bank.ALL.filter(function (q) { return q.type === 'calc'; }).forEach(function (q)
  [{ kind: 'poly', v: '(x-2)(3x-1)' }, ['(x-2)(3x-1)', '(3x-1)(x-2)', '3x^2-7x+2']]
 ].forEach(function (c) { c[1].forEach(function (t) { if (!M.check(c[0], t)) bad('reader does not accept ' + t); }); });
 if (M.check({ kind: 'interval', v: [{ a: -3, b: 2, lc: true, rc: false }] }, '[-3, 2]')) bad('reader accepts a wrong bracket');
+// the way students really type: decimal comma, "և / կամ", braces, ±, units, point names, inequalities
+(function () {
+  var n = function (v) { return { kind: 'num', v: v }; }, s = function (v) { return { kind: 'set', v: v }; }, l = function (v) { return { kind: 'list', v: v }; }, I = function (v) { return { kind: 'interval', v: v }; };
+  var A = [{ a: -4, b: 3, lc: true, rc: false }], B = [{ a: -Infinity, b: -4, lc: false, rc: true }, { a: 3, b: Infinity, lc: false, rc: false }];
+  var yes = [[n(11.5), '11,5'], [n(4.4721), '≈4.47'], [n(3), '3։'], [n(12.5), 'S = 12,5 սմ²'], [n(12.5), '12.5 cm^2'], [n(4), '2²'], [n(6), '|AB| = 6'], [n(-12.5), '-12,5'],
+    [s([1, 2]), '{1; 2}'], [s([1, 2]), 'x1 = 2 կամ x2 = 1'], [s([1, 2]), '1 և 2'], [s([-2, 2]), 'x = ±2'], [s([3]), '{3}'], [s([1.5, 2]), '1,5; 2'], [s([]), 'լուծում չունի'],
+    [l([2, 0, -1]), 'M(2; 0; −1)'], [l([2, -3, 5]), 'O(2; -3), R = 5'], [l([0.5, 1, 2]), '(0,5; 1; 2)'],
+    [I(A), '-4 ≤ x < 3'], [I(A), '3 > x >= -4'], [I(B), 'x ≤ -4 կամ x > 3'], [I(B), '(-infinity; -4] U (3; +∞)'], [I([{ a: 2.5, b: 5, lc: true, rc: true }]), '[2,5; 5]']];
+  var no = [[n(13), '14'], [n(12.5), '125'], [n(1 / 3), '0.3'], [n(-12.5), '12,5'], [s([1, 2]), '1, 2, 3'], [s([1, 2]), '±2'], [l([2, -3, 5]), '(-3, 2), 5'],
+    [I(A), '-4 < x < 3'], [I(B), 'x < -4 or x > 3'], [I(A), '[-4, 3]']];
+  yes.forEach(function (c) { if (!M.check(c[0], c[1])) bad('reader does not accept ' + c[1]); });
+  no.forEach(function (c) { if (M.check(c[0], c[1])) bad('reader accepts the wrong answer ' + c[1]); });
+})();
 // 4 sections
 bank.ALL.filter(function (q) { return q.type === 'sect'; }).forEach(function (q) {
   var g = q.geo; var edges = g.edges.split(' ').map(function (e) { return e.match(/[A-Z]\d?/g); });

@@ -27,8 +27,8 @@
   /* ---------- reading what the student typed ---------- */
   // Numbers and expressions: 2√5, √20, 4.47, 3/2, 2^3, 9√41/2, (2x+1)(x-3), π, ∞.
   function tokens(s) {
-    s = String(s).replace(/[−–—]/g, '-').replace(/[·×⋅]/g, '*').replace(/:/g, '/').replace(/π/g, 'pi').replace(/∞/g, 'inf')
-      .replace(/√/g, ' sqrt ').replace(/∛/g, ' cbrt ').replace(/\s+/g, ' ').trim().toLowerCase();
+    s = String(s).replace(/[−–—]/g, '-').replace(/[·×⋅]/g, '*').replace(/:/g, '/').replace(/π/g, 'pi').replace(/infinity/gi, 'inf').replace(/∞/g, 'inf')
+      .replace(/²/g, '^2').replace(/³/g, '^3').replace(/√/g, ' sqrt ').replace(/∛/g, ' cbrt ').replace(/\s+/g, ' ').trim().toLowerCase();
     const out = []; const re = /\s*(\d+(?:\.\d+)?|\.\d+|sqrt|cbrt|pi|inf|x|[()+\-*/^])/y; let m; re.lastIndex = 0;
     while (re.lastIndex < s.length) { const at = re.lastIndex; m = re.exec(s); if (!m) { if (/^\s*$/.test(s.slice(at))) break; return null; } out.push(m[1]); }
     return out;
@@ -64,17 +64,51 @@
     try { const v = expr(); return i === tk.length ? v : NaN; } catch (e) { return NaN; }
   }
   const close = (a, b, tol) => (a === b) || (isFinite(a) && isFinite(b) && Math.abs(a - b) <= (tol != null ? tol : 0.01) * Math.max(1, Math.abs(b) / 100));
-  const stripVar = s => String(s).replace(/^\s*[a-z]\s*[₁₂₃\d]*\s*=\s*/i, '');
-  const isEmptySet = s => /^\s*(∅|ø|\{\s*\}|չկա|լուծում չունի|no( solution)?|none)\s*\.?\s*$/i.test(s);
-  function nums(s) { // "1, 2; x=3" -> [1,2,3]
-    if (isEmptySet(s)) return [];
-    const parts = String(s).replace(/\band\b|\bև\b|\bու\b/gi, ',').split(/[,;]/).map(p => p.trim()).filter(Boolean);
-    return parts.map(p => evalExpr(stripVar(p)));
+  /* Tidy what was typed: one kind of minus, no "≈", no full stop at the end, words "or / and / կամ / և" become commas. */
+  function tidy(s) {
+    return String(s).replace(/[−–—]/g, '-').replace(/[≈~]/g, '').replace(/≤/g, '<=').replace(/≥/g, '>=').replace(/\s*[.։:]+\s*$/, '')
+      .replace(/\s+(?:or|and|կամ|և|եւ|ու)\s+/gi, ', ').trim();
   }
-  function intervals(s) { // "(-inf, 1] ∪ {3} ∪ [5, 7)" -> [{a,b,lc,rc}]
-    s = String(s).replace(/^\s*x\s*(∈|in)\s*/i, '').replace(/[−–—]/g, '-');
+  // a label in front of a value: "x =", "x₁ =", "x1=", "S =", "R =", "S_ABC ="
+  const stripVar = s => String(s).replace(/^\s*\|?\s*[a-zA-Zա-ֆԱ-Ֆ][\w₀-₉]*\s*\|?\s*=\s*/, '');
+  // units after a number: 6 սմ, 12.5 cm², 3 մ^2
+  const stripUnit = s => String(s).replace(/\s*(?:սմ|մմ|դմ|մ|cm|mm|dm|m|միավոր|units?)\s*(?:\^?\s*[23]|[²³])?\s*$/i, '');
+  const isEmptySet = s => /^\s*(∅|ø|\{\s*\}|չկա|լուծում չունի|լուծումներ չունի|no( solutions?)?|none)\s*$/i.test(s);
+  function nums(s) { // "1, 2; x=3", "x = ±2" -> numbers
     if (isEmptySet(s)) return [];
-    const out = []; const re = /([\[\(])\s*([^,;\[\]()]+(?:\([^()]*\)[^,;\[\]()]*)*)\s*[,;]\s*([^,;\[\]()]+(?:\([^()]*\)[^,;\[\]()]*)*)\s*([\]\)])|\{\s*([^{}]+)\s*\}/g;
+    const out = [];
+    String(s).split(/[,;]/).map(p => p.trim()).filter(Boolean).forEach(p => {
+      p = stripUnit(stripVar(p));
+      if (/^±/.test(p)) { const v = evalExpr(p.slice(1)); out.push(v, -v); } else out.push(evalExpr(p));
+    });
+    return out;
+  }
+  const OPS = { '<': [false, 1], '<=': [true, 1], '>': [false, -1], '>=': [true, -1] };
+  function inequality(p) { // "x >= 2", "-4 <= x < 3", "3 > x", "x = 2" -> one interval, or null
+    p = p.replace(/\s+/g, '');
+    let m = /^x=(.+)$/.exec(p); if (m) { const v = evalExpr(m[1]); return { a: v, b: v, lc: true, rc: true }; }
+    const op = '(<=|>=|<|>)';
+    m = new RegExp('^(.+?)' + op + 'x' + op + '(.+)$').exec(p);
+    if (m) {
+      const [, l, o1, o2, r] = m; const A = OPS[o1], B = OPS[o2]; if (A[1] !== B[1]) return null;
+      const lo = A[1] > 0 ? [l, A[0]] : [r, B[0]], hi = A[1] > 0 ? [r, B[0]] : [l, A[0]];
+      return { a: evalExpr(lo[0]), b: evalExpr(hi[0]), lc: lo[1], rc: hi[1] };
+    }
+    m = new RegExp('^x' + op + '(.+)$').exec(p);
+    if (m) { const [inc, dir] = OPS[m[1]]; const v = evalExpr(m[2]); return dir > 0 ? { a: -Infinity, b: v, lc: false, rc: inc } : { a: v, b: Infinity, lc: inc, rc: false }; }
+    m = new RegExp('^(.+?)' + op + 'x$').exec(p);
+    if (m) { const [inc, dir] = OPS[m[2]]; const v = evalExpr(m[1]); return dir > 0 ? { a: v, b: Infinity, lc: inc, rc: false } : { a: -Infinity, b: v, lc: false, rc: inc }; }
+    return null;
+  }
+  function intervals(s) { // "(-inf, 1] ∪ {3} ∪ [5, 7)" or "x < 1, x = 3, 5 <= x < 7" -> [{a,b,lc,rc}]
+    s = String(s).replace(/^\s*x\s*(∈|in)\s*/i, '').replace(/[−–—]/g, '-').replace(/infinity/gi, 'inf');
+    if (isEmptySet(s)) return [];
+    const out = [];
+    if (/x/i.test(s.replace(/inf/gi, '')) && /[<>]/.test(s)) { // inequality form
+      for (const p of s.split(/\s*(?:[,;∪]|\bu\b)\s*/i).filter(Boolean)) { const v = inequality(p); if (!v) return null; out.push(v); }
+      return out.sort((p, q) => p.a - q.a || p.b - q.b);
+    }
+    const re = /([\[\(])\s*([^,;\[\]()]+(?:\([^()]*\)[^,;\[\]()]*)*)\s*[,;]\s*([^,;\[\]()]+(?:\([^()]*\)[^,;\[\]()]*)*)\s*([\]\)])|\{\s*([^{}]+)\s*\}/g;
     let m, rest = s;
     while ((m = re.exec(s))) {
       if (m[5] != null) { nums(m[5]).forEach(v => out.push({ a: v, b: v, lc: true, rc: true })); }
@@ -84,19 +118,29 @@
     if (/[^\s∪uU,;]/.test(rest)) return null; // something that is not an interval
     return out.sort((p, q) => p.a - q.a || p.b - q.b);
   }
+  /* The ways a typed answer can be read. With ";" between values (or one number expected), "2,5" is a decimal comma. */
+  function readings(t, kind) {
+    const out = [t];
+    if (/\d,\d/.test(t) && (kind === 'num' || t.indexOf(';') >= 0)) out.push(t.replace(/(\d),(\d)/g, '$1.$2'));
+    return out;
+  }
+  // words and point names in a coordinate answer: "M(2; 0)", "O(2; -3), R = 5", "center (2, -3), radius 5"
+  const stripLabels = s => s.replace(/[a-zA-Zա-ֆԱ-Ֆ][a-zA-Zա-ֆԱ-Ֆ₀-₉\d_]*\s*=?/g, w => /^(sqrt|cbrt|pi|inf)$/i.test(w.replace(/[\s=]/g, '')) ? w : ' ');
   /* Is the typed answer equal to the expected one? ans: {kind, v}.
      kinds: num, set (any order), list (ordered numbers, brackets ignored), interval, poly (expression in x). */
   function check(ans, typed) {
     if (typed == null || !String(typed).trim()) return false;
-    const t = String(typed).trim();
+    return readings(tidy(typed), ans.kind).some(t => checkOne(ans, t));
+  }
+  function checkOne(ans, t) {
     switch (ans.kind) {
-      case 'num': { const v = evalExpr(stripVar(t)); return close(v, ans.v); }
+      case 'num': { const v = evalExpr(stripUnit(stripVar(t))); return close(v, ans.v); }
       case 'set': {
-        const a = nums(t).sort((p, q) => p - q), b = ans.v.slice().sort((p, q) => p - q);
+        const a = nums(t.replace(/[{}]/g, ' ')).sort((p, q) => p - q), b = ans.v.slice().sort((p, q) => p - q);
         return a.length === b.length && a.every((v, k) => close(v, b[k]));
       }
       case 'list': {
-        const a = nums(t.replace(/[()\[\]{}]/g, ' ').replace(/\b[a-z]\s*=/gi, ''));
+        const a = nums(stripLabels(t).replace(/[()\[\]{}]/g, ' '));
         return a.length === ans.v.length && a.every((v, k) => close(v, ans.v[k]));
       }
       case 'interval': {
@@ -111,7 +155,7 @@
     }
     return false;
   }
-
+// this is developed by Gagik Jhachatryan CS10-C ACT College 2026 All rights are saved to the author. The code is free to use for educational purposes, but please give credit to the author.
   /* Exact-looking form of a number: 12, 11.5, 2\sqrt{5}, \frac{9\sqrt{41}}{2}; otherwise ≈ 2 decimals. */
   function nice(v) {
     if (Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v));
@@ -132,7 +176,7 @@
   function plain(v) {
     const n = nice(v);
     if (n.startsWith('\\approx')) return String(Math.round(v * 1000) / 1000);
-    return n.replace(/\\frac\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}\{(\d+)\}/, '($1)/$2').replace(/\\sqrt\{(\d+)\}/g, '√$1');
+    return n.replace(/\\frac\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}\{(\d+)\}/, (m, p, q) => (/[+-]/.test(p) ? '(' + p + ')' : p) + '/' + q).replace(/\\sqrt\{(\d+)\}/g, '√$1');
   }
 
   /* ---------- 3D geometry ---------- */

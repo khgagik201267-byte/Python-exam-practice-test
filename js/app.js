@@ -131,7 +131,7 @@
   function structureTable(sub) {
     const secs = sub.sections || []; let n = 0;
     const rows = secs.map(s => { const from = n + 1; n += s.n; const pts = s.total != null ? s.total : (typeof s.each === 'string' && s.each.includes(',') ? s.each.split(',').reduce((a, x) => a + +x, 0) : s.n * +s.each);
-      return `<tr><td class="num">${from === n ? from : from + '–' + n}</td><th scope="row">${esc(L(s.label))}</th><td class="num">${esc(String(s.each))}</td><td class="num">${Math.round(pts)}</td></tr>`; }).join('');
+      return `<tr><td class="num">${from === n ? from : from + '–' + n}</td><th scope="row">${esc(L(s.label))}<small class="each-sm">${esc(String(s.each))} · ${esc(t('colPoints'))}</small></th><td class="num">${esc(String(s.each))}</td><td class="num">${Math.round(pts)}</td></tr>`; }).join('');
     return `<table class="table table-structure"><caption>${esc(t('structure'))}</caption><thead><tr><th scope="col" class="num">${esc(t('colQuestions'))}</th><th scope="col">${esc(t('colType'))}</th><th scope="col" class="num">${esc(t('colPoints'))}</th><th scope="col" class="num">${esc(t('total'))}</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td></td><th scope="row">${esc(t('total'))}</th><td></td><td class="num">100</td></tr></tfoot></table>`;
   }
   function pageSubject(sub) {
@@ -307,6 +307,10 @@
       ACP.store.set('math-wrong', Array.from(w));
     };
   }
+  /* Practice: a checked question goes into (or out of) "My mistakes" at once, not only when the paper is submitted. */
+  function mathCheck(Q) {
+    return (i, sc) => { if (sc.pending) return; const w = new Set(mWrong()); if (sc.ok) w.delete(Q[i].id); else w.add(Q[i].id); ACP.store.set('math-wrong', Array.from(w)); };
+  }
   function mathChart() {
     const at = ACP.progress('math').attempts.filter(a => /^\d+$/.test(a.key)).slice(0, 12).reverse();
     if (!at.length) return `<p class="empty">${esc(t('mathChartEmpty'))}</p>`;
@@ -349,7 +353,7 @@
     const st = ACP.examState('math', v); const Q = mBank().paper(v);
     cleanup = ACP.renderExam(main(), {
       subj: sub, key: v, variant: v, label: t('variantN', { v }) + (v > 40 ? ' · ' + t('mathSeed', { s: v }) : ''), questions: Q, minutes: st && st.end == null ? null : mMinutes(),
-      mode: st ? st.mode : mode, typeset: true, notice: mathRules(), onRecord: mathRecord(Q), topicHref: tp => '#/math/t/' + tp,
+      mode: st ? st.mode : mode, typeset: true, notice: mathRules(), onRecord: mathRecord(Q), onCheck: mathCheck(Q), topicHref: tp => '#/math/t/' + tp,
       nextHash: `#/math/${v % 40 + 1}`
     });
   }
@@ -384,10 +388,11 @@
     const Q = bank.practice(run.ids, run.seed); const st = ACP.examState('math', key);
     const topic = key.startsWith('t-') ? key.slice(2) : null;
     cleanup = ACP.renderExam(main(), {
-      subj: sub, key, label, questions: Q, minutes: null, mode: st ? st.mode : 'practice', typeset: true, notice: mathRules(), onRecord: mathRecord(Q),
+      subj: sub, key, label, questions: Q, minutes: null, mode: st ? st.mode : 'practice', typeset: true, notice: mathRules(), onRecord: mathRecord(Q), onCheck: mathCheck(Q),
       countScore: true, bestKey: topic, backHash: back, backLabel: t('mathBack'), topicHref: tp => '#/math/t/' + tp,
       retakeLabel: t('hyAnotherSet'),
-      onRetake: () => { leave(); const ids = topic ? ACP.shuffle(bank.inTopic(topic).map(q => q.id), ACP.rng(newSeed())).slice(0, 12) : mWrong().filter(id => bank.byId[id]);
+      onRetake: () => { leave(); const ids = topic ? ACP.shuffle(bank.inTopic(topic).map(q => q.id), ACP.rng(newSeed())).slice(0, 12) : mWrong().filter(id => bank.byId[id]).slice(0, 20);
+        if (!ids.length) { ACP.toast(t('mathNoMistakes')); location.hash = back; return; }
         ACP.store.set('math-run-' + key, { ids, seed: newSeed() }); ACP.store.del('exam-math-' + key); route(); }
     });
   }
