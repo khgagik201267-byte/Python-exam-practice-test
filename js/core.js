@@ -1,0 +1,102 @@
+/* ACT Practise: shared helpers.
+   Plain scripts (no modules) so index.html also works when opened by double-click (file://).
+   Everything lives on one global object, ACP. */
+var ACP = window.ACP = window.ACP || {};
+
+/* ---------- seeded random numbers (identical copy of the old pyexam.html generator) ---------- */
+ACP.rng = function rng(seed){let s=seed*9301+49297;return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646}};
+ACP.pickN = function pickN(arr,n,r){const a=arr.map((x,i)=>[r(),i]).sort((p,q)=>p[0]-q[0]).slice(0,n).map(p=>arr[p[1]]);return a};
+/* Seeded shuffle that returns a new array (used for option order in new subjects only). */
+ACP.shuffle = function (arr, r) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+};
+
+/* ---------- question banks register themselves here (data/*.js) ---------- */
+ACP.banks = {};
+ACP.registerBank = function (id, bank) { ACP.banks[id] = bank; };
+
+/* ---------- text helpers ---------- */
+ACP.esc = s => String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+/* Escaped text with line breaks kept. */
+ACP.escBr = s => ACP.esc(s).replace(/\n/g, '<br>');
+/* Inline `code` spans inside escaped prose. */
+ACP.rich = s => ACP.escBr(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+
+/* Syntax highlighting: small, dependency-free. Python uses the old page's rules. */
+(function () {
+  const esc = ACP.esc;
+  const PY_KW = ['def','return','for','in','if','elif','else','while','import','lambda','try','except','finally','with','as','not','and','or','is','break','continue','True','False','None','del','pass','global'];
+  const PY_FN = ['print','range','len','list','set','dict','tuple','map','filter','sorted','sum','max','min','int','str','float','bool','isinstance','open','input','type','abs','round','zip','enumerate','reversed'];
+  const C_KW = ['int','char','void','long','short','unsigned','float','double','struct','return','if','else','for','while','do','switch','case','break','continue','sizeof','const','static','pid_t','NULL','include'];
+  const C_FN = ['printf','fork','exec','execlp','execvp','wait','waitpid','exit','_exit','malloc','free','getpid','getppid','sleep','pthread_create','pthread_join','pthread_mutex_lock','pthread_mutex_unlock','perror','kill','signal'];
+  function line(l, kw, fn, cm) {
+    const toks = l.match(cm === '#' ? /#.*$|"[^"]*"|'[^']*'|\b\d+(?:\.\d+)?\b|\b\w+\b|\s+|./g
+                                    : /\/\/.*$|\/\*.*?\*\/|"[^"]*"|'[^']*'|\b\d+(?:\.\d+)?\b|#\w+|\b\w+\b|\s+|./g) || [];
+    return toks.map(t => {
+      if (t[0] === '#' && cm === '#') return `<span class="cm">${esc(t)}</span>`;
+      if (t.startsWith('//') || t.startsWith('/*')) return `<span class="cm">${esc(t)}</span>`;
+      if (t[0] === '"' || t[0] === "'") return `<span class="st">${esc(t)}</span>`;
+      if (/^\d/.test(t)) return `<span class="nm">${t}</span>`;
+      if (t[0] === '#') return `<span class="kw">${esc(t)}</span>`;
+      if (kw.includes(t)) return `<span class="kw">${t}</span>`;
+      if (fn.includes(t)) return `<span class="fn">${t}</span>`;
+      return esc(t);
+    }).join('');
+  }
+  ACP.hl = function (code, lang) {
+    if (lang === 'sh' || lang === 'text') return esc(code);
+    const c = lang === 'c';
+    return String(code).split('\n').map(l => line(l, c ? C_KW : PY_KW, c ? C_FN : PY_FN, c ? '//' : '#')).join('\n');
+  };
+})();
+
+/* ---------- storage: every key starts with acp- ---------- */
+ACP.store = {
+  get(key, def) {
+    try { const v = localStorage.getItem('acp-' + key); return v == null ? def : JSON.parse(v); }
+    catch (e) { return def; }
+  },
+  set(key, val) { try { localStorage.setItem('acp-' + key, JSON.stringify(val)); } catch (e) {} },
+  del(key) { try { localStorage.removeItem('acp-' + key); } catch (e) {} },
+  keys() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('acp-')) out.push(k.slice(4)); } } catch (e) {} return out; }
+};
+
+/* Settings with defaults. subjects = the classes the student picked (empty on first visit). */
+ACP.settings = function () {
+  return Object.assign({ lang: 'hy', theme: 'system', name: '', subjects: null }, ACP.store.get('settings', {}));
+};
+ACP.saveSettings = function (patch) { ACP.store.set('settings', Object.assign(ACP.settings(), patch)); };
+
+/* Progress per subject: { best: {variant: score}, attempts: [...] } */
+/* dates: Armenian month names written out, since some browsers lack Armenian locale data */
+ACP.HY_MONTHS = ['հունվարի', 'փետրվարի', 'մարտի', 'ապրիլի', 'մայիսի', 'հունիսի', 'հուլիսի', 'օգոստոսի', 'սեպտեմբերի', 'հոկտեմբերի', 'նոյեմբերի', 'դեկտեմբերի'];
+ACP.HY_MON = ['հնվ', 'փտվ', 'մրտ', 'ապր', 'մյս', 'հնս', 'հլս', 'օգս', 'սեպ', 'հոկ', 'նոյ', 'դեկ'];
+ACP.fmtDate = function (d, short) {
+  d = new Date(d);
+  if (ACP.lang() === 'hy') return d.getDate() + ' ' + (short ? ACP.HY_MON : ACP.HY_MONTHS)[d.getMonth()] + (short ? '' : ' ' + d.getFullYear() + ' թ.');
+  return d.toLocaleDateString('en-GB', short ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'long', year: 'numeric' });
+};
+ACP.progress = function (subj) { return Object.assign({ best: {}, attempts: [] }, (ACP.store.get('progress', {}))[subj] || {}); };
+ACP.saveProgress = function (subj, p) { const all = ACP.store.get('progress', {}); all[subj] = p; ACP.store.set('progress', all); };
+
+/* One-time import from the old Python page (same site, so same localStorage). */
+(function migrate() {
+  if (ACP.store.get('migrated', false)) return;
+  try {
+    const best = JSON.parse(localStorage.getItem('pyBest') || '{}');
+    if (Object.keys(best).length) { const p = ACP.progress('python'); p.best = Object.assign({}, best, p.best); ACP.saveProgress('python', p); }
+    const who = localStorage.getItem('who');
+    if (who && !ACP.settings().name) ACP.saveSettings({ name: who });
+  } catch (e) {}
+  ACP.store.set('migrated', true);
+})();
+
+/* ---------- dates (Yerevan, UTC+4) ---------- */
+ACP.today = function () { // YYYY-MM-DD in Asia/Yerevan
+  const d = new Date(Date.now() + 4 * 3600e3);
+  return d.toISOString().slice(0, 10);
+};
+ACP.daysUntil = function (iso) { return Math.round((Date.parse(iso) - Date.parse(ACP.today())) / 864e5); };
+ACP.fmtTime = function (sec) { sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec / 60), s = sec % 60; return m + ':' + String(s).padStart(2, '0'); };

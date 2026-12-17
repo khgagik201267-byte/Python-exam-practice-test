@@ -1,0 +1,51 @@
+/* The classes on the site. A subject adds data only; the engine does the rest.
+   ready:false shows the class as "opens later". */
+(function () {
+  const finals = '2026-12-25';
+  ACP.FINALS = finals;
+
+  ACP.SUBJECTS = [
+    {
+      id: 'python', name: { hy: 'Python', en: 'Python' }, cat: 'core', ready: true, kind: 'exam',
+      variants: 40, count: 20, minutes: 90, target: 90, defaultMode: 'practice',
+      sections: [
+        { id: 'mc', label: { hy: 'Թեստ', en: 'Multiple choice' }, n: 4, each: '3' },
+        { id: 'open', label: { hy: 'Տեսություն', en: 'Theory' }, n: 8, each: '4' },
+        { id: 'code', label: { hy: 'Ծրագիր', en: 'Program' }, n: 5, each: '8' },
+        { id: 'debug', label: { hy: 'Debug', en: 'Debug' }, n: 3, each: '5, 5, 6' }
+      ],
+      // Old pyexam.html objects -> engine fields. The selection itself is untouched.
+      build(v) {
+        return ACP.banks.python.variant(v).map(q => Object.assign({}, q, { type: q.t, pts: q.p, section: q.t, lang: 'py', mono: q.t === 'mc' }));
+      }
+    },
+    {
+      id: 'os', name: { hy: 'Օպերացիոն համակարգեր', en: 'Operating Systems' }, short: { hy: 'ՕՀ', en: 'OS' }, cat: 'applied', ready: true, kind: 'exam',
+      variants: 40, count: 10, minutes: 90, defaultMode: 'exam',
+      get sections() { return ACP.banks.os ? ACP.banks.os.sections : []; },
+      get topics() { return ACP.banks.os ? ACP.banks.os.topics : {}; },
+      build(v) { return ACP.banks.os.variant(v); }
+    },
+    {
+      // Spelling quizzes by topic plus a mixed test; questions come from data/armenian.js.
+      id: 'armenian', name: { hy: 'Հայոց լեզու', en: 'Armenian language' }, short: { hy: 'Հայոց լեզու', en: 'Armenian' }, cat: 'primary', ready: true, kind: 'hy',
+      defaultMode: 'exam',
+      get sections() { return ACP.banks.armenian ? ACP.banks.armenian.SECTIONS : []; },
+      get topics() {
+        const b = ACP.banks.armenian, o = {}; if (!b) return o;
+        Object.keys(b.TOPICS).forEach(k => { o[k] = b.TOPICS[k].name; });
+        o.mixed = { hy: 'Խառը տեքստ', en: 'Mixed text' };
+        return o;
+      },
+      format() { const b = ACP.banks.armenian; return ACP.t('hyFmt', { t: Object.keys(b.TOPICS).length, n: b.count('all') }); },
+      bestLabel(key) { const b = ACP.banks.armenian; return key === 'mix' ? ACP.t('hyMixed') : b.TOPICS[key] ? ACP.L(b.TOPICS[key].name) : key; }
+    },
+    { id: 'c', name: { hy: 'Ծրագրավորման ներածություն (C)', en: 'Intro to CS (C)' }, cat: 'core', ready: false },
+    { id: 'math', name: { hy: 'Մաթեմատիկա', en: 'Mathematics' }, cat: 'core', ready: false },
+    { id: 'english', name: { hy: 'Անգլերեն', en: 'English' }, cat: 'core', ready: false },
+    { id: 'web', name: { hy: 'Վեբ հավելվածների մշակում', en: 'Web App Development' }, cat: 'applied', ready: false }
+  ];
+  ACP.subject = id => ACP.SUBJECTS.find(s => s.id === id);
+  ACP.catLabel = c => ACP.t(c === 'core' ? 'catCore' : c === 'primary' ? 'catPrimary' : 'catApplied');
+  ACP.formatLine = s => !s.ready ? ACP.t('availableLater') : s.format ? s.format() : ACP.t('fmtExam', { n: s.variants, q: s.count, m: s.minutes });
+})();

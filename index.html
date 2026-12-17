@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ACT Practise</title>
+<meta name="description" content="Final exam practice papers for ACT College, group CS-10C: Python, Operating Systems, Armenian.">
+<meta name="theme-color" content="#1f365c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f365c'/%3E%3Cpath d='M8 22V11l8-3 8 3v11l-8-3z' fill='none' stroke='%23fff' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M16 8v11' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Armenian:wght@400;500;600;700&family=Noto+Serif+Armenian:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip-link" id="skipLink" href="#main">Անցնել բովանդակությանը</a>
+
+<header class="mast">
+  <div class="mast-in">
+    <a class="brand" href="#/">
+      <!-- Seal: an open exam booklet inside a ring -->
+      <svg class="seal" viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+        <circle cx="20" cy="20" r="18.2"/><circle cx="20" cy="20" r="15" stroke-width="1"/>
+        <path d="M11 26.5V13.5l9 2.5 9-2.5v13l-9 2.5z"/><path d="M20 16v13"/><path d="M13.5 17.2l4 1.1M13.5 20.4l4 1.1M26.5 17.2l-4 1.1M26.5 20.4l-4 1.1" stroke-width="1.1"/>
+      </svg>
+      <span class="brand-text"><span class="brand-name">ACT Practise</span><span class="brand-sub" id="brandSub">Ամփոփիչ քննությունների փորձնական տարբերակներ</span></span>
+    </a>
+    <nav class="mast-tools" aria-label="Site">
+      <button type="button" class="tool tool-lang" id="langBtn">English</button>
+      <button type="button" class="tool" id="themeBtn"></button>
+      <a class="tool" id="setBtn" href="#/settings"></a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" tabindex="-1"></main>
+
+<footer class="foot"><div class="foot-in"><span id="footText"></span><span>ACT College · CS-10C · 2026</span></div></footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<noscript><p style="padding:24px">ACT Practise needs JavaScript.</p></noscript>
+
+<!-- Plain scripts (no modules) so the page also works when opened by double-click. Order matters. -->
+<script src="js/core.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/terminal.js"></script>
+<script src="js/engine.js"></script>
+<script src="data/python.js"></script>
+<script src="data/os.js"></script>
+<script src="data/armenian.js"></script>
+<script src="js/subjects.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
