@@ -96,7 +96,30 @@
       hyAnotherSet: 'Նոր հարցաշար', hyBackTopic: 'Թեմայի էջ', hyBackHome: 'Հայոց լեզու',
       hyUnverifiedNote: '⚠ նշանով հարցերի պատասխանը վերցված է կանոնից, բայց դեռ ստուգված չէ։ Միավորը հաշվվում է սովորականի պես։',
       hyKind: 'Թեստ', hyTopic: 'Թեմա', hyPage: 'էջ {p}', hyHasRule: 'Կա', hyFmt: '{t} թեմա · {n} հարց · խառը թեստ', hyTimerHint: 'Ժամանակը լրանալիս պատասխաններն ուղարկվում են ինքնաշխատ։',
-      hyKeys: 'Ստեղնաշարով՝ գրիր տառը կամ սեղմիր 1–6, Enter՝ հաջորդ հարցը։'
+      hyKeys: 'Ստեղնաշարով՝ գրիր տառը կամ սեղմիր 1–6, Enter՝ հաջորդ հարցը։',
+      // Math
+      calcPh: 'Վերջնական պատասխանը', sectBuildPh: 'Կառուցման քայլերը (կարճ)՝ ո՞ր կետերն եք միացնում և ինչո՞ւ', selfGrade: 'Ինքնագնահատում',
+      selfHintMath: 'Պատասխանը չհամընկավ։ Համեմատեք ձեր լուծումը քայլերի հետ և նշեք, քանի միավոր կտար ուսուցիչը։', selfHintBuild: 'Համեմատեք ձեր կառուցումը քայլերի հետ և գնահատեք (0–5)։',
+      typeAs: 'մուտքագրել այսպես՝', solutionSteps: 'Լուծում', studyNext: 'կրկնել',
+      mathRulesTitle: 'Պատասխանների գրառման կանոնները', mathRule1: 'Տասնորդական թվեր՝ կետով, օրինակ՝', mathRule2: 'Արտադրիչներ՝ փակագծերում, առանց բազմապատկման նշանի, օրինակ՝',
+      mathRule3: 'Կոորդինատներ՝ կլոր փակագծերում, օրինակ՝', mathRule4: 'Միջակայքեր՝ փակագծերով, օրինակ՝', mathRule5: 'Արմատը կարելի է գրել √-ով կամ տասնորդականով (0.01 ճշտությամբ)՝',
+      mathChart: 'Փորձնական քննությունների միավորները', mathChartEmpty: 'Դեռ փորձնական քննություն չեք հանձնել։',
+      lessonN: 'Դաս {n}', mathLesson: 'Դաս', mathLead: 'Փորձնական քննություն՝ եզրափակիչի կառուցվածքով. I մաս՝ տարածաչափություն (50), II մաս՝ հանրահաշիվ (50)։',
+      mathMid75: '75 րոպե (միջանկյալ)', mathRandom: 'Նոր պատահական տարբերակ', mathMore: 'Այլ բաժիններ', mathSeed: 'կոդ {s}',
+      mathAlgo: 'Ինչպես լուծել հատույթի խնդիրը', mathAlgoLead: 'Քայլ առ քայլ մեթոդը և 4 լուծված օրինակ՝ նկարով։',
+      mathMistakes: 'Իմ սխալները', mathMistakesLead: 'Կրկին լուծեք այն հարցերը, որոնցում սխալվել եք։', mathNoMistakes: 'Սխալներ դեռ չկան։',
+      mathPart1: 'I մաս · Տարածաչափություն', mathPart2: 'II մաս · Հանրահաշիվ',
+      mathNote: 'Հարցերը կազմված են ուսուցչի նմուշների ոճով, բայց դրանք ուսուցչի հարցերը չեն։ Բոլոր պատասխանները ստուգված են ծրագրով։',
+      mathTheory: 'Տեսություն', mathEli5: 'Պարզ', mathFormal: 'Սահմանումներ և թեորեմներ', mathTraps: 'Տարածված սխալներ',
+      mathQuizLead: 'Այս դասի {n} հարց՝ վարժանքի ռեժիմով։', mathBack: 'Վերադառնալ',
+      mathA1: 'Գտեք հետքերը այն նիստերում, որտեղ արդեն ունեք հարթության երկու կետ (միացնել կարելի է միայն մեկ նիստի կետերը)։',
+      mathA2: 'Զուգահեռ նիստեր ⇒ զուգահեռ հետքեր (զուգահեռ հարթությունները երրորդով հատելիս)։',
+      mathA3: 'Եթե հարթությունը զուգահեռ է կողին՝ այդ կողը պարունակող նիստում հատման գիծը զուգահեռ է կողին։',
+      mathA4: 'Շարունակեք ուղիղները մինչև կողերի (կամ դրանց շարունակությունների) հետ հատվելը՝ հետքերի մեթոդ։',
+      mathA5: 'Անվանեք ստացված պատկերը և ապացուցեք (զուգահեռ կողմեր, հավասար կողմեր, ուղիղ անկյուն)։',
+      mathA6: 'Երկարությունները՝ Թալեսի թեորեմով, միջին գծով, նման եռանկյուններով, Պյութագորասով։',
+      mathA7: 'Հաշվեք մակերեսը կամ պարագիծը։',
+      nextStep: 'Հաջորդ քայլը', showAll: 'Ցույց տալ ամբողջը'
     },
     en: {
       appName: 'ACT Practise',
@@ -192,7 +215,30 @@
       hyAnotherSet: 'New set of questions', hyBackTopic: 'Topic page', hyBackHome: 'Armenian',
       hyUnverifiedNote: 'Questions marked ⚠ have an answer worked out from the rule but not confirmed yet. They score as usual.',
       hyKind: 'Test', hyTopic: 'Topic', hyPage: 'p. {p}', hyHasRule: 'Yes', hyFmt: '{t} topics · {n} questions · mixed test', hyTimerHint: 'When time runs out the answers are submitted automatically.',
-      hyKeys: 'Keyboard: type the letter or press 1–6, Enter for the next question.'
+      hyKeys: 'Keyboard: type the letter or press 1–6, Enter for the next question.',
+      // Math
+      calcPh: 'Final answer', sectBuildPh: 'Construction steps (short): which points do you join, and why?', selfGrade: 'Self-grade',
+      selfHintMath: 'The answer did not match. Compare your work with the steps and set the marks a teacher would give.', selfHintBuild: 'Compare your construction with the steps and grade it (0–5).',
+      typeAs: 'type it as', solutionSteps: 'Solution', studyNext: 'study next',
+      mathRulesTitle: 'How to write answers', mathRule1: 'Decimals with a dot, e.g.', mathRule2: 'Factors in brackets, no multiplication sign, e.g.',
+      mathRule3: 'Coordinates in round brackets, e.g.', mathRule4: 'Intervals with brackets, e.g.', mathRule5: 'Roots with √ or as a decimal (to 0.01):',
+      mathChart: 'Mock exam scores', mathChartEmpty: 'No mock exam taken yet.',
+      lessonN: 'Lesson {n}', mathLesson: 'Lesson', mathLead: 'Mock exam with the final’s structure: Part I stereometry (50), Part II algebra (50).',
+      mathMid75: '75 min (midterm)', mathRandom: 'New random paper', mathMore: 'More', mathSeed: 'code {s}',
+      mathAlgo: 'How to solve a section problem', mathAlgoLead: 'The step-by-step method and 4 worked examples with drawings.',
+      mathMistakes: 'My mistakes', mathMistakesLead: 'Solve again the questions you got wrong.', mathNoMistakes: 'No mistakes yet.',
+      mathPart1: 'Part I · Stereometry', mathPart2: 'Part II · Algebra',
+      mathNote: 'The questions follow the style of the teacher’s samples but are not the teacher’s questions. Every answer is checked by a program.',
+      mathTheory: 'Theory', mathEli5: 'Simply', mathFormal: 'Definitions and theorems', mathTraps: 'Common traps',
+      mathQuizLead: '{n} questions from this lesson, in practice mode.', mathBack: 'Back',
+      mathA1: 'Find the traces in faces where you already have two points of the plane (join only points of the same face).',
+      mathA2: 'Parallel faces ⇒ parallel traces (parallel planes cut by a third plane).',
+      mathA3: 'If the plane is parallel to an edge, the cut line in a face containing that edge is parallel to the edge.',
+      mathA4: 'Extend lines until they meet the edges (or their extensions): the trace method.',
+      mathA5: 'Name the figure you got and prove it (parallel sides, equal sides, a right angle).',
+      mathA6: 'Lengths: Thales, midlines, similar triangles, Pythagoras.',
+      mathA7: 'Compute the area or the perimeter.',
+      nextStep: 'Next step', showAll: 'Show all'
     }
   };
 

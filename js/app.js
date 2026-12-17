@@ -291,6 +291,144 @@
     });
   }
 
+  /* ---------- Math: mock papers, lessons with theory, mistakes, the section method ---------- */
+  const mBank = () => ACP.banks.math;
+  const mMinutes = () => (ACP.store.get('math-minutes', 90) === 75 ? 75 : 90);
+  const mWrong = () => ACP.store.get('math-wrong', []);
+  const mathRules = () => `<div class="math-rules"><h3>${esc(t('mathRulesTitle'))}</h3><ul>
+      <li>${esc(t('mathRule1'))} <code>11.5</code></li><li>${esc(t('mathRule2'))} <code>(2x+1)(x-3)</code></li>
+      <li>${esc(t('mathRule3'))} <code>(1, -2, 4)</code></li><li>${esc(t('mathRule4'))} <code>[-2, 5)</code></li>
+      <li>${esc(t('mathRule5'))} <code>2√5</code> · <code>√20</code> · <code>4.47</code></li></ul></div>`;
+  /* Remember which questions were answered wrong (for "My mistakes"); a right answer later removes it. */
+  function mathRecord(Q) {
+    return (st, scores) => {
+      const w = new Set(mWrong());
+      Q.forEach((q, i) => { if (scores[i].pending) return; if (scores[i].ok) w.delete(q.id); else if (scores[i].answered || st.done) w.add(q.id); });
+      ACP.store.set('math-wrong', Array.from(w));
+    };
+  }
+  function mathChart() {
+    const at = ACP.progress('math').attempts.filter(a => /^\d+$/.test(a.key)).slice(0, 12).reverse();
+    if (!at.length) return `<p class="empty">${esc(t('mathChartEmpty'))}</p>`;
+    const W = 34, H = 120;
+    return `<svg class="chart" viewBox="0 0 ${at.length * W + 10} ${H + 34}" role="img" aria-label="${esc(t('mathChart'))}">
+      <line x1="0" y1="${H}" x2="${at.length * W + 10}" y2="${H}" class="chart-axis"/>
+      ${[50, 100].map(v => `<line x1="0" y1="${H - v * H / 100}" x2="${at.length * W + 10}" y2="${H - v * H / 100}" class="chart-grid"/>`).join('')}
+      ${at.map((a, k) => { const h = Math.max(2, a.score * H / 100); return `<g><rect x="${k * W + 8}" y="${H - h}" width="${W - 12}" height="${h}" class="chart-bar${a.score >= 85 ? ' is-good' : a.score < 50 ? ' is-bad' : ''}"/><text x="${k * W + 8 + (W - 12) / 2}" y="${H - h - 4}" text-anchor="middle" class="chart-n">${a.score}</text><text x="${k * W + 8 + (W - 12) / 2}" y="${H + 16}" text-anchor="middle" class="chart-l">${esc(a.key)}</text></g>`; }).join('')}
+    </svg>`;
+  }
+  function pageMath(sub) {
+    const bank = mBank(); const wrong = mWrong().filter(id => bank.byId[id]);
+    const lessons = (ids) => ids.map(id => { const n = bank.inTopic(id).length; const b = ACP.progress('math').best[id];
+      return `<tr style="--subj: var(--c-math)"><th scope="row"><a class="reg-link" href="#/math/t/${id}">${id === 'simp' ? '' : `<span class="muted">${esc(t('lessonN', { n: id }))} · </span>`}${esc(L(bank.TOPICS[id]))}</a></th>
+        <td data-label="${esc(t('colQuestions'))}" class="num">${n}</td><td data-label="${esc(t('colBest'))}" class="num">${b != null ? `<b>${b}</b>` : '<span class="muted">—</span>'}</td><td class="reg-go" aria-hidden="true">${ACP.icon('right')}</td></tr>`; }).join('');
+    const head = `<thead><tr><th scope="col">${esc(t('mathLesson'))}</th><th scope="col" class="num">${esc(t('colQuestions'))}</th><th scope="col" class="num">${esc(t('colBest'))}</th><th scope="col"><span class="sr-only">${esc(t('open'))}</span></th></tr></thead>`;
+    const alg = Object.keys(bank.TOPICS).filter(k => !bank.GEO_T.includes(+k));
+    main().innerHTML = `<div class="page subj" style="--subj: var(--c-math)">
+      ${crumbs([[t('navHome'), '#/'], [L(sub.name)]])}
+      <header class="page-head"><h1 tabindex="-1">${swatch('math')}${esc(L(sub.name))}</h1><p class="lead">${esc(t('mathLead'))}</p></header>
+      <div class="subj-top">${structureTable(sub)}<div class="subj-side">${modeSwitch(sub)}
+        <div class="hy-set math-timer"><span class="hy-set-label" id="mtLbl">${esc(t('hyTimer'))}</span>${segRow('mT', [[90, t('hyMinutes', { m: 90 })], [75, t('mathMid75')]], mMinutes(), 'mtLbl')}</div>
+        ${mathRules()}</div></div>
+      <section class="block" aria-labelledby="vH"><div class="block-head"><h2 id="vH">${esc(t('chooseVariant'))}</h2><button type="button" class="btn btn-quiet btn-small" id="mRandom">${esc(t('mathRandom'))}</button></div>${variantGrid(sub)}</section>
+      <section class="block math-links" aria-label="${esc(t('mathMore'))}">
+        <a class="math-card" href="#/math/sections"><b>${esc(t('mathAlgo'))}</b><span>${esc(t('mathAlgoLead'))}</span></a>
+        <a class="math-card${wrong.length ? '' : ' is-empty'}" href="#/math/mistakes"><b>${esc(t('mathMistakes'))} · ${wrong.length}</b><span>${esc(wrong.length ? t('mathMistakesLead') : t('mathNoMistakes'))}</span></a>
+      </section>
+      <section class="block" aria-labelledby="gH"><div class="block-head"><h2 id="gH">${esc(t('mathPart1'))}</h2></div><table class="table register hy-topics">${head}<tbody>${lessons(bank.GEO_T)}</tbody></table></section>
+      <section class="block" aria-labelledby="aH"><div class="block-head"><h2 id="aH">${esc(t('mathPart2'))}</h2></div><table class="table register hy-topics">${head}<tbody>${lessons(alg)}</tbody></table></section>
+      <section class="block" aria-labelledby="cH"><div class="block-head"><h2 id="cH">${esc(t('mathChart'))}</h2></div>${mathChart()}</section>
+      <p class="hy-note">${esc(t('mathNote'))}</p>
+    </div>`;
+    bindMode(sub);
+    main().querySelectorAll('input[name="mT"]').forEach(r => r.addEventListener('change', () => { ACP.store.set('math-minutes', +r.value); }));
+    document.getElementById('mRandom').addEventListener('click', () => { location.hash = '#/math/' + (100 + Math.floor(Math.random() * 9900)); });
+  }
+  function pageMathPaper(sub, v) {
+    const settings = ACP.settings(); const mode = (settings.modes || {}).math || sub.defaultMode;
+    const st = ACP.examState('math', v); const Q = mBank().paper(v);
+    cleanup = ACP.renderExam(main(), {
+      subj: sub, key: v, variant: v, label: t('variantN', { v }) + (v > 40 ? ' · ' + t('mathSeed', { s: v }) : ''), questions: Q, minutes: st && st.end == null ? null : mMinutes(),
+      mode: st ? st.mode : mode, typeset: true, notice: mathRules(), onRecord: mathRecord(Q), topicHref: tp => '#/math/t/' + tp,
+      nextHash: `#/math/${v % 40 + 1}`
+    });
+  }
+  function pageMathTopic(sub, id) {
+    const bank = mBank(); const name = bank.TOPICS[id]; if (!name) return pageNotFound();
+    const g = bank.GUIDE[id] || {}; const items = bank.inTopic(id); const best = ACP.progress('math').best[id];
+    const fig = g.fig && bank.byId[g.fig] ? `<figure class="fig-wrap">${ACP.math.figure(bank.byId[g.fig].fig)}</figure>` : '';
+    main().innerHTML = `<div class="page subj hy-topic" style="--subj: var(--c-math)">
+      ${crumbs([[t('navHome'), '#/'], [L(sub.name), '#/math'], [L(name)]])}
+      <header class="page-head"><h1 tabindex="-1">${swatch('math')}${esc(L(name))}</h1><p class="lead">${esc(id === 'simp' ? '' : t('lessonN', { n: id }) + ' · ')}${esc(t('hyItems', { n: items.length }))}${best != null ? ' · ' + esc(t('colBest')) + ': ' + best : ''}</p></header>
+      <div class="hy-topic-grid">
+        <div class="hy-rule-col"><article class="rule-card math-theory" aria-labelledby="thH">
+          <h2 id="thH">${esc(t('mathTheory'))}</h2>
+          ${g.eli5 ? `<p class="eli5"><span class="tag">${esc(t('mathEli5'))}</span> ${ACP.rich(L(g.eli5))}</p>` : ''}
+          ${g.formal ? `<div class="formal"><h3>${esc(t('mathFormal'))}</h3><ul>${g.formal.map(x => `<li>${ACP.rich(L(x))}</li>`).join('')}</ul></div>` : ''}
+          ${fig}
+          ${g.traps ? `<div class="traps"><h3>${esc(t('mathTraps'))}</h3><ul>${g.traps.map(x => `<li>${ACP.rich(L(x))}</li>`).join('')}</ul></div>` : ''}
+          ${+id === 28 ? `<p><a class="btn btn-small" href="#/math/sections">${esc(t('mathAlgo'))}${ACP.icon('right')}</a></p>` : ''}
+        </article></div>
+        <aside class="hy-quiz-col" aria-labelledby="qzH"><h2 id="qzH">${esc(t('hyQuiz'))}</h2><p class="muted">${esc(t('mathQuizLead', { n: Math.min(items.length, 12) }))}</p>
+          <div class="page-actions"><button type="button" class="btn btn-primary btn-large" id="qStart">${esc(t('hyStart'))}${ACP.icon('right')}</button></div></aside>
+      </div></div>`;
+    ACP.typeset(main());
+    document.getElementById('qStart').addEventListener('click', () => {
+      const r = ACP.rng(newSeed()); const ids = ACP.shuffle(items.map(q => q.id), r).slice(0, 12);
+      ACP.store.set('math-run-t-' + id, { ids, seed: newSeed() }); ACP.store.del('exam-math-t-' + id); location.hash = `#/math/t/${id}/quiz`;
+    });
+  }
+  function pageMathQuiz(sub, key, back, label) {
+    const bank = mBank(); const run = ACP.store.get('math-run-' + key, null);
+    if (!run || !run.ids.length) { location.replace(back); return; }
+    const Q = bank.practice(run.ids, run.seed); const st = ACP.examState('math', key);
+    const topic = key.startsWith('t-') ? key.slice(2) : null;
+    cleanup = ACP.renderExam(main(), {
+      subj: sub, key, label, questions: Q, minutes: null, mode: st ? st.mode : 'practice', typeset: true, notice: mathRules(), onRecord: mathRecord(Q),
+      countScore: true, bestKey: topic, backHash: back, backLabel: t('mathBack'), topicHref: tp => '#/math/t/' + tp,
+      retakeLabel: t('hyAnotherSet'),
+      onRetake: () => { leave(); const ids = topic ? ACP.shuffle(bank.inTopic(topic).map(q => q.id), ACP.rng(newSeed())).slice(0, 12) : mWrong().filter(id => bank.byId[id]);
+        ACP.store.set('math-run-' + key, { ids, seed: newSeed() }); ACP.store.del('exam-math-' + key); route(); }
+    });
+  }
+  function pageMathMistakes(sub) {
+    const ids = mWrong().filter(id => mBank().byId[id]);
+    const run = ACP.store.get('math-run-mistakes', null); const st = ACP.examState('math', 'mistakes');
+    if (!run || (st && st.done) || !st) { if (!ids.length) { ACP.toast(t('mathNoMistakes')); location.replace('#/math'); return; } ACP.store.set('math-run-mistakes', { ids: ids.slice(0, 20), seed: newSeed() }); if (st && st.done) ACP.store.del('exam-math-mistakes'); }
+    pageMathQuiz(sub, 'mistakes', '#/math', t('mathMistakes'));
+  }
+  /* The section method, with the four worked examples drawn step by step. */
+  function pageMathSections(sub) {
+    const bank = mBank();
+    const ex = [['g-sec-box-par-aa1-0', T2('Զուգահեռանիստ, $\\alpha \\parallel AA_1$', 'Parallelepiped, $\\alpha \\parallel AA_1$')], ['g-sec-box-b1mn-0', T2('Զուգահեռանիստ, $(B_1MN)$ հարթություն', 'Parallelepiped, plane $(B_1MN)$')],
+      ['g-sec-tet-mid-dac-0', T2('Քառանիստ, $\\alpha \\parallel (DAC)$', 'Tetrahedron, $\\alpha \\parallel (DAC)$')], ['g-sec-cube-pent-0', T2('Խորանարդ, հետքերի մեթոդ', 'Cube, the trace method')]].filter(e => bank.byId[e[0]]);
+    const algo = ['mathA1', 'mathA2', 'mathA3', 'mathA4', 'mathA5', 'mathA6', 'mathA7'];
+    main().innerHTML = `<div class="page subj" style="--subj: var(--c-math)">
+      ${crumbs([[t('navHome'), '#/'], [L(sub.name), '#/math'], [t('mathAlgo')]])}
+      <header class="page-head"><h1 tabindex="-1">${swatch('math')}${esc(t('mathAlgo'))}</h1><p class="lead">${esc(t('mathAlgoLead'))}</p></header>
+      <ol class="algo">${algo.map(k => `<li>${ACP.rich(t(k))}</li>`).join('')}</ol>
+      ${ex.map(([id, title], n) => { const q = bank.byId[id];
+        return `<section class="block walk" data-walk="${n}" aria-labelledby="wH${n}"><div class="block-head"><h2 id="wH${n}">${n + 1}. ${ACP.rich(L(title))}</h2></div>
+          <div class="walk-grid"><figure class="fig-wrap">${ACP.math.figure(q.fig)}</figure>
+          <div><p class="walk-q">${ACP.rich(L(q.q))}</p><ol class="sol-steps walk-steps">${q.steps.concat([q.parts[1].why, q.parts[2].why]).map(x => `<li hidden>${ACP.rich(L(x))}</li>`).join('')}</ol>
+          <div class="btn-row"><button type="button" class="btn btn-small" data-walk-next="${n}">${esc(t('nextStep'))}${ACP.icon('right')}</button><button type="button" class="btn btn-small btn-quiet" data-walk-all="${n}">${esc(t('showAll'))}</button></div></div></div></section>`; }).join('')}
+    </div>`;
+    const show = (n, all) => {
+      const w = main().querySelector(`[data-walk="${n}"]`); const steps = Array.from(w.querySelectorAll('.walk-steps li'));
+      const shown = all ? steps.length : Math.min(steps.length, steps.filter(li => !li.hidden).length + 1);
+      steps.forEach((li, k) => { const was = li.hidden; li.hidden = k >= shown; if (was && !li.hidden) { li.classList.add('is-new'); setTimeout(() => li.classList.remove('is-new'), 600); } });
+      const lines = Array.from(w.querySelectorAll('.fig-sline')); const vis = Math.round(lines.length * shown / steps.length);
+      lines.forEach((l, k) => l.classList.toggle('is-off', k >= vis)); const poly = w.querySelector('.fig-sect'); if (poly) poly.classList.toggle('is-off', vis < lines.length);
+      const b = w.querySelector('[data-walk-next]'); b.disabled = shown >= steps.length;
+    };
+    ex.forEach((e, n) => { const w = main().querySelector(`[data-walk="${n}"]`); w.querySelectorAll('.fig-sline').forEach(l => l.classList.add('is-off')); const pg = w.querySelector('.fig-sect'); if (pg) pg.classList.add('is-off'); show(n, false); });
+    main().addEventListener('click', onWalk);
+    function onWalk(e) { const b = e.target.closest('[data-walk-next],[data-walk-all]'); if (!b) return; show(+(b.dataset.walkNext || b.dataset.walkAll), !!b.dataset.walkAll); }
+    cleanup = () => main().removeEventListener('click', onWalk);
+    ACP.typeset(main());
+  }
+  const T2 = (hy, en) => ({ hy, en });
+
   /* ---------- settings ---------- */
   function seg(name, opts, cur) {
     return `<fieldset class="seg" style="--n:${opts.length}"><legend class="sr-only">${esc(name)}</legend>${opts.map(([v, label]) => `<label class="seg-opt"><input type="radio" name="${name}" value="${v}"${cur === v ? ' checked' : ''}><span><b>${esc(label)}</b></span></label>`).join('')}<span class="seg-ind" aria-hidden="true"></span></fieldset>`;
@@ -357,6 +495,12 @@
       else if (sub.kind === 'hy' && parts[1] === 't' && parts[2] && !parts[3]) pageHyTopic(sub, parts[2]);
       else if (sub.kind === 'hy' && (parts[1] === 'mix' || parts[1] === 'retry') && !parts[2]) pageHyQuiz(sub, parts[1]);
       else if (sub.kind === 'hy' && parts[1]) pageNotFound();
+      else if (sub.kind === 'math' && !parts[1]) pageMath(sub);
+      else if (sub.kind === 'math' && parts[1] === 'sections' && !parts[2]) pageMathSections(sub);
+      else if (sub.kind === 'math' && parts[1] === 'mistakes' && !parts[2]) pageMathMistakes(sub);
+      else if (sub.kind === 'math' && parts[1] === 't' && parts[2] && !parts[3]) pageMathTopic(sub, parts[2]);
+      else if (sub.kind === 'math' && parts[1] === 't' && parts[2] && parts[3] === 'quiz' && !parts[4]) pageMathQuiz(sub, 't-' + parts[2], '#/math/t/' + parts[2], t('hyTopicQuiz', { t: L((mBank().TOPICS[parts[2]]) || '') }));
+      else if (sub.kind === 'math') { const v = /^\d{1,5}$/.test(parts[1] || '') ? +parts[1] : 0; if (v >= 1 && !parts[2]) pageMathPaper(sub, v); else pageNotFound(); }
       else if (parts[1]) { const v = parseInt(parts[1], 10); if (v >= 1 && v <= sub.variants) pageExam(sub, v); else pageNotFound(); }
       else pageSubject(sub);
     }

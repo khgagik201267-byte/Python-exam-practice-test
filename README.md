@@ -10,7 +10,8 @@ Plain HTML, CSS and JavaScript: no build step, no server code, no tracking. Prog
 | Python | 40 variants × 20 questions, 90 minutes. The same variants as the old `pyexam.html`, which still works. Program and Debug questions have a **Run** button (real Python 3.13 in the browser). |
 | Operating Systems | 40 variants × 10 questions (multiple choice, short answer, a problem, a task in a simulated terminal), 90 minutes, Armenian or English. |
 | Armenian (Հայոց լեզու) | Spelling from the textbook exercises: 14 topics, each with a rule card and a quiz, plus a mixed test (10–40 questions, optional timer). |
-| C, Math, English, Physics, Web | Shown as "opens later". |
+| Mathematics | Mock final, 20 questions × 100 points, 90 or 75 minutes, Armenian or English. Part I stereometry (10 true/false × 2, 2 multiple choice × 5, one section problem × 20 split into build / figure / length / area or perimeter), Part II algebra (4 multiple choice × 5, 3 open exercises × 10). 40 fixed variants plus any seed (`#/math/1234`). A theory page and a 12-question practice for each lesson, a step-by-step "how to solve a section problem" page, a mistakes list and a score chart. |
+| C, English, Physics, Web | Shown as "opens later". |
 
 ## Run it locally
 
@@ -35,6 +36,10 @@ js/app.js           the pages and the router
 data/python.js      Python variants (the same as in pyexam.html)
 data/os.js          OS question bank
 data/armenian.js    Armenian exercises, rule cards and quiz builder
+js/mathkit.js       Math answer checker, exact forms, 3D section geometry, SVG figures, KaTeX loader
+data/math-geo.js    stereometry: true/false, multiple choice, section problems built from coordinates
+data/math-alg.js    algebra: multiple choice and open exercises, each with its own check
+data/math.js        Math lessons, theory guide, paper builder (exact final structure, total 100)
 tests/              checks you can run on a Mac (below)
 REVIEW.md           Armenian items to check against the textbook
 ```
@@ -48,6 +53,14 @@ Every Python Program and Debug question has a Run panel, in practice and exam mo
 - A program is stopped after 10 seconds, or as soon as it prints more than 100,000 characters (an endless loop).
 - Editor keys: Enter keeps the indent (+4 after `:`), Tab / Shift+Tab indent and unindent, Backspace removes 4 spaces, Ctrl+Enter runs.
 - The answer is still marked by the student (full / half / zero) after comparing with the model solution, which can be run too.
+
+## Mathematics
+
+- **Formulas** are LaTeX between `$...$` and are drawn by KaTeX 0.16, loaded from cdn.jsdelivr.net the first time a Math page opens.
+- **Open answers** are checked by value, so equivalent forms count: `2√5`, `sqrt(20)` and `4.47` are all accepted (to 0.01). Sets, coordinate lists, intervals with unions (`(-∞, -4] ∪ (3, +∞)`) and factored polynomials are compared as such. A wrong final answer can still earn marks: the student compares with the steps and sets a self-grade from 0 to 10.
+- **Section problem** (question 13): (a) the construction is self-graded 0–5 against the model steps, (b) the figure is picked from a list, (c) and (d) are numbers checked automatically. The split 5 + 5 + 5 + 5 is the `SPLIT` constant in `data/math-geo.js`.
+- Every section is computed from the solid's coordinates (plane through three points, cut with every edge), so the figure, its name and its lengths come from the same numbers.
+- The questions are written in the style of the course, not copied from any teacher's paper.
 
 ## Add a question
 
@@ -99,7 +112,10 @@ On a Mac, from the project folder (they use the JavaScript engine built into mac
 sh tests/python-identity.sh                                                   # 40 Python variants identical to pyexam.html
 sh tests/run.sh tests/os-bank.js js/engine.js data/os.js                      # 40 OS variants add up to 100, every terminal task solvable
 sh tests/run.sh tests/armenian-bank.js js/engine.js data/armenian.js          # every Armenian quiz adds up to 100; right = full marks, wrong = 0
+sh tests/math.sh                                                              # 200 Math papers have the exact structure and total 100; every answer is recomputed; KaTeX parses every formula
 ```
+
+`tests/math.sh` downloads KaTeX once into `tests/vendor/` (not committed).
 
 Each prints `OK: ...` or the first problem it found.
 
@@ -117,5 +133,6 @@ Each prints `OK: ...` or the first problem it found.
 - [ ] Results list each mistake with the correct word and a link to the rule; "Retry mistakes only" opens a paper of just those.
 - [ ] Mixed test with the timer on submits by itself when time runs out; with the timer off there is no clock.
 - [ ] "⚠ unverified" badge appears on the items listed in REVIEW.md.
+- [ ] Math: formulas render; question 13 shows the solid with hidden edges dashed and the section hatched in red; a typed answer like `2√5` is accepted; the self-grade slider changes the score; the section walkthrough reveals one step at a time.
 - [ ] Phone (about 360 px wide): nothing cut off, buttons easy to tap.
 - [ ] Reload in the middle of a test: answers are still there.

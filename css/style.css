@@ -62,6 +62,7 @@
 
 /* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
 * { min-width: 0; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 140px; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 400 16px/1.6 var(--sans); overflow-x: clip; -webkit-font-smoothing: antialiased; }
@@ -238,6 +239,7 @@ textarea[readonly], input[readonly] { background: var(--sheet-2); color: var(--i
 .eb-timer.is-low { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 45%, transparent); background: var(--bad-bg); }
 .eb-nav { max-width: 1080px; margin: 0 auto; padding: 0 24px 8px; overflow-x: auto; scrollbar-width: thin; }
 .eb-nav ol { list-style: none; display: flex; gap: 4px; margin: 0; padding: 0; }
+.eb-nav li { flex: none; }
 .eb-nav a { display: grid; place-items: center; min-width: 30px; height: 28px; padding: 0 4px; border: 1px solid var(--rule); border-radius: 4px; font-size: .8125rem; font-variant-numeric: tabular-nums; color: var(--ink-3); text-decoration: none; background: var(--sheet); transition: background .15s var(--ease), border-color .15s var(--ease); }
 .eb-nav a:hover { border-color: var(--ink-3); color: var(--ink); }
 .eb-nav a.is-done { background: var(--navy); border-color: var(--navy); color: var(--on-navy); }
@@ -554,4 +556,81 @@ main.is-enter > .exam-bar { animation: fade-in .25s ease both; }
 @media print {
   .mast, .foot, .exam-bar, .q-actions, .term-keys, .results-actions, .submit-row { display: none !important; }
   body, .paper { background: #fff; box-shadow: none; border: 0; }
+}
+
+/* mathematics: figures, section answers, solutions, theory, chart */
+.katex { font-size: 1.06em; }
+.katex-display { margin: .4em 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.fig-wrap { margin: 12px 0 4px; padding: 10px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--sheet); display: flex; justify-content: center; }
+.fig { width: 100%; max-width: 380px; height: auto; overflow: visible; }
+.fig-edge { stroke: var(--ink); stroke-width: 1.6; stroke-linecap: round; }
+.fig-hid { stroke: var(--ink-3); stroke-width: 1.2; stroke-dasharray: 5 4; }
+.fig-extra { stroke: var(--navy); stroke-width: 1.1; stroke-dasharray: 2 3; }
+.fig-sline { stroke: var(--pen); stroke-width: 2; stroke-linecap: round; transition: opacity .35s var(--ease); }
+.fig-sect { fill-opacity: 1; stroke: none; transition: opacity .35s var(--ease); }
+.fig-hatch { stroke: var(--pen); stroke-width: 1.2; opacity: .55; }
+.fig-dot { fill: var(--pen); }
+.fig-lbl text { font: italic 600 13px var(--serif); fill: var(--ink); paint-order: stroke; stroke: var(--sheet); stroke-width: 3px; stroke-linejoin: round; }
+.fig .is-off { opacity: 0; }
+.calc .answer-line { font-family: var(--mono); }
+.sect-parts { display: grid; gap: 14px; margin-top: 12px; }
+.sect-part { padding: 12px 14px; border: 1px solid var(--rule); border-radius: var(--r); background: var(--sheet-2); display: grid; gap: 8px; }
+.sect-q { font-weight: 600; }
+.sect-build { width: 100%; min-height: 96px; resize: vertical; padding: 8px 10px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--sheet); color: var(--ink); font: inherit; line-height: 1.5; }
+.sect-build:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+.sect-part .answer-line { max-width: 280px; font-family: var(--mono); }
+.sect-fb { display: grid; gap: 6px; padding: 10px 12px; border-left: 3px solid var(--rule-2); background: var(--sheet); border-radius: 0 var(--r) var(--r) 0; }
+.sect-fb.is-good { border-left-color: var(--good); }
+.sect-fb.is-bad { border-left-color: var(--bad); }
+.sect-fb h4 { display: flex; gap: 12px; align-items: baseline; font-size: .9375rem; }
+.sect-fb h4 > span:first-child { min-width: 0; flex: 1; }
+.sect-pts { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--ink-2); white-space: nowrap; }
+.sol-steps { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; max-width: 72ch; }
+.sol-steps li::marker { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.self-range { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 8px 12px; border: 1px dashed var(--rule-2); border-radius: var(--r); background: var(--sheet); font-size: .9375rem; }
+.self-range span { font-weight: 600; }
+.self-range input { flex: 1 1 180px; accent-color: var(--navy); }
+.self-range output { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 4.5em; text-align: right; }
+.math-rules { margin-top: 14px; padding: 12px 16px; border: 1px solid var(--rule-2); border-left: 3px solid var(--c-math); border-radius: 0 var(--r) var(--r) 0; background: var(--sheet); }
+.math-rules h3 { font-size: .9375rem; margin-bottom: 6px; }
+.math-rules ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: .9375rem; color: var(--ink-2); }
+.math-rules code { font: 600 .875rem var(--mono); color: var(--ink); background: var(--code-bg); padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+.math-timer { margin-top: 18px; }
+.math-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.math-card { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--sheet); color: var(--ink); text-decoration: none; transition: border-color .15s var(--ease), transform .15s var(--ease); }
+.math-card b { font-family: var(--serif); font-size: 1.0625rem; }
+.math-card span { font-size: .875rem; color: var(--ink-2); }
+.math-card:hover { border-color: var(--c-math); transform: translateY(-1px); }
+.math-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.math-card.is-empty b { color: var(--ink-2); }
+.chart { width: 100%; max-width: 640px; height: auto; display: block; }
+.chart-axis { stroke: var(--ink-2); stroke-width: 1; }
+.chart-grid { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart-bar { fill: var(--c-math); }
+.chart-bar.is-good { fill: var(--good); }
+.chart-bar.is-bad { fill: var(--bad); }
+.chart-n { font: 600 11px var(--sans); fill: var(--ink); font-variant-numeric: tabular-nums; }
+.chart-l { font: 400 10px var(--mono); fill: var(--ink-3); }
+.math-theory { display: grid; gap: 14px; }
+.eli5 { font-size: 1.0625rem; line-height: 1.6; }
+.eli5 .tag { margin-right: 6px; vertical-align: 2px; }
+.formal { padding: 12px 16px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--sheet-2); }
+.formal h3, .traps h3 { font-size: .9375rem; margin-bottom: 6px; }
+.formal ul, .traps ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; }
+.traps { padding: 12px 16px; border-left: 3px solid var(--pen); background: var(--bad-bg); border-radius: 0 var(--r) var(--r) 0; }
+.algo { margin: 0; padding-left: 1.5em; display: grid; gap: 8px; max-width: 76ch; }
+.algo li::marker { font-weight: 700; color: var(--c-math); }
+.walk-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 22px; align-items: start; }
+.walk-grid .fig-wrap { margin: 0; position: sticky; top: 76px; }
+.walk-q { font-weight: 600; margin-bottom: 10px; }
+.walk-steps { margin-bottom: 12px; }
+.walk-steps li.is-new { animation: fade-in .35s var(--ease); }
+@media (max-width: 720px) {
+  .walk-grid { grid-template-columns: 1fr; }
+  .walk-grid .fig-wrap { position: static; }
+  .math-links { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .walk-steps li.is-new { animation: none; }
+  .fig-sline, .fig-sect, .math-card { transition: none; }
 }

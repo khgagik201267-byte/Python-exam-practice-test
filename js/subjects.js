@@ -41,7 +41,14 @@
       bestLabel(key) { const b = ACP.banks.armenian; return key === 'mix' ? ACP.t('hyMixed') : b.TOPICS[key] ? ACP.L(b.TOPICS[key].name) : key; }
     },
     { id: 'c', name: { hy: 'Ծրագրավորման ներածություն (C)', en: 'Intro to CS (C)' }, cat: 'core', ready: false },
-    { id: 'math', name: { hy: 'Մաթեմատիկա', en: 'Mathematics' }, cat: 'core', ready: false },
+    {
+      // Mock final: stereometry 50 + algebra 50; questions come from data/math-*.js (seeded papers).
+      id: 'math', name: { hy: 'Մաթեմատիկա', en: 'Mathematics' }, cat: 'core', ready: true, kind: 'math',
+      variants: 40, count: 20, minutes: 90, defaultMode: 'exam',
+      get sections() { return ACP.banks.math ? ACP.banks.math.SECTIONS : []; },
+      get topics() { return ACP.banks.math ? ACP.banks.math.TOPICS : {}; },
+      bestLabel(key) { const b = ACP.banks.math; return b && b.TOPICS[key] ? ACP.L(b.TOPICS[key]) : ACP.t('variantN', { v: key }); }
+    },
     { id: 'english', name: { hy: 'Անգլերեն', en: 'English' }, cat: 'core', ready: false },
     { id: 'physics', name: { hy: 'Ֆիզիկա', en: 'Physics' }, cat: null, ready: false, isNew: true }, // added after launch; category and weight not known yet
     { id: 'web', name: { hy: 'Վեբ հավելվածների մշակում', en: 'Web App Development' }, cat: 'applied', ready: false }

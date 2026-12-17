@@ -115,6 +115,7 @@
     if (q.type === 'multi') return Array.isArray(a) && a.length > 0;
     if (q.type === 'problem' || q.type === 'fill') return Object.values(a).some(v => v != null && String(v).trim());
     if (q.type === 'term') return Array.isArray(a) && a.length > 0;
+    if (q.type === 'sect') return typeof a === 'object' && Object.values(a).some(v => v != null && String(v).trim() !== '');
     return String(a).trim().length > 0;
   }
   function fillRes(q, a) { return q.answers.map((ans, k) => (a || {})[k] != null && (a || {})[k] !== '' && hy(dash(a[k])) === hy(dash(ans))); }
@@ -146,6 +147,17 @@
       case 'term': {
         const res = termChecks(q, a || []); const n = res.filter(Boolean).length;
         return { earned: Math.round(max * n / res.length * 10) / 10, max, answered, pending: false, ok: n === res.length, checks: res };
+      }
+      case 'calc': { // final answer checked automatically; a wrong one can get part marks (self-graded 0–10)
+        const auto = answered && ACP.math.check(q.ans, a); const m = st.marks[i];
+        const earned = auto ? max : m != null ? Math.round(m / 10 * max * 10) / 10 : 0;
+        return { earned, max, answered, pending: false, ok: earned >= max - 1e-9, auto };
+      }
+      case 'sect': { // (a) self-graded 0–5, (b) shape, (c) length, (d) area/perimeter: checked automatically
+        const o = a || {}; const P = q.parts; const m = st.marks[i];
+        const got = [m != null ? m : 0, o.shape === P[1].a ? P[1].pts : 0, ACP.math.check(P[2].ans, o.len) ? P[2].pts : 0, ACP.math.check(P[3].ans, o.fin) ? P[3].pts : 0];
+        const raw = got.reduce((x, y) => x + y, 0), full = P.reduce((x, p) => x + p.pts, 0);
+        return { earned: Math.round(raw / full * max * 10) / 10, max, answered, pending: !!(o.build && o.build.trim()) && m == null, ok: raw === full, got };
       }
     }
     return { earned: 0, max, answered, pending: false, ok: false };
@@ -237,8 +249,24 @@
         return '<div class="parts">' + q.parts.map((p, k) => `<label class="part"><span class="part-label">${rich(L(p.label))}</span><span class="part-input"><input class="answer-line" type="text" inputmode="decimal" data-part="${k}" value="${esc((a || {})[k] || '')}" spellcheck="false" autocomplete="off"${locked ? ' readonly' : ''}>${p.unit ? `<span class="unit">${esc(L(p.unit))}</span>` : ''}</span></label>`).join('') + '</div>';
       case 'term':
         return termArea(q, i, st, locked);
+      case 'calc':
+        return `<div class="short calc"><label class="sr-only" for="s${i}">${esc(t('calcPh'))}</label><input id="s${i}" class="answer-line" type="text" value="${esc(a || '')}" placeholder="${esc(t('calcPh'))}" spellcheck="false" autocapitalize="off" autocomplete="off"${locked ? ' readonly' : ''}></div>`;
+      case 'sect': {
+        const o = a || {}; const P = q.parts;
+        return `<figure class="fig-wrap">${ACP.math.figure(q.fig)}</figure>
+          <div class="sect-parts">
+            <div class="sect-part"><p class="sect-q">${rich(L(P[0].q))} <span class="muted">· ${P[0].pts}</span></p><textarea class="sect-build" data-sp="build" rows="4" placeholder="${esc(t('sectBuildPh'))}"${locked ? ' readonly' : ''}>${esc(o.build || '')}</textarea></div>
+            <div class="sect-part"><p class="sect-q">${rich(L(P[1].q))} <span class="muted">· ${P[1].pts}</span></p><fieldset class="opts opts-chips"><legend class="sr-only">${esc(L(P[1].q))}</legend>${P[1].o.map((x, j) => `<label class="opt" data-opt="${j}"><input type="radio" name="q${i}s" value="${j}" data-sp="shape"${o.shape === j ? ' checked' : ''}${dis}><span class="opt-text">${esc(L(x))}</span></label>`).join('')}</fieldset></div>
+            <div class="sect-part"><p class="sect-q">${rich(L(P[2].q))} <span class="muted">· ${P[2].pts}</span></p><input class="answer-line" type="text" data-sp="len" value="${esc(o.len || '')}" placeholder="${esc(t('calcPh'))}" spellcheck="false" autocomplete="off" aria-label="${esc(L(P[2].q))}"${locked ? ' readonly' : ''}></div>
+            <div class="sect-part"><p class="sect-q">${rich(L(P[3].q))} <span class="muted">· ${P[3].pts}</span></p><input class="answer-line" type="text" data-sp="fin" value="${esc(o.fin || '')}" placeholder="${esc(t('calcPh'))}" spellcheck="false" autocomplete="off" aria-label="${esc(L(P[3].q))}"${locked ? ' readonly' : ''}></div>
+          </div>`;
+      }
     }
     return '';
+  }
+  /* Slider for marks the student gives themself (part marks of an exercise, the construction of a section). */
+  function selfSlider(i, m, top) {
+    return `<label class="self-range"><span>${esc(t('selfGrade'))}</span><input type="range" min="0" max="${top}" step="1" value="${m != null ? m : 0}" data-selfmark="${i}"><output>${m != null ? m : '–'} / ${top}</output></label>`;
   }
   function termArea(q, i, st, locked) {
     const steps = q.task.steps.map(s => `<li>${rich(L(s))}</li>`).join('');
@@ -328,6 +356,24 @@
         if (s.answered && !(s.parts || []).every(Boolean)) h += `<button type="button" class="btn btn-small btn-quiet" data-act="ovr" data-i="${i}">${esc(st.ovr[i] ? t('countMineUndo') : t('countMine'))}</button>`;
         if (q.solution) h += `<div class="fb-block"><h4>${esc(t('modelSolution'))}</h4><pre class="code"><code>${esc(L(q.solution))}</code></pre></div>`;
         return h + why;
+      }
+      case 'calc': {
+        const m = st.marks[i];
+        let h = verdict(!s.answered ? 'none' : s.auto ? 'good' : s.earned > 0 ? 'mid' : 'bad', s.earned, s.max);
+        h += `<p class="fb-answer">${esc(t('rightAnswer'))}: $${q.tex}$ <span class="muted">· ${esc(t('typeAs'))} <code>${esc(q.plain)}</code></span></p>`;
+        h += `<div class="fb-block"><h4>${esc(t('solutionSteps'))}</h4><ol class="sol-steps">${q.sol.map(x => `<li>${rich(L(x))}</li>`).join('')}</ol></div>`;
+        if (s.answered && !s.auto) h += `<p class="fb-hint">${esc(t('selfHintMath'))}</p>` + selfSlider(i, m, 10);
+        return h;
+      }
+      case 'sect': {
+        const P = q.parts; const o = a || {}; const g = s.got; const m = st.marks[i];
+        const row = (k, ok, body) => `<div class="sect-fb ${ok === true ? 'is-good' : ok === false ? 'is-bad' : ''}"><h4><span>${rich(L(P[k].q))}</span> <span class="sect-pts">${fmtPts(g[k])} / ${P[k].pts}</span></h4>${body}</div>`;
+        let h = verdict(!s.answered ? 'none' : s.pending ? 'ask' : s.ok ? 'good' : s.earned > 0 ? 'mid' : 'bad', s.earned, s.max);
+        h += row(0, m == null ? null : m === P[0].pts, `<ol class="sol-steps">${q.steps.map(x => `<li>${rich(L(x))}</li>`).join('')}</ol>` + (o.build && o.build.trim() ? `<p class="fb-hint">${esc(t('selfHintBuild'))}</p>` + selfSlider(i, m, P[0].pts) : ''));
+        h += row(1, g[1] > 0, `<p class="fb-answer">${esc(t('rightAnswer'))}: <b>${esc(L(P[1].o[P[1].a]))}</b></p><p>${rich(L(P[1].why))}</p>`);
+        h += row(2, g[2] > 0, `<p class="fb-answer">${esc(t('rightAnswer'))}: $${P[2].tex}$ <span class="muted">· ${esc(t('typeAs'))} <code>${esc(P[2].plain)}</code></span></p><p>${rich(L(P[2].why))}</p>`);
+        h += row(3, g[3] > 0, `<p class="fb-answer">${esc(t('rightAnswer'))}: $${P[3].tex}$ <span class="muted">· ${esc(t('typeAs'))} <code>${esc(P[3].plain)}</code></span></p><p>${rich(L(P[3].why))}</p>`);
+        return h;
       }
       case 'term': {
         const res = s.checks; const n = res.filter(Boolean).length;
@@ -429,6 +475,7 @@
           <div><dt>${esc(t('maxPoints'))}</dt><dd class="num">100${cfg.minutes ? ` · ${cfg.minutes} ${ACP.lang() === 'hy' ? 'րոպե' : 'min'}` : ''}</dd></div>
         </dl>
         <p class="cover-instr">${esc(st.mode === 'practice' ? t('instrPractice') : t('instrExam'))}</p>
+        ${cfg.notice || ''}
       </header>`;
     }
     function render() {
@@ -436,12 +483,14 @@
         <div class="paper-end" id="paperEnd"></div></article>`;
       Q.forEach((q, i) => { if (q.type === 'term') drawTerm(root, q, i, st); });
       updateBar(); drawEnd();
+      if (cfg.typeset) ACP.typeset(root.querySelector('#paper'));
     }
     function rerenderQ(i) {
       const el = root.querySelector('#q' + i); if (!el) return;
       const tmp = document.createElement('div'); tmp.innerHTML = questionHTML(Q[i], i, st, cfg);
-      el.replaceWith(tmp.firstElementChild);
+      const fresh = tmp.firstElementChild; el.replaceWith(fresh);
       if (Q[i].type === 'term') drawTerm(root, Q[i], i, st);
+      if (cfg.typeset) ACP.typeset(fresh);
     }
     function updateBar() {
       const c = root.querySelector('#ebCount'); if (c) c.textContent = st.done ? `${fmtPts(Math.round(total()))} / 100` : t('answered', { a: answeredCount(), n: N });
@@ -486,7 +535,7 @@
       const lostBy = {};
       Q.forEach((q, i) => { if (!q.topic) return; const l = scores[i].max - scores[i].earned; if (scores[i].pending) return; lostBy[q.topic] = (lostBy[q.topic] || 0) + l; });
       const lostRows = Object.entries(lostBy).filter(([, l]) => l > 0).sort((a, b) => b[1] - a[1]).slice(0, 6)
-        .map(([tp, l]) => `<tr><th scope="row">${esc(L((cfg.subj.topics || {})[tp] || tp))}</th><td class="num">−${fmtPts(l)}</td></tr>`).join('');
+        .map(([tp, l], k) => `<tr><th scope="row">${cfg.topicHref ? `<a href="${cfg.topicHref(tp)}">${esc(L((cfg.subj.topics || {})[tp] || tp))}</a>${k < 3 ? ` <span class="tag">${esc(t('studyNext'))}</span>` : ''}` : esc(L((cfg.subj.topics || {})[tp] || tp))}</th><td class="num">−${fmtPts(l)}</td></tr>`).join('');
       const target = cfg.subj.target;
       const right = scores.filter(s => s.ok).length;
       const wrongIdx = Q.map((q, i) => i).filter(i => !scores[i].ok);
@@ -518,6 +567,7 @@
           <a class="btn btn-quiet" href="${cfg.backHash || '#/' + cfg.subj.id}">${esc(cfg.backLabel || t('allVariants'))}</a>
         </div>
       </section>`;
+      if (cfg.typeset) ACP.typeset(end);
     }
 
     function record() {
@@ -556,10 +606,16 @@
     /* ---------- events ---------- */
     function onInput(e) {
       const el = e.target; const qel = el.closest('.q');
+      if (qel && el.dataset.selfmark != null) { // self-given marks: live number while dragging, re-score when let go
+        const i = +el.dataset.selfmark; st.marks[i] = +el.value; const out = el.parentNode.querySelector('output'); if (out) out.textContent = el.value + ' / ' + el.max;
+        if (e.type === 'change') { save(); rerenderQ(i); updateBar(); if (st.done) { record(); drawEnd(); } const again = root.querySelector(`[data-selfmark="${i}"]`); if (again) again.focus(); }
+        return;
+      }
       if (qel && el.dataset.stdin != null) { st.stdin = st.stdin || {}; st.stdin[+el.dataset.stdin] = el.value; clearTimeout(saveTimer); saveTimer = setTimeout(save, 300); return; }
       if (!qel || st.done) return;
       const i = +qel.dataset.i; const q = Q[i]; if (st.checked[i]) return;
-      if (el.type === 'radio') st.ans[i] = +el.value;
+      if (el.dataset.sp) { st.ans[i] = Object.assign({}, st.ans[i] || {}); st.ans[i][el.dataset.sp] = el.type === 'radio' ? +el.value : el.value; }
+      else if (el.type === 'radio') st.ans[i] = +el.value;
       else if (el.type === 'checkbox') { const set = new Set(st.ans[i] || []); if (el.checked) set.add(+el.value); else set.delete(+el.value); st.ans[i] = Array.from(set).sort((x, y) => x - y); }
       else if (el.dataset.gap != null) { st.ans[i] = Object.assign({}, st.ans[i] || {}); st.ans[i][el.dataset.gap] = el.value; }
       else if (el.dataset.part != null) { st.ans[i] = Object.assign({}, st.ans[i] || {}); st.ans[i][el.dataset.part] = el.value; }
