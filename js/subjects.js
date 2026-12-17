@@ -43,9 +43,10 @@
     { id: 'c', name: { hy: 'Ծրագրավորման ներածություն (C)', en: 'Intro to CS (C)' }, cat: 'core', ready: false },
     { id: 'math', name: { hy: 'Մաթեմատիկա', en: 'Mathematics' }, cat: 'core', ready: false },
     { id: 'english', name: { hy: 'Անգլերեն', en: 'English' }, cat: 'core', ready: false },
+    { id: 'physics', name: { hy: 'Ֆիզիկա', en: 'Physics' }, cat: null, ready: false }, // category and weight not known yet
     { id: 'web', name: { hy: 'Վեբ հավելվածների մշակում', en: 'Web App Development' }, cat: 'applied', ready: false }
   ];
   ACP.subject = id => ACP.SUBJECTS.find(s => s.id === id);
-  ACP.catLabel = c => ACP.t(c === 'core' ? 'catCore' : c === 'primary' ? 'catPrimary' : 'catApplied');
+  ACP.catLabel = c => !c ? '' : ACP.t(c === 'core' ? 'catCore' : c === 'primary' ? 'catPrimary' : 'catApplied');
   ACP.formatLine = s => !s.ready ? ACP.t('availableLater') : s.format ? s.format() : ACP.t('fmtExam', { n: s.variants, q: s.count, m: s.minutes });
 })();

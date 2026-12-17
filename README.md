@@ -10,7 +10,7 @@ Plain HTML, CSS and JavaScript: no build step, no server code, no tracking. Prog
 | Python | 40 variants × 20 questions, 90 minutes. The same variants as the old `pyexam.html`, which still works. Program and Debug questions have a **Run** button (real Python 3.13 in the browser). |
 | Operating Systems | 40 variants × 10 questions (multiple choice, short answer, a problem, a task in a simulated terminal), 90 minutes, Armenian or English. |
 | Armenian (Հայոց լեզու) | Spelling from the textbook exercises: 14 topics, each with a rule card and a quiz, plus a mixed test (10–40 questions, optional timer). |
-| C, Math, English, Web | Shown as "opens later". |
+| C, Math, English, Physics, Web | Shown as "opens later". |
 
 ## Run it locally
 

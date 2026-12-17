@@ -45,7 +45,7 @@
     return `<ul class="switches">` + ACP.SUBJECTS.map(s => {
       const on = selected.includes(s.id);
       return `<li><label class="switch-row${on ? ' is-on' : ''}" style="--subj: var(--c-${s.id})">
-        ${swatch(s.id)}<span class="sw-text"><span class="sw-name">${esc(L(s.name))}</span><span class="sw-meta">${esc(ACP.catLabel(s.cat))}${s.ready ? '' : ' · ' + esc(t('opensLater'))}</span></span>
+        ${swatch(s.id)}<span class="sw-text"><span class="sw-name">${esc(L(s.name))}</span><span class="sw-meta">${esc([ACP.catLabel(s.cat), s.ready ? '' : t('opensLater')].filter(Boolean).join(' · '))}</span></span>
         <input type="checkbox" role="switch" class="sw-input" data-subj="${s.id}"${on ? ' checked' : ''}><span class="sw" aria-hidden="true"><span class="sw-knob"></span></span>
       </label></li>`;
     }).join('') + '</ul>';
@@ -82,7 +82,7 @@
         : `<span class="reg-name">${esc(L(sub.name))}</span>`;
       return `<tr class="${sub.ready ? '' : 'is-later'}" style="--subj: var(--c-${sub.id})">
         <th scope="row">${swatch(sub.id)}${inner}</th>
-        <td data-label="${esc(t('colCategory'))}">${esc(ACP.catLabel(sub.cat))}</td>
+        <td data-label="${esc(t('colCategory'))}">${sub.cat ? esc(ACP.catLabel(sub.cat)) : '<span class="muted">—</span>'}</td>
         <td data-label="${esc(t('colFormat'))}">${esc(ACP.formatLine(sub))}</td>
         <td data-label="${esc(t('colBest'))}" class="num">${sub.ready ? (b ? `<b>${b.s}</b><span class="muted"> · ${esc(sub.bestLabel ? sub.bestLabel(b.v) : t('variantN', { v: b.v }))}</span>` : '<span class="muted">—</span>') : `<span class="tag">${esc(t('opensLater'))}</span>`}</td>
         <td class="reg-go" aria-hidden="true">${sub.ready ? ACP.icon('right') : ''}</td>

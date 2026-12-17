@@ -17,7 +17,7 @@
   --syn-kw: #7a2e8a; --syn-fn: #1f4f8f; --syn-st: #2f6b2a; --syn-nm: #a3480f; --syn-cm: #6f7480;
   --term-bg: #12151a; --term-ink: #d9dee6; --term-p: #8fd3a5; --term-dim: #8a93a1;
   --shadow: 0 1px 2px rgba(25, 27, 32, .06), 0 4px 14px rgba(25, 27, 32, .05);
-  --c-python: #2f5f8f; --c-os: #7c2d24; --c-armenian: #9c560f; --c-c: #4d5a2b; --c-math: #5a3e8a; --c-english: #1c6863; --c-web: #883a69;
+  --c-python: #2f5f8f; --c-os: #7c2d24; --c-armenian: #9c560f; --c-c: #4d5a2b; --c-math: #5a3e8a; --c-english: #1c6863; --c-web: #883a69; --c-physics: #7a5c00;
   --subj: var(--navy);
   --serif: "Noto Serif Armenian", "Noto Serif", Georgia, "Times New Roman", serif;
   --sans: "Noto Sans Armenian", "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -39,7 +39,7 @@
   --code-bg: #14171c; --code-ink: #dde1e8;
   --syn-kw: #d4a2e0; --syn-fn: #9cc1f0; --syn-st: #a6d69a; --syn-nm: #f0b07a; --syn-cm: #8c93a0;
   --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 18px rgba(0, 0, 0, .25);
-  --c-python: #85aedb; --c-os: #e0968b; --c-armenian: #e3a865; --c-c: #b2c084; --c-math: #b9a2e6; --c-english: #72c6be; --c-web: #da97bf;
+  --c-python: #85aedb; --c-os: #e0968b; --c-armenian: #e3a865; --c-c: #b2c084; --c-math: #b9a2e6; --c-english: #72c6be; --c-web: #da97bf; --c-physics: #d9b85c;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -56,7 +56,7 @@
     --code-bg: #14171c; --code-ink: #dde1e8;
     --syn-kw: #d4a2e0; --syn-fn: #9cc1f0; --syn-st: #a6d69a; --syn-nm: #f0b07a; --syn-cm: #8c93a0;
     --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 6px 18px rgba(0, 0, 0, .25);
-    --c-python: #85aedb; --c-os: #e0968b; --c-armenian: #e3a865; --c-c: #b2c084; --c-math: #b9a2e6; --c-english: #72c6be; --c-web: #da97bf;
+    --c-python: #85aedb; --c-os: #e0968b; --c-armenian: #e3a865; --c-c: #b2c084; --c-math: #b9a2e6; --c-english: #72c6be; --c-web: #da97bf; --c-physics: #d9b85c;
   }
 }
 
@@ -127,7 +127,7 @@ main { display: block; min-height: calc(100vh - 160px); }
 .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c-python); flex: none; margin-right: 10px; vertical-align: .05em; }
 .page-head .swatch { width: 14px; height: 14px; margin: 0; }
 .s-python { background: var(--c-python); } .s-os { background: var(--c-os); } .s-armenian { background: var(--c-armenian); }
-.s-c { background: var(--c-c); } .s-math { background: var(--c-math); } .s-english { background: var(--c-english); } .s-web { background: var(--c-web); }
+.s-c { background: var(--c-c); } .s-math { background: var(--c-math); } .s-english { background: var(--c-english); } .s-web { background: var(--c-web); } .s-physics { background: var(--c-physics); }
 
 /* ---------- buttons ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: var(--r); border: 1px solid var(--rule-2); background: var(--sheet); color: var(--ink); font-weight: 600; font-size: .9375rem; text-decoration: none; cursor: pointer; transition: background .15s var(--ease), border-color .15s var(--ease), color .15s var(--ease), transform .15s var(--ease); white-space: nowrap; }
