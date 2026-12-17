@@ -55,7 +55,8 @@
     for (let t = 0; t <= o.tmax + 1e-9; t += o.tstep) s += `<line x1="${X(t)}" y1="${Y(o.ymin)}" x2="${X(t)}" y2="${Y(o.ymax)}" class="pg-grid"/><text x="${X(t)}" y="${H - 10}" text-anchor="middle" class="pg-num">${fmt(t)}</text>`;
     for (let y = o.ymin; y <= o.ymax + 1e-9; y += o.ystep) s += `<line x1="${X(0)}" y1="${Y(y)}" x2="${X(o.tmax)}" y2="${Y(y)}" class="pg-grid"/><text x="${L - 6}" y="${Y(y) + 4}" text-anchor="end" class="pg-num">${fmt(y)}</text>`;
     s += `<line x1="${X(0)}" y1="${Y(o.ymin)}" x2="${X(0)}" y2="${Y(o.ymax) - 4}" class="pg-axis"/><line x1="${X(0)}" y1="${Y(Math.max(o.ymin, 0))}" x2="${X(o.tmax) + 6}" y2="${Y(Math.max(o.ymin, 0))}" class="pg-axis"/>`;
-    s += `<text x="${X(0) + 6}" y="${Tp + 2}" class="pg-lbl">${o.y === 'x' ? 'x, m' : 'v, m/s'}</text><text x="${W - 4}" y="${Y(Math.max(o.ymin, 0)) - 6}" text-anchor="end" class="pg-lbl">t, s</text>`;
+    const two = (x, y, anchor, hy, en) => `<text x="${x}" y="${y}"${anchor ? ` text-anchor="${anchor}"` : ''} class="pg-lbl"><tspan class="l-hy">${hy}</tspan><tspan class="l-en">${en}</tspan></text>`;
+    s += two(X(0) + 6, Tp + 2, '', o.y === 'x' ? 'x, մ' : 'v, մ/վ', o.y === 'x' ? 'x, m' : 'v, m/s') + two(W - 4, Y(Math.max(o.ymin, 0)) - 6, 'end', 't, վ', 't, s');
     s += `<polyline points="${o.pts.map(([t, y]) => X(t).toFixed(1) + ',' + Y(y).toFixed(1)).join(' ')}" class="pg-line"/>`;
     s += o.pts.map(([t, y]) => `<circle cx="${X(t).toFixed(1)}" cy="${Y(y).toFixed(1)}" r="2.6" class="pg-dot"/>`).join('');
     return s + '</svg>';
@@ -484,7 +485,19 @@
     [5, 'Մարմինը կարող է միաժամանակ դադարի վիճակում լինել բոլոր հաշվարկման համակարգերում։', 'A body can be at rest in every frame of reference at once.', false, 'Եթե համակարգերը շարժվում են իրար նկատմամբ, մարմինը գոնե մեկում շարժվում է (§5, §13)։', 'If the frames move relative to each other, the body moves in at least one of them (§5, §13).'],
     [20, 'Անկյունային արագության միավորը ռադ/վ է։', 'The unit of angular velocity is rad/s.', true, '$\\omega = \\dfrac{2\\pi}{T}$ (§20)։', '$\\omega = \\dfrac{2\\pi}{T}$ (§20).'],
     [16, 'Դադարի վիճակից շարժվելիս առաջին, երկրորդ, երրորդ վայրկյաններում անցած ճանապարհները հարաբերում են ինչպես $1 : 3 : 5$։', 'Starting from rest, the distances in the 1st, 2nd, 3rd seconds are in the ratio $1 : 3 : 5$.', true, '$s_n \\sim (2n - 1)$ (§16)։', '$s_n \\sim (2n - 1)$ (§16).'],
-    [10, 'Արագությունը վեկտորական մեծություն է։', 'Velocity is a vector quantity.', true, 'Ունի մոդուլ և ուղղություն (§10)։', 'It has size and direction (§10).']
+    [10, 'Արագությունը վեկտորական մեծություն է։', 'Velocity is a vector quantity.', true, 'Ունի մոդուլ և ուղղություն (§10)։', 'It has size and direction (§10).'],
+    [4, 'Զանգվածի ՄՀ միավորը գրամն է։', 'The SI unit of mass is the gram.', false, 'ՄՀ-ում զանգվածի միավորը կիլոգրամն է (§4)։', 'In SI the unit of mass is the kilogram (§4).'],
+    [4, '$1$ կմ $= 100$ մ։', '$1$ km $= 100$ m.', false, '$1$ կմ $= 1000$ մ (§4)։', '$1$ km $= 1000$ m (§4).'],
+    [6, 'Կոորդինատային համակարգը միայնակ բավական է շարժումը նկարագրելու համար՝ առանց ժամացույցի։', 'A coordinate system alone, without a clock, is enough to describe motion.', false, 'Պետք է նաև ժամանակը չափել (§6)։', 'Time must also be measured (§6).'],
+    [7, 'Երկու հակառակ ուղղված վեկտորների գումարի մոդուլը հավասար է նրանց մոդուլների գումարին։', 'For two vectors pointing in opposite directions, the size of the sum equals the sum of the sizes.', false, 'Հակառակ ուղղված վեկտորների դեպքում այն մոդուլների տարբերությունն է (§7)։', 'For opposite vectors it is the difference of the sizes (§7).'],
+    [9, 'Եթե $x = 3 + 4t$, ապա մարմնի արագությունը $3$ մ/վ է։', 'If $x = 3 + 4t$, the speed of the body is $3$ m/s.', false, '$3$-ը սկզբնական կոորդինատն է, արագությունը՝ $4$ մ/վ (§9)։', '$3$ is the initial coordinate; the speed is $4$ m/s (§9).'],
+    [11, 'Ուղղագիծ հավասարաչափ շարժման $v(t)$ գրաֆիկը սկզբնակետով անցնող թեք ուղիղ է։', 'The $v(t)$ graph of uniform rectilinear motion is a sloped line through the origin.', false, 'Այն ժամանակի առանցքին զուգահեռ ուղիղ է (§11, §12)։', 'It is a line parallel to the time axis (§11, §12).'],
+    [13, 'Գետով շարժվող նավակի արագությունը ափի նկատմամբ կախված չէ հոսանքի արագությունից։', 'The speed of a boat relative to the bank does not depend on the current.', false, 'Արագությունները գումարվում են՝ $v \\pm u$ (§13)։', 'The velocities add: $v \\pm u$ (§13).'],
+    [15, 'Եթե մարմնի արագությունը մեծ է, ապա նրա արագացումն էլ անպայման մեծ է։', 'If a body is fast, its acceleration must also be large.', false, 'Արագացումը արագության փոփոխության արագությունն է. հաստատուն մեծ արագությամբ շարժվող մարմնի արագացումը զրո է (§15)։', 'Acceleration is how fast the velocity changes; a body moving fast at a constant speed has zero acceleration (§15).'],
+    [17, 'Ազատ անկման արագացումը կախված է մարմնի ձևից, եթե օդ չկա։', 'Without air, the free-fall acceleration depends on the shape of the body.', false, 'Առանց օդի բոլոր մարմինները ընկնում են $g$ արագացմամբ (§17)։', 'Without air every body falls with acceleration $g$ (§17).'],
+    [18, 'Լաբորատոր աշխատանքում ժամանակը չափելը պարտադիր չէ։', 'Measuring the time is not needed in Lab 1.', false, '$a = 2s/t^2$՝ պետք են և՛ ճանապարհը, և՛ ժամանակը (§18)։', '$a = 2s/t^2$ needs both the distance and the time (§18).'],
+    [20, 'Եթե պարբերությունը մեծանում է, հաճախությունը նույնպես մեծանում է։', 'If the period grows, the frequency grows too.', false, '$\\nu = 1/T$՝ հակադարձ համեմատական են (§20)։', '$\\nu = 1/T$: they are inversely proportional (§20).'],
+    [19, 'Շրջադարձը հաստատուն արագությամբ անցնող մեքենայի արագացումը զրո է։', 'A car taking a bend at constant speed has zero acceleration.', false, 'Արագության ուղղությունը փոխվում է, ուստի կա կենտրոնաձիգ արագացում (§19, §21)։', 'The direction of the velocity changes, so there is centripetal acceleration (§19, §21).']
   ].forEach(([tp, hy, en, ok, wh, we], k) => tf('p-tf-' + k, tp, T(hy, en), ok, T(wh, we)));
 
   /* =================== full problems with parts (section "prob") =================== */

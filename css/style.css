@@ -674,3 +674,4 @@ main.is-enter > .exam-bar { animation: fade-in .25s ease both; }
 @media (max-width: 560px) { .formula-table, .formula-table tbody, .formula-table tr, .formula-table th, .formula-table td { display: block; width: auto; } .formula-table th { border-bottom: 0; padding-bottom: 0; } }
 @media print { .no-print, .site-head, .site-foot, .crumbs { display: none !important; } .formula-table { break-inside: auto; } .formula-table tr { break-inside: avoid; } }
 .formula-table td li, .math-theory li { overflow-x: auto; overflow-y: hidden; }
+html[lang="en"] .l-hy, html[lang="hy"] .l-en { display: none; }
