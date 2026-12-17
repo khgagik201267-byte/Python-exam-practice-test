@@ -285,8 +285,9 @@
       instant: true, countScore: true, mistakes: true, kindLabel: t('hyKind'),
       bestKey: key === 'mix' ? 'mix' : topic,
       backHash: back, backLabel: topic ? t('hyBackTopic') : t('hyBackHome'), retakeLabel: t('hyAnotherSet'),
-      onRetake: () => { startRun(key, Object.assign({}, run, { seed: newSeed() })); route(); window.scrollTo(0, 0); },
-      onRetryMistakes: ids => { startRun('retry', { ids, mode: 'practice' }); if (location.hash === '#/armenian/retry') route(); else location.hash = '#/armenian/retry'; window.scrollTo(0, 0); }
+      // Leave the finished paper first: its last save must not land on top of the new attempt.
+      onRetake: () => { leave(); startRun(key, Object.assign({}, run, { seed: newSeed() })); route(); },
+      onRetryMistakes: ids => { leave(); startRun('retry', { ids, mode: 'practice' }); if (location.hash === '#/armenian/retry') route(); else location.hash = '#/armenian/retry'; }
     });
   }
 
@@ -309,7 +310,7 @@
         <button type="button" class="btn btn-danger" id="resetBtn">${esc(t('reset'))}</button></div></section>
     </div>`;
     const root = main();
-    root.querySelectorAll('input[name="lang"]').forEach(r => r.addEventListener('change', () => { ACP.saveSettings({ lang: r.value }); chrome(); route(); }));
+    root.querySelectorAll('input[name="lang"]').forEach(r => r.addEventListener('change', () => { ACP.saveSettings({ lang: r.value }); chrome(); route({ keep: true }); }));
     root.querySelectorAll('input[name="theme"]').forEach(r => r.addEventListener('change', () => { ACP.saveSettings({ theme: r.value }); applyTheme(); chrome(); }));
     const nm = document.getElementById('sName'); nm.addEventListener('input', () => ACP.saveSettings({ name: nm.value.trim() }));
     bindSwitches(document.getElementById('setPick'), list => { ACP.saveSettings({ subjects: ACP.SUBJECTS.map(x => x.id).filter(id => list.includes(id)), known: ACP.SUBJECTS.map(x => x.id) }); ACP.toast(t('saved')); });
@@ -320,7 +321,7 @@
     });
     document.getElementById('impFile').addEventListener('change', e => {
       const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
-      rd.onload = () => { try { const j = JSON.parse(rd.result); if (j.app !== 'act-practise' || !j.data) throw 0; Object.entries(j.data).forEach(([k, v]) => ACP.store.set(k, v)); applyTheme(); chrome(); ACP.toast(t('imported'), 'good'); route(); } catch (err) { ACP.toast(t('importBad'), 'bad'); } };
+      rd.onload = () => { try { const j = JSON.parse(rd.result); if (j.app !== 'act-practise' || !j.data) throw 0; Object.entries(j.data).forEach(([k, v]) => ACP.store.set(k, v)); addNewSubjects(); applyTheme(); chrome(); ACP.toast(t('imported'), 'good'); route(); } catch (err) { ACP.toast(t('importBad'), 'bad'); } };
       rd.readAsText(f);
     });
     document.getElementById('resetBtn').addEventListener('click', () => {
@@ -334,9 +335,15 @@
   }
 
   /* ---------- router ---------- */
-  function route() {
+  /* Close the open paper: stops its timer and saves it. */
+  function leave() {
     if (cleanup) { cleanup(); cleanup = null; }
     if (ACP.renderExam.cleanup) { ACP.renderExam.cleanup(); ACP.renderExam.cleanup = null; }
+  }
+  /* opt.keep: same screen drawn again (language switch), so stay at the same place. */
+  function route(opt) {
+    const keep = !!(opt && opt.keep === true); const y = window.scrollY;
+    leave();
     const parts = (location.hash.replace(/^#\/?/, '').split('?')[0]).split('/').filter(Boolean);
     const s = ACP.settings();
     document.body.dataset.page = parts[0] || 'home';
@@ -355,8 +362,27 @@
     }
     const title = (main().querySelector('h1') || {}).textContent;
     document.title = (title && parts.length ? title.trim() + ' · ' : '') + 'ACT Practise';
-    const h = main().querySelector('h1[tabindex]');
-    if (h && !location.hash.includes('#q')) { window.scrollTo(0, 0); h.focus({ preventScroll: true }); }
+    if (keep) { window.scrollTo(0, y); return; }
+    // Every new screen starts at the top (an exam opened from the bottom of a results sheet too).
+    window.scrollTo(0, 0);
+    const h = main().querySelector('h1[tabindex]'); if (h) h.focus({ preventScroll: true });
+    enter();
+  }
+  /* A short fade-in for each new screen (switched off by "reduce motion"). */
+  function enter() {
+    const m = main(); m.classList.remove('is-enter'); void m.offsetWidth; m.classList.add('is-enter');
+    clearTimeout(enter.t); enter.t = setTimeout(() => m.classList.remove('is-enter'), 600);
+  }
+  /* Rows of a register open their subject or topic. A click on the row goes to its link
+     (no stretched-link overlay: Safari lets that overlay cover the whole page). */
+  function onRowClick(e) {
+    if (e.defaultPrevented || e.button !== 0) return;
+    const tr = e.target.closest('.register tbody tr'); if (!tr) return;
+    if (e.target.closest('a, button, input, select, textarea, label, summary')) return;
+    const a = tr.querySelector('.reg-link'); if (!a) return;
+    if (String(window.getSelection ? window.getSelection() : '').length) return; // selecting text, not clicking
+    if (e.metaKey || e.ctrlKey || e.shiftKey) { window.open(a.href, '_blank', 'noopener'); return; }
+    a.click();
   }
 
   /* A subject added to the site after someone picked their classes is switched on for them once
@@ -373,7 +399,8 @@
   function boot() {
     addNewSubjects();
     applyTheme(); chrome();
-    document.getElementById('langBtn').addEventListener('click', () => { ACP.saveSettings({ lang: ACP.lang() === 'hy' ? 'en' : 'hy' }); chrome(); route(); });
+    document.getElementById('langBtn').addEventListener('click', () => { ACP.saveSettings({ lang: ACP.lang() === 'hy' ? 'en' : 'hy' }); chrome(); route({ keep: true }); });
+    main().addEventListener('click', onRowClick);
     document.getElementById('themeBtn').addEventListener('click', () => { const order = ['system', 'light', 'dark']; const cur = ACP.settings().theme; ACP.saveSettings({ theme: order[(order.indexOf(cur) + 1) % 3] }); applyTheme(); chrome(); });
     window.addEventListener('hashchange', route);
     route();

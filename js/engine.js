@@ -421,7 +421,7 @@
       const name = ACP.settings().name;
       const date = new Date(st.start);
       return `<header class="paper-cover">
-        <h1 class="paper-title">${esc(L(cfg.subj.name))}</h1>
+        <h1 class="paper-title" tabindex="-1">${esc(L(cfg.subj.name))}</h1>
         <dl class="cover-grid">
           <div><dt>${esc(t('colVariant'))}</dt><dd>${esc(cfg.label)}</dd></div>
           <div><dt>${esc(t('candidateLine'))}</dt><dd>${name ? esc(name) : '<span class="muted">—</span>'}</dd></div>
@@ -578,6 +578,8 @@
       if (!code.trim()) { ACP.toast(t('runEmpty')); root.querySelector('#t' + i).focus(); return; }
       const out = box.querySelector('.run-out'), status = box.querySelector('.run-status');
       const go = box.querySelector('.run-go'), stop = box.querySelector('.run-stop');
+      if (go.disabled) return; // already running (Ctrl+Enter pressed again)
+      const token = box.runToken = (box.runToken || 0) + 1;
       let raf = 0;
       const add = (kind, s) => {
         const prev = out.lastChild;
@@ -590,9 +592,10 @@
       let printed = false, errText = '';
       go.disabled = true; stop.hidden = false; status.className = 'run-status';
       status.textContent = t('runRunning');
-      ACP.py.run(code, box.querySelector('.run-stdin').value, (k, s) => { if (k !== 'in') printed = true; if (k === 'err') errText += s; add(k, s); },
-        phase => { status.textContent = t(phase === 'loading' ? 'runLoading' : 'runRunning'); })
+      ACP.py.run(code, box.querySelector('.run-stdin').value, (k, s) => { if (box.runToken !== token) return; if (k !== 'in') printed = true; if (k === 'err') errText += s; add(k, s); },
+        phase => { if (box.runToken === token) status.textContent = t(phase === 'loading' ? 'runLoading' : 'runRunning'); })
         .then(r => {
+          if (box.runToken !== token) return;
           go.disabled = false; stop.hidden = true;
           const tail = s => add('note', (out.textContent && !out.textContent.endsWith('\n') ? '\n' : '') + s);
           if (r.how === 'ok') { if (!printed) tail(t('runNoOut')); status.textContent = t('runDone', { s: r.secs.toFixed(2) }); status.classList.add('is-good'); }
@@ -606,7 +609,7 @@
     function checkNow(i) {
       st.checked[i] = true; save(); rerenderQ(i); updateBar();
       const s = scoreOf(Q[i], st, i); if (!s.pending) ACP.toast(s.ok ? t('correct') + ' · +' + fmtPts(s.earned) : s.earned > 0 ? t('partly') + ' · +' + fmtPts(s.earned) : t('wrong'), s.ok ? 'good' : s.earned > 0 ? 'mid' : 'bad');
-      const fb = root.querySelector('#fb' + i); if (fb) { fb.setAttribute('tabindex', '-1'); fb.focus({ preventScroll: true }); }
+      const fb = root.querySelector('#fb' + i); if (fb) { fb.classList.add('is-new'); fb.setAttribute('tabindex', '-1'); fb.focus({ preventScroll: true }); }
     }
     function termRun(i, line) {
       const q = Q[i]; st.ans[i] = (st.ans[i] || []).concat([line]); save();
@@ -710,7 +713,8 @@
       else if (act === 'retake') {
         if (cfg.onRetake) { cfg.onRetake(); return; }
         if (!confirm(t('retakeConfirm'))) return;
-        ACP.store.del(key); ACP.renderExam.cleanup && ACP.renderExam.cleanup();
+        // close this paper first (it saves itself), then clear it
+        ACP.renderExam.cleanup && ACP.renderExam.cleanup(); ACP.store.del(key);
         const fresh = ACP.renderExam(root, cfg); window.scrollTo(0, 0); return fresh;
       }
     }
@@ -723,7 +727,9 @@
     if (Q.some(runnable)) root.addEventListener('focusin', onFocus);
     if (!st.done && st.end) { if (Date.now() >= st.end) finish(true); else tick = setInterval(drawTimer, 1000); }
 
+    let closed = false;
     const cleanup = () => {
+      if (closed) return; closed = true;
       clearInterval(tick); clearTimeout(saveTimer); save();
       root.removeEventListener('input', onInput); root.removeEventListener('change', onInput);
       root.removeEventListener('click', onClick); root.removeEventListener('submit', onSubmitForm); root.removeEventListener('focusin', onFocus);

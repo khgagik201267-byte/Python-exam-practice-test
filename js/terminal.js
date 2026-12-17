@@ -478,7 +478,7 @@
       return o.a.map(p => {
         const n = reach(norm(p), ctx.user); if (!n) throw new Err(`stat: cannot statx '${p}': No such file or directory`);
         if (o.f.c) return String(o.f.c).replace(/%a/g, octal(n.mode).replace(/^0/, '')).replace(/%A/g, modeStr(n)).replace(/%U/g, n.u).replace(/%G/g, n.g).replace(/%n/g, p).replace(/%i/g, n.ino);
-        return `  File: ${p}\n  Size: ${n.t === 'd' ? 4096 : n.data.length}\tInode: ${n.ino}\t${n.t === 'd' ? 'directory' : 'regular file'}\nAccess: (${octal(n.mode).padStart(4, '0')}/${modeStr(n)})  Uid: (${users[n.u] ? users[n.u].uid : '?'}/${n.u})   Gid: (${groups[n.g] ? groups[n.g].gid : '?'}/${n.g})`;
+        return `  File: ${p}\n  Size: ${n.t === 'd' ? 4096 : (n.gen ? genText(n) : n.data).length}\tInode: ${n.ino}\t${n.t === 'd' ? 'directory' : 'regular file'}\nAccess: (${octal(n.mode).padStart(4, '0')}/${modeStr(n)})  Uid: (${users[n.u] ? users[n.u].uid : '?'}/${n.u})   Gid: (${groups[n.g] ? groups[n.g].gid : '?'}/${n.g})`;
       }).join('\n');
     };
     C.find = (a, ctx) => {

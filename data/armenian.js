@@ -590,7 +590,10 @@
     let needTf = want.tf - staticTf.length;
     const mixed = letters.map(id => { if (needTf > 0) { const t = tfFrom(id, r); if (t) { needTf--; return t; } } return id; });
     out.push(...mixed);
-    if (out.length < n) { const rest = ACP.shuffle([].concat(P.letter, P.count, P.tf).filter(id => !out.includes(id)), r); out.push(...rest.slice(0, n - out.length)); }
+    if (out.length < n) { // top up; a word already asked as right/wrong is not asked again as a letter
+      const used = new Set(out.map(id => id.startsWith('tf:') ? id.split(':')[1] : id));
+      const rest = ACP.shuffle([].concat(P.letter, P.count, P.tf).filter(id => !used.has(id)), r); out.push(...rest.slice(0, n - out.length));
+    }
     return ACP.shuffle(out.slice(0, n), r);
   }
   /* Build an engine paper. cfg: { topic, n, seed } or { ids, seed }. Points add up to 100. */

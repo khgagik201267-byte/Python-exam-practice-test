@@ -166,12 +166,13 @@ textarea[readonly], input[readonly] { background: var(--sheet-2); color: var(--i
 .table tfoot th, .table tfoot td { border-bottom: 0; border-top: 1px solid var(--ink); font-weight: 600; }
 .tag { display: inline-block; font-size: .8125rem; color: var(--ink-3); border: 1px solid var(--rule); border-radius: 999px; padding: 1px 10px; }
 
-/* Register of classes: each row opens its subject; the link covers the row. */
-.register tbody tr { position: relative; transition: background .15s var(--ease); }
+/* Register of classes: each row opens its subject (app.js forwards a click on the row to its link;
+   a stretched ::after link is not used because Safari lets it cover the whole page). */
+.register tbody tr { transition: background .15s var(--ease); }
+.register tbody tr:has(.reg-link) { cursor: pointer; }
 .register tbody tr:not(.is-later):hover { background: var(--sheet); }
 .register tbody th { font: 600 1.0625rem/1.35 var(--serif); }
 .register .reg-link { color: var(--ink); text-decoration: none; }
-.register .reg-link::after { content: ""; position: absolute; inset: 0; }
 .register .reg-link:focus-visible { outline: none; }
 .register tr:has(.reg-link:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
 .register .reg-go { width: 32px; color: var(--ink-3); text-align: right; }
@@ -263,7 +264,7 @@ textarea[readonly], input[readonly] { background: var(--sheet-2); color: var(--i
 .q { padding: 26px 0 26px; border-bottom: 1px solid var(--rule); scroll-margin-top: 140px; }
 .q:last-child { border-bottom: 0; }
 .q-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
-.q-num { display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 6px; border: 1.5px solid var(--ink); border-radius: 3px; font: 700 1rem/1 var(--serif); font-variant-numeric: tabular-nums; }
+.q-num { transition: border-color .2s var(--ease), color .2s var(--ease); display: grid; place-items: center; min-width: 34px; height: 34px; padding: 0 6px; border: 1.5px solid var(--ink); border-radius: 3px; font: 700 1rem/1 var(--serif); font-variant-numeric: tabular-nums; }
 .q-type { font-size: .8125rem; color: var(--ink-3); font-weight: 600; margin-right: auto; }
 .q-pts { font-size: .8125rem; color: var(--ink-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .q.is-good .q-num { border-color: var(--good); color: var(--good); }
@@ -459,6 +460,18 @@ textarea[readonly], input[readonly] { background: var(--sheet-2); color: var(--i
 .set-row { display: grid; grid-template-columns: 200px minmax(0, 1fr); align-items: center; gap: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--rule); margin-top: 22px; }
 .set-row h2 { font-size: 1rem; }
 .block > h2 { margin-bottom: 10px; }
+
+/* motion: each new screen fades in; feedback and the results sheet slide in when they appear */
+@keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+main.is-enter > .page, main.is-enter > .paper { animation: enter .34s var(--ease) both; }
+main.is-enter > .exam-bar { animation: fade-in .25s ease both; }
+.fb.is-new { animation: drop-in .28s var(--ease); }
+.results { animation: enter .4s var(--ease); }
+.eb-confirm:not([hidden]) { animation: drop-in .2s var(--ease); }
+.run-out:not([hidden]) { animation: fade-in .2s ease; }
+.hy-words[open] dl { animation: drop-in .25s var(--ease); }
 
 /* toast */
 .toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 16px); opacity: 0; pointer-events: none; background: var(--ink); color: var(--paper); padding: 11px 18px; border-radius: var(--r); font-weight: 600; font-size: .9375rem; box-shadow: 0 8px 28px rgba(0,0,0,.25); transition: opacity .2s var(--ease), transform .25s var(--ease); z-index: 50; max-width: calc(100vw - 32px); }

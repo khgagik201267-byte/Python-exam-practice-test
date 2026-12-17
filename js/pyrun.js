@@ -24,6 +24,7 @@ function emit(k, s) {
 const PRELUDE = ${JSON.stringify([
     'import sys, traceback, linecache',
     'def __acp_run(src):',
+    '    failed = False',
     '    g = {"__name__": "__main__", "__builtins__": __builtins__}',
     '    linecache.cache["main.py"] = (len(src), None, src.splitlines(True), "main.py")',
     '    try:',
@@ -31,13 +32,15 @@ const PRELUDE = ${JSON.stringify([
     '    except SystemExit:',
     '        pass',
     '    except BaseException as e:',
+    '        failed = True',
     '        tb = e.__traceback__',
     '        while tb is not None and tb.tb_frame.f_code.co_filename != "main.py":',
     '            tb = tb.tb_next',
     '        traceback.print_exception(type(e), e, tb)',
     '    finally:',
     '        sys.stdout.flush()',
-    '        sys.stderr.flush()'
+    '        sys.stderr.flush()',
+    '    return failed'
   ].join('\n'))};
 onmessage = async (e) => {
   const m = e.data;
@@ -53,12 +56,13 @@ onmessage = async (e) => {
     } catch (err) { postMessage({ k: 'fail', s: String(err && err.message || err) }); }
   } else if (m.k === 'run') {
     lines = m.stdin; buf = []; total = 0; muted = false; limit = m.limit; last = Date.now();
-    try { py.globals.get('__acp_run')(m.code); } catch (err) { emit('err', String(err && err.message || err) + '\\n'); }
-    flush(); postMessage({ k: 'done' });
+    let failed = true;
+    try { failed = !!py.globals.get('__acp_run')(m.code); } catch (err) { emit('err', String(err && err.message || err) + '\\n'); }
+    flush(); postMessage({ k: 'done', err: failed });
   }
 };`;
 
-  let worker = null, ready = null, version = '', job = null;
+  let worker = null, ready = null, version = '', job = null, waiting = null;
 
   function boot() {
     if (ready) return ready;
@@ -82,7 +86,7 @@ onmessage = async (e) => {
     const m = e.data; if (!job) return;
     if (m.k === 'batch') m.b.forEach(([k, s]) => job.on(k, s));
     else if (m.k === 'toomuch') finish('toomuch');
-    else if (m.k === 'done') finish(job.hadErr ? 'error' : 'ok');
+    else if (m.k === 'done') finish(m.err ? 'error' : 'ok'); // an exception, not just text on stderr
   }
   function finish(how) {
     const j = job; if (!j) return; job = null;
@@ -94,23 +98,29 @@ onmessage = async (e) => {
   ACP.py = {
     get loaded() { return !!worker && !!version; },
     get version() { return version; },
-    get busy() { return !!job; },
+    get busy() { return !!job || !!waiting; },
     // Start loading early (e.g. when a code box gets focus) so the first Run is quick.
     warm() { boot().catch(() => {}); },
     // on(kind, text): kind is 'out', 'err' or 'in' (an input line being read).
     // onPhase('loading' | 'running') reports progress.
     run(code, stdinText, on, onPhase) {
       if (job) finish('stopped');
+      if (waiting) waiting.cancel();
       const lines = String(stdinText || '').replace(/\r/g, '').split('\n');
       if (lines.length && lines[lines.length - 1] === '') lines.pop();
       if (!version && onPhase) onPhase('loading');
-      return boot().then(() => new Promise(resolve => {
-        if (onPhase) onPhase('running');
-        job = { resolve, on: (k, s) => { if (k === 'err') job.hadErr = true; on(k, s); }, hadErr: false, t0: performance.now() };
-        job.timer = setTimeout(() => finish('timeout'), TIME_LIMIT * 1000);
-        worker.postMessage({ k: 'run', code: String(code), stdin: lines, limit: OUT_LIMIT });
-      }), err => ({ how: 'fail', error: err.message }));
+      return new Promise(resolve => {
+        // While Python is still loading, Stop (or another Run) cancels this run; loading goes on for the next one.
+        const w = waiting = { cancel() { if (waiting === w) waiting = null; resolve({ how: 'stopped', secs: 0, limit: TIME_LIMIT }); } };
+        boot().then(() => {
+          if (waiting !== w) return; waiting = null;
+          if (onPhase) onPhase('running');
+          job = { resolve, on, t0: performance.now() };
+          job.timer = setTimeout(() => finish('timeout'), TIME_LIMIT * 1000);
+          worker.postMessage({ k: 'run', code: String(code), stdin: lines, limit: OUT_LIMIT });
+        }, err => { if (waiting !== w) return; waiting = null; resolve({ how: 'fail', error: err.message }); });
+      });
     },
-    stop() { if (job) finish('stopped'); }
+    stop() { if (job) finish('stopped'); else if (waiting) waiting.cancel(); }
   };
 })();
