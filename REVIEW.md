@@ -126,3 +126,17 @@ Not on the sample, so still to confirm:
 | Model answers for the definitions | `def(...)` items | Written from the textbook's usual wording, not copied from the book. Students mark themselves, so a different correct wording still gets full marks. |
 | Which problem-book problems can come up | `pb-*` items | We have the book's 1, 7, 8, 10–15, 17–19 and the sample's 187, 190, 196. Other assigned problems (2–6, 9, 16, 20–22, 125–128) are not in the bank: we do not have their texts. |
 | English texts of the problem-book problems | `pb-*` items | Our translation; the Armenian text is the book's / the teacher's. |
+
+# Intro to CS (C): what to check with the teacher
+
+The paper follows the teacher's template (Part A 4, Part B 2, Part C 4). Variant 1 is the template word for word
+(`a-r-s8max`, `a-d2b-124`, `a-tc-42`, `a-h2b-3C`, `b-alias-42-0`, `b-sizefn-int`, `c-sum`, `c-alleven`, `c-atob`,
+`c-newatob`). Still to confirm:
+
+| What | Where | Note |
+|---|---|---|
+| Points per question and the time | `SECTIONS`, `MINUTES` in `data/c.js` | Asked the teacher; waiting. We use 10 points each and 90 minutes. |
+| Topics outside the template | Part A octal and 16-bit items, Part B loops/strings/recursion | Added for practice in the template's style; the template itself has only the 10 questions above. |
+| `foo(int *nums)` prints 2 | `b-sizefn-*` | Assumes a 64-bit computer (pointer 8 bytes, int 4), as agreed. On a 32-bit one it would print 1. |
+| Function names in Part C | `c-*` items | The template does not name the functions; the names (`sum_to`, `all_even`, ...) are ours. The teacher checks by hand. |
+

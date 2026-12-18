@@ -40,7 +40,14 @@
       format() { const b = ACP.banks.armenian; return ACP.t('hyFmt', { t: Object.keys(b.TOPICS).length, n: b.count('all') }); },
       bestLabel(key) { const b = ACP.banks.armenian; return key === 'mix' ? ACP.t('hyMixed') : b.TOPICS[key] ? ACP.L(b.TOPICS[key].name) : key; }
     },
-    { id: 'c', name: { hy: 'Ծրագրավորման ներածություն (C)', en: 'Intro to CS (C)' }, cat: 'core', ready: false },
+    {
+      // Mock final in the structure of the teacher's template: 4 number systems + 2 code outputs + 4 functions to write; data/c.js.
+      id: 'c', name: { hy: 'Ծրագրավորման ներածություն (C)', en: 'Intro to CS (C)' }, short: { hy: 'C', en: 'C' }, cat: 'core', ready: true, isNew: true, kind: 'c',
+      variants: 40, count: 10, minutes: 90, defaultMode: 'exam',
+      get sections() { const b = ACP.banks.c; return b ? b.SECTIONS : []; },
+      get topics() { const b = ACP.banks.c; return b ? b.TOPICS : {}; },
+      bestLabel(key) { const b = ACP.banks.c; if (/^t-/.test(key)) key = key.slice(2); else return ACP.t('variantN', { v: key }); return b && b.TOPICS[key] ? ACP.L(b.TOPICS[key]) : ACP.t('variantN', { v: key }); }
+    },
     {
       // Mock final: stereometry 50 + algebra 50; questions come from data/math-*.js (seeded papers).
       id: 'math', name: { hy: 'Մաթեմատիկա', en: 'Mathematics' }, cat: 'core', ready: true, kind: 'math',

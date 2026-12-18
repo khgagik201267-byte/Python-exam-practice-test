@@ -29,8 +29,8 @@ ACP.rich = s => ACP.escBr(s).replace(/`([^`]+)`/g, '<code>$1</code>');
   const esc = ACP.esc;
   const PY_KW = ['def','return','for','in','if','elif','else','while','import','lambda','try','except','finally','with','as','not','and','or','is','break','continue','True','False','None','del','pass','global'];
   const PY_FN = ['print','range','len','list','set','dict','tuple','map','filter','sorted','sum','max','min','int','str','float','bool','isinstance','open','input','type','abs','round','zip','enumerate','reversed'];
-  const C_KW = ['int','char','void','long','short','unsigned','float','double','struct','return','if','else','for','while','do','switch','case','break','continue','sizeof','const','static','pid_t','NULL','include'];
-  const C_FN = ['printf','fork','exec','execlp','execvp','wait','waitpid','exit','_exit','malloc','free','getpid','getppid','sleep','pthread_create','pthread_join','pthread_mutex_lock','pthread_mutex_unlock','perror','kill','signal'];
+  const C_KW = ['int','char','void','long','short','unsigned','float','double','struct','return','if','else','for','while','do','switch','case','break','continue','sizeof','const','static','pid_t','NULL','include','bool','true','false','size_t','define'];
+  const C_FN = ['printf','fork','exec','execlp','execvp','wait','waitpid','exit','_exit','malloc','free','getpid','getppid','sleep','pthread_create','pthread_join','pthread_mutex_lock','pthread_mutex_unlock','perror','kill','signal','strlen','strcpy','strcmp','strcat','toupper','tolower','isdigit','isalpha','calloc','realloc','puts','putchar','scanf'];
   function line(l, kw, fn, cm) {
     const toks = l.match(cm === '#' ? /#.*$|"[^"]*"|'[^']*'|\b\d+(?:\.\d+)?\b|\b\w+\b|\s+|./g
                                     : /\/\/.*$|\/\*.*?\*\/|"[^"]*"|'[^']*'|\b\d+(?:\.\d+)?\b|#\w+|\b\w+\b|\s+|./g) || [];

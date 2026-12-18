@@ -439,11 +439,11 @@
       ACP.store.set('physics-wrong', Array.from(w)); };
   }
   function physCheck(Q) { return (i, sc) => { if (sc.pending) return; const w = new Set(pWrong()); if (sc.ok) w.delete(Q[i].id); else w.add(Q[i].id); ACP.store.set('physics-wrong', Array.from(w)); }; }
-  function physChart() {
-    const at = ACP.progress('physics').attempts.filter(a => /^\d+$/.test(a.key)).slice(0, 12).reverse();
+  function physChart(subj) {
+    const at = ACP.progress(subj || 'physics').attempts.filter(a => /^\d+$/.test(a.key)).slice(0, 12).reverse();
     if (!at.length) return `<p class="empty">${esc(t('mathChartEmpty'))}</p>`;
     const W = 34, H = 120;
-    return `<svg class="chart chart-phys" viewBox="0 0 ${at.length * W + 10} ${H + 34}" role="img" aria-label="${esc(t('mathChart'))}">
+    return `<svg class="chart chart-${subj || 'phys'}" viewBox="0 0 ${at.length * W + 10} ${H + 34}" role="img" aria-label="${esc(t('mathChart'))}">
       <line x1="0" y1="${H}" x2="${at.length * W + 10}" y2="${H}" class="chart-axis"/>
       ${[50, 100].map(v => `<line x1="0" y1="${H - v * H / 100}" x2="${at.length * W + 10}" y2="${H - v * H / 100}" class="chart-grid"/>`).join('')}
       ${at.map((a, k) => { const h = Math.max(2, a.score * H / 100); return `<g><rect x="${k * W + 8}" y="${H - h}" width="${W - 12}" height="${h}" class="chart-bar${a.score >= 85 ? ' is-good' : a.score < 50 ? ' is-bad' : ''}"/><text x="${k * W + 8 + (W - 12) / 2}" y="${H - h - 4}" text-anchor="middle" class="chart-n">${a.score}</text><text x="${k * W + 8 + (W - 12) / 2}" y="${H + 16}" text-anchor="middle" class="chart-l">${esc(a.key)}</text></g>`; }).join('')}
@@ -538,6 +538,176 @@
     </div>`;
     ACP.typeset(main());
     document.getElementById('pPrint').addEventListener('click', () => window.print());
+  }
+  /* ---------- Intro to CS (C): mock papers, theory + quiz per topic, mistakes, number converter, memory pictures ---------- */
+  const cBank = () => ACP.banks.c;
+  const cWrong = () => ACP.store.get('c-wrong', []);
+  const cOrder = () => cBank().CHAPTERS.reduce((a, c) => a.concat(c.topics), []);
+  const cRules = () => `<div class="math-rules c-rules"><h3>${esc(t('mathRulesTitle'))}</h3><ul>
+      <li>${esc(t('cRule1'))} <code>0111 1100</code> · <code>01111100</code></li><li>${esc(t('cRule2'))} <code>3C</code> · <code>0x3C</code></li>
+      <li>${esc(t('cRule3'))}</li><li>${esc(t('cRule4'))}</li></ul></div>`;
+  /* The memory picture: one row of boxes per line of code; a changed box is marked, a pointer names what it points at. */
+  function memPic(q) {
+    let prev = {};
+    const steps = q.mem.map(s => {
+      const row = s.cells.map(c => { const changed = prev[c.name] !== undefined && prev[c.name] !== c.val; const isNew = prev[c.name] === undefined;
+        return `<div class="mem-cell${c.to ? ' is-ptr' : ''}${changed ? ' is-changed' : ''}${isNew ? ' is-new' : ''}"><span class="mem-name">${esc(c.name)}</span><span class="mem-val">${esc(String(c.val))}</span>${c.to ? `<span class="mem-to">→ ${esc(c.to)}</span>` : ''}<span class="mem-addr">${esc(t('cAddr'))} ${c.addr}</span></div>`; }).join('');
+      prev = {}; s.cells.forEach(c => { prev[c.name] = c.val; });
+      return `<li><pre class="code mem-line"><code>${ACP.hl(s.line, 'c')}</code></pre><div class="mem-row">${row}</div></li>`;
+    }).join('');
+    return `<div class="fb-block mem-pic"><h4>${esc(t('cMemPic'))}</h4><p class="muted">${esc(t('cMemLead'))}</p><ol class="mem-steps">${steps}</ol></div>`;
+  }
+  function cTests(q) {
+    return `<div class="fb-block c-tests"><h4>${esc(t('cTests'))}</h4><p class="muted">${esc(t('cTestsLead'))}</p><table class="table c-test-table"><thead><tr><th scope="col">${esc(t('cTestCall'))}</th><th scope="col">${esc(t('cTestOut'))}</th></tr></thead><tbody>${q.tests.map(x => `<tr><td><code>${ACP.hl(x.call, 'c')}</code></td><td><code>${esc(x.expect === '' ? '(—)' : x.expect)}</code></td></tr>`).join('')}</tbody></table></div>`;
+  }
+  /* Adds the memory picture and the test list; the prompt shows the function to write. */
+  const cDecorate = Q => Q.map(q => {
+    const o = Object.assign({}, q);
+    if (q.mem) o.extra = () => memPic(q);
+    if (q.tests) { o.extra = () => cTests(q); o.code = q.sig + ' {\n    ...\n}'; }
+    return o;
+  });
+  function cRecord(Q) {
+    return (st, scores) => { const w = new Set(cWrong());
+      Q.forEach((q, i) => { if (scores[i].pending) return; if (scores[i].ok) w.delete(q.id); else if (scores[i].answered || st.done) w.add(q.id); });
+      ACP.store.set('c-wrong', Array.from(w)); };
+  }
+  function cCheck(Q) { return (i, sc) => { if (sc.pending) return; const w = new Set(cWrong()); if (sc.ok) w.delete(Q[i].id); else w.add(Q[i].id); ACP.store.set('c-wrong', Array.from(w)); }; }
+  function pageC(sub) {
+    const bank = cBank(); const wrong = cWrong().filter(id => bank.byId[id]);
+    const head = `<thead><tr><th scope="col">${esc(t('physSection'))}</th><th scope="col" class="num">${esc(t('colQuestions'))}</th><th scope="col" class="num">${esc(t('colBest'))}</th><th scope="col"><span class="sr-only">${esc(t('open'))}</span></th></tr></thead>`;
+    const rows = ids => ids.map(id => { const n = bank.inTopic(id).length; const b = ACP.progress('c').best['t-' + id];
+      return `<tr style="--subj: var(--c-c)"><th scope="row"><a class="reg-link" href="#/c/t/${id}">${esc(L(bank.TOPICS[id]))}</a></th>
+        <td data-label="${esc(t('colQuestions'))}" class="num">${n}</td><td data-label="${esc(t('colBest'))}" class="num">${b != null ? `<b>${b}</b>` : '<span class="muted">—</span>'}</td><td class="reg-go" aria-hidden="true">${ACP.icon('right')}</td></tr>`; }).join('');
+    main().innerHTML = `<div class="page subj" style="--subj: var(--c-c)">
+      ${crumbs([[t('navHome'), '#/'], [L(sub.name)]])}
+      <header class="page-head"><h1 tabindex="-1">${swatch('c')}${esc(L(sub.name))}</h1><p class="lead">${esc(t('cLead'))}</p><p class="c-date">${esc(t('cDate'))}</p></header>
+      <div class="subj-top">${structureTable(sub)}<div class="subj-side">${modeSwitch(sub)}${cRules()}</div></div>
+      <section class="block" aria-labelledby="vH"><div class="block-head"><h2 id="vH">${esc(t('chooseVariant'))}</h2><button type="button" class="btn btn-quiet btn-small" id="cRandom">${esc(t('mathRandom'))}</button></div>
+        <p class="muted c-v1">${esc(t('cVariant1'))}</p>${variantGrid(sub)}</section>
+      <section class="block math-links c-links" aria-label="${esc(t('mathMore'))}">
+        <a class="math-card" href="#/c/convert"><b>${esc(t('cConv'))}</b><span>${esc(t('cConvLead'))}</span></a>
+        <a class="math-card${wrong.length ? '' : ' is-empty'}" href="#/c/mistakes"><b>${esc(t('mathMistakes'))} · ${wrong.length}</b><span>${esc(wrong.length ? t('mathMistakesLead') : t('mathNoMistakes'))}</span></a>
+      </section>
+      ${bank.CHAPTERS.map((c, k) => `<section class="block" aria-labelledby="cc${k}"><div class="block-head"><h2 id="cc${k}">${esc(L(c.name))}</h2></div><table class="table register hy-topics">${head}<tbody>${rows(c.topics)}</tbody></table></section>`).join('')}
+      <section class="block" aria-labelledby="cH"><div class="block-head"><h2 id="cH">${esc(t('mathChart'))}</h2></div>${physChart('c')}</section>
+      <p class="hy-note">${esc(t('cNote'))}</p>
+    </div>`;
+    bindMode(sub);
+    document.getElementById('cRandom').addEventListener('click', () => { location.hash = '#/c/' + (100 + Math.floor(Math.random() * 9900)); });
+  }
+  function pageCPaper(sub, v) {
+    const settings = ACP.settings(); const mode = (settings.modes || {}).c || sub.defaultMode;
+    const st = ACP.examState('c', v); const Q = cDecorate(cBank().paper(v));
+    cleanup = ACP.renderExam(main(), {
+      subj: sub, key: v, variant: v, label: t('variantN', { v }) + (v === 1 ? ' · ' + t('cTemplate') : v > 40 ? ' · ' + t('mathSeed', { s: v }) : ''), questions: Q, minutes: st && st.end == null ? null : cBank().MINUTES,
+      mode: st ? st.mode : mode, typeset: true, notice: cRules(), onRecord: cRecord(Q), onCheck: cCheck(Q), topicHref: tp => '#/c/t/' + tp,
+      nextHash: `#/c/${v % 40 + 1}`
+    });
+  }
+  function pageCTopic(sub, id) {
+    const bank = cBank(); const name = bank.TOPICS[id]; if (!name) return pageNotFound();
+    const g = bank.GUIDE[id] || {}; const items = bank.inTopic(id); const best = ACP.progress('c').best['t-' + id];
+    const ord = cOrder(), at = ord.indexOf(id), pv = ord[at - 1], nx = ord[at + 1];
+    const prev = pv ? `<a class="btn btn-quiet btn-small" href="#/c/t/${pv}">${ACP.icon('left')}${esc(L(bank.TOPICS[pv]))}</a>` : '<span></span>';
+    const next = nx ? `<a class="btn btn-quiet btn-small" href="#/c/t/${nx}">${esc(L(bank.TOPICS[nx]))}${ACP.icon('right')}</a>` : '<span></span>';
+    const ch = bank.CHAPTERS.find(c => c.topics.includes(id));
+    main().innerHTML = `<div class="page subj hy-topic" style="--subj: var(--c-c)">
+      ${crumbs([[t('navHome'), '#/'], [L(sub.name), '#/c'], [L(name)]])}
+      <header class="page-head"><h1 tabindex="-1">${swatch('c')}${esc(L(name))}</h1><p class="lead">${esc(L(ch.name))} · ${esc(t('hyItems', { n: items.length }))}${best != null ? ' · ' + esc(t('colBest')) + ': ' + best : ''}</p></header>
+      <div class="hy-topic-grid">
+        <div class="hy-rule-col"><article class="rule-card math-theory" aria-labelledby="thH">
+          <h2 id="thH">${esc(t('mathTheory'))}</h2>
+          ${g.eli5 ? `<p class="eli5"><span class="tag">${esc(t('mathEli5'))}</span> ${pRich(L(g.eli5))}</p>` : ''}
+          ${g.formal ? `<div class="formal"><h3>${esc(t('cFormal'))}</h3><ul>${g.formal.map(x => `<li>${pRich(L(x))}</li>`).join('')}</ul></div>` : ''}
+          ${g.code ? `<pre class="code"><code>${ACP.hl(g.code, 'c')}</code></pre>` : ''}
+          ${g.traps ? `<div class="traps"><h3>${esc(t('mathTraps'))}</h3><ul>${g.traps.map(x => `<li>${pRich(L(x))}</li>`).join('')}</ul></div>` : ''}
+          ${ch.id === 'A' ? `<p><a class="reg-link" href="#/c/convert">${esc(t('cConv'))} ${ACP.icon('right')}</a></p>` : ''}
+        </article><nav class="phys-pager" aria-label="${esc(t('physSection'))}">${prev}${next}</nav></div>
+        <aside class="hy-quiz-col" aria-labelledby="qzH"><h2 id="qzH">${esc(t('hyQuiz'))}</h2><p class="muted">${esc(t('physQuizLead', { n: Math.min(items.length, 12) }))}</p>
+          <div class="page-actions"><button type="button" class="btn btn-primary btn-large" id="qStart">${esc(t('hyStart'))}${ACP.icon('right')}</button></div></aside>
+      </div></div>`;
+    ACP.typeset(main());
+    document.getElementById('qStart').addEventListener('click', () => {
+      const r = ACP.rng(newSeed()); const ids = ACP.shuffle(items.map(q => q.id), r).slice(0, 12);
+      ACP.store.set('c-run-t-' + id, { ids, seed: newSeed() }); ACP.store.del('exam-c-t-' + id); location.hash = `#/c/t/${id}/quiz`;
+    });
+  }
+  function pageCQuiz(sub, key, back, label) {
+    const bank = cBank(); const run = ACP.store.get('c-run-' + key, null);
+    if (!run || !run.ids.length) { location.replace(back); return; }
+    const Q = cDecorate(bank.practice(run.ids, run.seed)); const st = ACP.examState('c', key);
+    const topic = key.startsWith('t-') ? key.slice(2) : null;
+    cleanup = ACP.renderExam(main(), {
+      subj: sub, key, label, questions: Q, minutes: null, mode: st ? st.mode : 'practice', typeset: true, notice: cRules(), onRecord: cRecord(Q), onCheck: cCheck(Q),
+      countScore: true, bestKey: topic ? 't-' + topic : null, backHash: back, backLabel: t('mathBack'), topicHref: tp => '#/c/t/' + tp,
+      retakeLabel: t('hyAnotherSet'),
+      onRetake: () => { leave(); const ids = topic ? ACP.shuffle(bank.inTopic(topic).map(q => q.id), ACP.rng(newSeed())).slice(0, 12) : cWrong().filter(id => bank.byId[id]).slice(0, 20);
+        if (!ids.length) { ACP.toast(t('mathNoMistakes')); location.hash = back; return; }
+        ACP.store.set('c-run-' + key, { ids, seed: newSeed() }); ACP.store.del('exam-c-' + key); route(); }
+    });
+  }
+  function pageCMistakes(sub) {
+    const ids = cWrong().filter(id => cBank().byId[id]);
+    const run = ACP.store.get('c-run-mistakes', null); const st = ACP.examState('c', 'mistakes');
+    if (!run || (st && st.done) || !st) { if (!ids.length) { ACP.toast(t('mathNoMistakes')); location.replace('#/c'); return; } ACP.store.set('c-run-mistakes', { ids: ids.slice(0, 20), seed: newSeed() }); if (st && st.done) ACP.store.del('exam-c-mistakes'); }
+    pageCQuiz(sub, 'mistakes', '#/c', t('mathMistakes'));
+  }
+  /* Number converter: any base in, every base out, with the working shown the way the exam expects it. */
+  function pageCConvert(sub) {
+    const saved = ACP.store.get('c-conv', { x: '-42', base: 'dec', w: 8, signed: true });
+    main().innerHTML = `<div class="page subj c-conv" style="--subj: var(--c-c)">
+      ${crumbs([[t('navHome'), '#/'], [L(sub.name), '#/c'], [t('cConv')]])}
+      <header class="page-head"><h1 tabindex="-1">${swatch('c')}${esc(t('cConv'))}</h1><p class="lead">${esc(t('cConvLead'))}</p></header>
+      <form class="conv-form" id="cvF" novalidate>
+        <label class="conv-field"><span>${esc(t('cConvNum'))}</span><input id="cvX" class="answer-line mono" type="text" value="${esc(saved.x)}" spellcheck="false" autocapitalize="off" autocomplete="off"></label>
+        <label class="conv-field"><span>${esc(t('cConvFrom'))}</span><select id="cvB">${[['dec', 'cDec'], ['bin', 'cBin'], ['hex', 'cHex'], ['oct', 'cOct']].map(([v, k]) => `<option value="${v}"${saved.base === v ? ' selected' : ''}>${esc(t(k))}</option>`).join('')}</select></label>
+        <label class="conv-field"><span>${esc(t('cConvWidth'))}</span><select id="cvW">${[8, 16].map(w => `<option value="${w}"${saved.w === w ? ' selected' : ''}>${esc(t('cBits', { n: w }))}</option>`).join('')}</select></label>
+        <label class="conv-check"><input id="cvS" type="checkbox"${saved.signed ? ' checked' : ''}> <span>${esc(t('cConvSigned'))}</span></label>
+      </form>
+      <div id="cvOut" aria-live="polite"></div>
+      <p class="hy-note">${esc(t('cConvNote'))}</p>
+    </div>`;
+    const $ = id => document.getElementById(id);
+    const draw = () => {
+      const x = $('cvX').value, base = $('cvB').value, w = +$('cvW').value, signed = $('cvS').checked;
+      ACP.store.set('c-conv', { x, base, w, signed });
+      $('cvOut').innerHTML = convOut(x, base, w, signed);
+    };
+    ['cvX', 'cvB', 'cvW', 'cvS'].forEach(id => $(id).addEventListener(id === 'cvX' ? 'input' : 'change', draw));
+    $('cvF').addEventListener('submit', e => e.preventDefault());
+    draw();
+  }
+  function convOut(x, base, w, signed) {
+    const U = cBank().util; const lo = signed ? -(2 ** (w - 1)) : 0, hi = signed ? 2 ** (w - 1) - 1 : 2 ** w - 1;
+    if (!String(x).trim()) return '';
+    let v = base === 'dec' ? U.parseDec(x) : base === 'hex' ? U.parseHex(x) : base === 'oct' ? U.parseOct(x) : (U.parseBin(x) != null ? parseInt(U.parseBin(x), 2) : null);
+    if (v == null || !isFinite(v)) return `<p class="conv-err" role="alert">${esc(t('cConvBad', { b: t({ dec: 'cDec', bin: 'cBin', hex: 'cHex', oct: 'cOct' }[base]).toLowerCase() }))}</p>`;
+    if (base !== 'dec' && v > 2 ** w - 1) return `<p class="conv-err" role="alert">${esc(t('cConvWide', { n: w }))}</p>`;
+    if (base !== 'dec' && signed && v >= 2 ** (w - 1)) v -= 2 ** w;      // the bit pattern read as two's complement
+    if (v < lo || v > hi) return `<p class="conv-err" role="alert">${esc(t('cConvRange', { lo: String(lo).replace('-', '−'), hi, n: w, s: t(signed ? 'cSigned' : 'cUnsigned') }))}</p>`;
+    const bits = U.binW(v, w), u = U.mod(v, w);
+    const res = [[t('cDec'), String(v).replace('-', '−')], [t('cBin'), U.g4(bits)], [t('cHex'), U.HEX(u)], [t('cOct'), u.toString(8)]];
+    const ws = bits.split('').map((b, k) => (signed && k === 0 ? -1 : 1) * 2 ** (w - 1 - k));
+    const wTable = `<div class="conv-scroll"><table class="table bit-table"><caption>${esc(t('cWeights'))}</caption><tbody>
+      <tr><th scope="row">${esc(t('cWeight'))}</th>${ws.map((x, k) => `<td class="${k % 4 === 0 && k ? 'nib' : ''}">${String(x).replace('-', '−')}</td>`).join('')}</tr>
+      <tr><th scope="row">${esc(t('cBit'))}</th>${bits.split('').map((b, k) => `<td class="${b === '1' ? 'on' : ''}${k % 4 === 0 && k ? ' nib' : ''}">${b}</td>`).join('')}</tr></tbody></table></div>
+      <p class="conv-sum">${esc(U.sumLine(bits, signed))} = ${esc(String(v).replace('-', '−'))}</p>`;
+    let steps = '';
+    if (v >= 0) {
+      const rows = []; let n = v; if (!n) rows.push([0, 0, 0]); while (n > 0) { rows.push([n, Math.floor(n / 2), n % 2]); n = Math.floor(n / 2); }
+      steps = `<h3>${esc(t('cStepDiv'))}</h3><div class="conv-scroll"><table class="table div-table"><thead><tr><th scope="col">n</th><th scope="col">n : 2</th><th scope="col">${esc(t('cRem'))}</th></tr></thead><tbody>${rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td><b>${r[2]}</b></td></tr>`).join('')}</tbody></table></div>
+        <p>${esc(t('cStepUp', { r: v.toString(2), w, b: U.g4(bits) }))}</p>`;
+    } else {
+      const p = U.binW(-v, w), inv = p.split('').map(b => b === '1' ? '0' : '1').join('');
+      steps = `<h3>${esc(t('cStepTwos'))}</h3><ol class="algo conv-twos">
+        <li>${esc(t('cTwos1', { a: -v }))} <code>${U.g4(p)}</code></li><li>${esc(t('cTwos2'))} <code>${U.g4(inv)}</code></li><li>${esc(t('cTwos3'))} <code>${U.g4(bits)}</code></li></ol>`;
+    }
+    const nib = U.g4(bits).split(' '), tri = U.g3(u.toString(2).padStart(Math.ceil(w / 3) * 3, '0')).split(' ');
+    const hexRow = `<h3>${esc(t('cStepHex'))}</h3><div class="conv-groups">${nib.map(g => `<span class="grp"><code>${g}</code><b>${parseInt(g, 2).toString(16).toUpperCase()}</b></span>`).join('')}</div>
+      <h3>${esc(t('cStepOct'))}</h3><div class="conv-groups">${tri.map(g => `<span class="grp"><code>${g}</code><b>${parseInt(g, 2).toString(8)}</b></span>`).join('')}</div>`;
+    return `<dl class="conv-res">${res.map(([k, x]) => `<div><dt>${esc(k)}</dt><dd><code>${esc(x)}</code></dd></div>`).join('')}</dl>
+      <section class="block conv-work" aria-label="${esc(t('cWork'))}">${steps}${wTable}${hexRow}</section>`;
   }
   /* The section method, with the four worked examples drawn step by step. */
   function pageMathSections(sub) {
@@ -643,6 +813,12 @@
       else if (sub.kind === 'phys' && parts[1] === 't' && parts[2] && !parts[3]) pagePhysTopic(sub, parts[2]);
       else if (sub.kind === 'phys' && parts[1] === 't' && parts[2] && parts[3] === 'quiz' && !parts[4]) pagePhysQuiz(sub, 't-' + parts[2], '#/physics/t/' + parts[2], t('hyTopicQuiz', { t: L((pBank().TOPICS[parts[2]]) || '') }));
       else if (sub.kind === 'phys') { const v = /^\d{1,5}$/.test(parts[1] || '') ? +parts[1] : 0; if (v >= 1 && !parts[2]) pagePhysPaper(sub, v); else pageNotFound(); }
+      else if (sub.kind === 'c' && !parts[1]) pageC(sub);
+      else if (sub.kind === 'c' && parts[1] === 'convert' && !parts[2]) pageCConvert(sub);
+      else if (sub.kind === 'c' && parts[1] === 'mistakes' && !parts[2]) pageCMistakes(sub);
+      else if (sub.kind === 'c' && parts[1] === 't' && parts[2] && !parts[3]) pageCTopic(sub, parts[2]);
+      else if (sub.kind === 'c' && parts[1] === 't' && parts[2] && parts[3] === 'quiz' && !parts[4] && cBank().TOPICS[parts[2]]) pageCQuiz(sub, 't-' + parts[2], '#/c/t/' + parts[2], t('hyTopicQuiz', { t: L(cBank().TOPICS[parts[2]]) }));
+      else if (sub.kind === 'c') { const v = /^\d{1,5}$/.test(parts[1] || '') ? +parts[1] : 0; if (v >= 1 && !parts[2]) pageCPaper(sub, v); else pageNotFound(); }
       else if (sub.kind === 'math' && !parts[1]) pageMath(sub);
       else if (sub.kind === 'math' && parts[1] === 'sections' && !parts[2]) pageMathSections(sub);
       else if (sub.kind === 'math' && parts[1] === 'mistakes' && !parts[2]) pageMathMistakes(sub);

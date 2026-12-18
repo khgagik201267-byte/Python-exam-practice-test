@@ -8,7 +8,8 @@
      q        prompt (string or {hy,en});  code + lang  code block shown under the prompt
      o, a     options and index of the right one (mc);  why  explanation
      ans, ex, fix     model answer, explanation, fixed code (open / code / debug: self-graded)
-     accept   accepted answers (short; acceptShow {hy, en} lists what to show per language);  parts [{label, accept, tol}] + solution (problem)
+     accept   accepted answers (short; acceptShow {hy, en} lists what to show per language; judge(a) replaces the
+              comparison, hintFor(a) explains a near miss, extra() adds trusted HTML after the explanation, also on code);  parts [{label, accept, tol}] + solution (problem)
      task     {steps, setup, checks, solution} (term)
      Armenian types (compared with ACP.hyNorm: NFC, trim, any case, «և» = «եւ»):
      pick     stem (word with .... gaps), o labels, vals values, answer value, mark (word with [answer])
@@ -138,7 +139,7 @@
         if (!answered) return { earned: 0, max, answered, pending: false, ok: false };
         const m = st.marks[i]; return { earned: m == null ? 0 : m, max, answered, pending: m == null, ok: m === max };
       }
-      case 'short': { const auto = matches(a, q.accept, q.tol); const ok = auto || !!st.ovr[i]; return { earned: ok ? max : 0, max, answered, pending: false, ok, auto }; }
+      case 'short': { const auto = q.judge ? !!(answered && q.judge(a)) : matches(a, q.accept, q.tol); const ok = auto || !!st.ovr[i]; return { earned: ok ? max : 0, max, answered, pending: false, ok, auto }; }
       case 'problem': {
         if (st.ovr[i]) return { earned: max, max, answered, pending: false, ok: true };
         const res = q.parts.map((p, k) => matches((a || {})[k], p.accept, p.tol));
@@ -349,18 +350,21 @@
         const runModel = runnable(q) ? `<p><button type="button" class="btn btn-small btn-quiet" data-act="run-model" data-i="${i}">${ACP.icon('play')}${esc(t('runModel'))}</button></p>` : '';
         if (q.type === 'code') model = `<div class="fb-block"><h4>${esc(t('modelSolution'))}</h4><pre class="code"><code>${ACP.hl(q.ans, q.lang)}</code></pre>${runModel}${q.ex ? `<h4>${esc(t('explanation'))}</h4><p>${rich(L(q.ex))}</p>` : ''}</div>`;
         else model = `<div class="fb-block"><h4>${esc(t('fixedCode'))}</h4><pre class="code"><code>${ACP.hl(q.fix, q.lang)}</code></pre>${runModel}<h4>${esc(t('whatWrong'))}</h4><p>${rich(L(q.ans))}</p></div>`;
+        if (q.extra) model += q.extra();
         if (!s.answered) return verdict('none', 0, s.max) + model;
         const m = st.marks[i]; const half = Math.round(q.pts / 2);
         const head = m == null ? verdict('ask') : verdict(m === q.pts ? 'good' : m > 0 ? 'mid' : 'bad', m, q.pts);
-        return head + model + `<p class="fb-hint">${esc(t('selfHint'))}</p><div class="self" role="group">` +
+        return head + model + `<p class="fb-hint">${esc(t(q.lang === 'c' ? 'selfHintC' : 'selfHint'))}</p><div class="self" role="group">` +
           [[q.pts, 'selfFull'], [half, 'selfHalf'], [0, 'selfZero']].map(([v, k]) => `<button type="button" class="btn btn-small${m === v ? ' is-on' : ''}" data-act="mark" data-i="${i}" data-v="${v}" aria-pressed="${m === v}">${esc(t(k, { p: v }))}</button>`).join('') + '</div>';
       }
       case 'short': {
         const accepted = (q.acceptShow ? L(q.acceptShow) : q.accept).map(x => `<code>${esc(String(x))}</code>`);
         let h = verdict(!s.answered ? 'none' : s.ok ? 'good' : 'bad', s.earned, s.max);
         h += `<p class="fb-answer">${esc(t('rightAnswer'))}: ${accepted[0]}${accepted.length > 1 ? ` <span class="muted">· ${esc(t('acceptedAlso'))} ${accepted.slice(1).join(', ')}</span>` : ''}</p>`;
+        const hint = s.answered && !s.auto && q.hintFor ? q.hintFor(a) : null;
+        if (hint) h += `<p class="fb-hint">${esc(L(hint))}</p>`;
         if (s.answered && !s.auto) h += `<button type="button" class="btn btn-small btn-quiet" data-act="ovr" data-i="${i}">${esc(st.ovr[i] ? t('countMineUndo') : t('countMine'))}</button>`;
-        return h + why;
+        return h + why + (q.extra ? q.extra() : '');
       }
       case 'problem': {
         let h = verdict(!s.answered ? 'none' : s.ok ? 'good' : s.earned > 0 ? 'mid' : 'bad', s.earned, s.max);

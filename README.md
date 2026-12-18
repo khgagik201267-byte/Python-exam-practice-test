@@ -12,7 +12,8 @@ Plain HTML, CSS and JavaScript: no build step, no server code, no tracking. Prog
 | Armenian (Հայոց լեզու) | Spelling from the textbook exercises: 14 topics, each with a rule card and a quiz, plus a mixed test (10–40 questions, optional timer). |
 | Mathematics | Mock final, 20 questions × 100 points, 90 or 75 minutes, Armenian or English. Part I stereometry (10 true/false × 2, 2 multiple choice × 5, one section problem × 20 split into build / figure / length / area or perimeter), Part II algebra (4 multiple choice × 5, 3 open exercises × 10). 40 fixed variants plus any seed (`#/math/1234`). A theory page and a 12-question practice for each lesson, a step-by-step "how to solve a section problem" page, a mistakes list and a score chart. |
 | Physics | Mock final in the structure of the teacher's sample: 10 questions (1 multiple choice, 2 missing words, 2 definitions, 5 problem-book problems), Armenian or English. Theory and a quiz for §1–§21 and Newton's laws, a formula sheet, a mistakes list. |
-| C, English, Web | Shown as "opens later". |
+| Intro to CS (C) | Mock final in the structure of the teacher's template: 10 questions (4 number systems, 2 "what does this code print", 4 functions to write), Armenian or English. Variant 1 is the template itself. Theory and a quiz for 11 topics, a step-by-step number converter, memory pictures for the pointer questions, a mistakes list and a score chart. |
+| English, Web | Shown as "opens later". |
 
 ## Run it locally
 
@@ -41,6 +42,8 @@ js/mathkit.js       Math answer checker, exact forms, 3D section geometry, SVG f
 data/math-geo.js    stereometry: true/false, multiple choice, section problems built from coordinates
 data/math-alg.js    algebra: multiple choice and open exercises, each with its own check
 data/math.js        Math lessons, theory guide, paper builder (exact final structure, total 100)
+data/physics.js     Physics topics, theory, problem-book items, paper builder
+data/c.js           Intro to CS (C): number systems, code output, functions to write, theory, paper builder
 tests/              checks you can run on a Mac (below)
 REVIEW.md           Armenian items to check against the textbook
 ```
@@ -81,6 +84,23 @@ word is accepted with or without the article (-ը/-ն), and "count mine" covers 
 Pages: overview, a paper (`#/physics/7`), theory and a quiz per topic (`#/physics/t/12`, `#/physics/t/n2`), the
 formula sheet (`#/physics/formulas`, printable) and "My mistakes". The section quizzes also use the numeric
 problems, true/false and the problems in parts, which are not on the paper.
+
+## Intro to CS (C)
+
+`data/c.js` follows the teacher's "Computer Science Final Exam" template (`SECTIONS`): Part A four number-system
+questions (largest signed byte, decimal → 8-bit binary, a negative number in two's complement, hex → binary),
+Part B two "what will be the output" snippets, Part C four functions to write (a loop over numbers, an array, a
+string changed in place, a new string with `malloc`). Variant 1 (`#/c/1`) is the template word for word; other
+variants pick, for each slot, a question of the same kind. Points (10 each) and time (90 minutes) are not
+confirmed by the teacher yet.
+- Part A answers are computed from the number; binary answers must have 8 bits (16 for two-byte questions),
+  spaces and `0b` are fine, a missing leading zero gets a hint. The 64-bit assumption: int 4, pointer 8 bytes.
+- Part B outputs come from a small JavaScript model of each snippet; whitespace differences are ignored. Pointer
+  questions show a memory picture (boxes per line, made-up addresses) after the answer.
+- Part C is self-graded against the model solution, with a table of test calls and expected outputs. The code
+  is not run in the browser yet.
+Pages: overview, a paper (`#/c/7`), theory and a quiz per topic (`#/c/t/neg`), the number converter
+(`#/c/convert`) and "My mistakes".
 
 ## Results
 
@@ -140,9 +160,10 @@ sh tests/run.sh tests/os-bank.js js/engine.js data/os.js                      # 
 sh tests/run.sh tests/armenian-bank.js js/engine.js data/armenian.js          # every Armenian quiz adds up to 100; right = full marks, wrong = 0
 sh tests/math.sh                                                              # 200 Math papers have the exact structure and total 100; every answer is recomputed; KaTeX parses every formula
 sh tests/physics.sh                                                           # 200 Physics papers in the teacher's structure; every answer recomputed a second way; ±1% checker; problem-book answers; the sample's wording; KaTeX
+sh tests/c.sh                                                                 # 200 C papers in the template's structure; variant 1 = the template; Part A recomputed by hand-style steps; output checker; tests for every function; KaTeX
 ```
 
-`tests/math.sh` and `tests/physics.sh` download KaTeX once into `tests/vendor/` (not committed).
+`tests/math.sh`, `tests/physics.sh` and `tests/c.sh` download KaTeX once into `tests/vendor/` (not committed).
 
 Each prints `OK: ...` or the first problem it found.
 
