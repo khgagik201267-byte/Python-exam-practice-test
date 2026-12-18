@@ -35,7 +35,8 @@
     gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2.6-1.5L14.2 2.5h-4l-.4 2.5a7.5 7.5 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.3-.9a7.5 7.5 0 0 0 2.6 1.5l.4 2.5h4l.4-2.5a7.5 7.5 0 0 0 2.6-1.5l2.3.9 2-3.4z"/>',
     flag: '<path d="M5.5 21V4.5M5.5 4.5h11l-2 4 2 4h-11"/>',
     download: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
-    upload: '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19.5h14"/>'
+    upload: '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19.5h14"/>',
+    code: '<path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5M13.5 5l-3 14"/>'
   };
   ACP.icon = (name, cls) => `<svg class="ico${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
 
@@ -269,7 +270,7 @@
         const o = a || {}; const P = q.parts;
         return `<figure class="fig-wrap">${ACP.math.figure(q.fig)}</figure>
           <div class="sect-parts">
-            <div class="sect-part"><p class="sect-q">${rich(L(P[0].q))} <span class="muted">· ${P[0].pts}</span></p><textarea class="sect-build" data-sp="build" rows="4" placeholder="${esc(t('sectBuildPh'))}"${locked ? ' readonly' : ''}>${esc(o.build || '')}</textarea></div>
+            <div class="sect-part"><p class="sect-q">${rich(L(P[0].q))} <span class="muted">· ${P[0].pts}</span></p><textarea class="sect-build" data-sp="build" rows="4" aria-label="${esc(t('sectBuildPh'))}" placeholder="${esc(t('sectBuildPh'))}"${locked ? ' readonly' : ''}>${esc(o.build || '')}</textarea></div>
             <div class="sect-part"><p class="sect-q">${rich(L(P[1].q))} <span class="muted">· ${P[1].pts}</span></p><fieldset class="opts opts-shape"><legend class="sr-only">${esc(L(P[1].q))}</legend>${P[1].o.map((x, j) => `<label class="opt${locked && j === P[1].a ? ' is-right' : locked && o.shape === j ? ' is-wrong' : ''}" data-opt="${j}"><input type="radio" name="q${i}s" value="${j}" data-sp="shape"${o.shape === j ? ' checked' : ''}${dis}><span class="opt-text">${esc(L(x))}</span></label>`).join('')}</fieldset></div>
             <div class="sect-part"><p class="sect-q">${rich(L(P[2].q))} <span class="muted">· ${P[2].pts}</span></p><input class="answer-line" type="text" data-sp="len" value="${esc(o.len || '')}" placeholder="${esc(t('calcPh'))}" spellcheck="false" autocomplete="off" aria-label="${esc(L(P[2].q))}"${locked ? ' readonly' : ''}></div>
             <div class="sect-part"><p class="sect-q">${rich(L(P[3].q))} <span class="muted">· ${P[3].pts}</span></p><input class="answer-line" type="text" data-sp="fin" value="${esc(o.fin || '')}" placeholder="${esc(t('calcPh'))}" spellcheck="false" autocomplete="off" aria-label="${esc(L(P[3].q))}"${locked ? ' readonly' : ''}>${locked ? '' : symBar(i)}</div>
@@ -356,10 +357,10 @@
         else model = `<div class="fb-block"><h4>${esc(t('fixedCode'))}</h4><pre class="code"><code>${ACP.hl(q.fix, q.lang)}</code></pre>${runModel}<h4>${esc(t('whatWrong'))}</h4><p>${rich(L(q.ans))}</p></div>`;
         if (q.extra) model += q.extra();
         if (!s.answered) return verdict('none', 0, s.max) + model;
-        const m = st.marks[i]; const half = Math.round(q.pts / 2);
+        const m = st.marks[i]; const half = q.raw != null ? q.pts / 2 : Math.round(q.pts / 2);
         const head = m == null ? verdict('ask') : verdict(m === q.pts ? 'good' : m > 0 ? 'mid' : 'bad', m, q.pts);
         return head + model + `<p class="fb-hint">${esc(t(q.lang === 'c' ? 'selfHintC' : 'selfHint'))}</p><div class="self" role="group">` +
-          [[q.pts, 'selfFull'], [half, 'selfHalf'], [0, 'selfZero']].map(([v, k]) => `<button type="button" class="btn btn-small${m === v ? ' is-on' : ''}" data-act="mark" data-i="${i}" data-v="${v}" aria-pressed="${m === v}">${esc(t(k, { p: v }))}</button>`).join('') + '</div>';
+          [[q.pts, 'selfFull'], [half, 'selfHalf'], [0, 'selfZero']].map(([v, k]) => `<button type="button" class="btn btn-small${m === v ? ' is-on' : ''}" data-act="mark" data-i="${i}" data-v="${v}" aria-pressed="${m === v}">${esc(t(k, { p: fmtPts(v) }))}</button>`).join('') + '</div>';
       }
       case 'short': {
         const accepted = (q.acceptShow ? L(q.acceptShow) : q.accept).map(x => `<code>${esc(String(x))}</code>`);
@@ -430,7 +431,7 @@
     const s = locked ? scoreOf(q, st, i) : null;
     const state = locked ? (s.pending ? 'is-pending' : s.ok ? 'is-good' : s.earned > 0 ? 'is-mid' : 'is-bad') : (st.skip[i] ? 'is-skipped' : '');
     return `<section class="q ${state}" id="q${i}" data-i="${i}" aria-labelledby="qh${i}">
-      <header class="q-head"><h3 class="q-num" id="qh${i}">${i + 1}</h3><span class="q-type">${esc(L(sec ? sec.label : q.section || ''))}${q.topic && cfg.subj.topics && cfg.subj.topics[q.topic] ? ` · ${esc(L(cfg.subj.topics[q.topic]))}` : ''}</span>${q.check ? badge() : ''}<span class="q-pts">${esc(t('pts', { p: fmtPts(q.pts) }))}</span></header>
+      <header class="q-head"><h3 class="q-num" id="qh${i}">${i + 1}</h3><span class="q-type">${esc(L(sec ? sec.label : q.section || ''))}${q.topic && cfg.subj.topics && cfg.subj.topics[q.topic] ? ` · ${esc(L(cfg.subj.topics[q.topic]))}` : ''}</span>${q.check ? badge() : ''}<span class="q-pts">${q.raw != null ? `${esc(t('pts', { p: q.raw }))} <span class="muted">· ${fmtPts(q.pts)}/100</span>` : esc(t('pts', { p: fmtPts(q.pts) }))}</span></header>
       <div class="q-body">
         <div class="q-text"${q.lang === 'hy' && typeof q.q === 'string' ? ' lang="hy"' : ''}>${rich(L(q.q))}</div>${q.svg ? `<figure class="fig-wrap">${q.svg}</figure>` : ''}
         ${q.gloss ? `<p class="q-gloss">${esc(L(q.gloss))}</p>` : ''}
@@ -602,7 +603,10 @@
       const score = Math.round(scores.reduce((a, s) => a + s.earned, 0));
       const p = ACP.progress(cfg.subj.id);
       const bk = cfg.bestKey || cfg.variant;
-      const entry = { key: String(cfg.key), bk: bk != null ? String(bk) : null, label: cfg.label, score, secs: Math.round((st.finished - st.start) / 1000), date: new Date(st.finished).toISOString(), start: st.start, mode: st.mode, pending: scores.filter(s => s.pending).length };
+      // per-topic points of this attempt (self-marked questions count once marked): weak topics are summed from these
+      const tp = {}; Q.forEach((q, i) => { if (!q.topic || scores[i].pending) return; const x = tp[q.topic] || (tp[q.topic] = [0, 0]); x[0] += scores[i].earned; x[1] += scores[i].max; });
+      Object.keys(tp).forEach(k => { tp[k] = [Math.round(tp[k][0] * 10) / 10, Math.round(tp[k][1] * 10) / 10]; });
+      const entry = { key: String(cfg.key), bk: bk != null ? String(bk) : null, label: cfg.label, score, secs: Math.round((st.finished - st.start) / 1000), date: new Date(st.finished).toISOString(), start: st.start, mode: st.mode, pending: scores.filter(s => s.pending).length, tp };
       const at = p.attempts.findIndex(x => x.start === st.start);
       if (at >= 0) p.attempts[at] = entry; else p.attempts.unshift(entry);
       p.attempts = p.attempts.slice(0, 60);

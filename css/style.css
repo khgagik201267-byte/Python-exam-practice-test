@@ -490,6 +490,8 @@ main.is-enter > .exam-bar { animation: fade-in .25s ease both; }
 /* footer */
 .foot { border-top: 1px solid var(--rule); background: var(--sheet); }
 .foot-in { max-width: 1080px; margin: 0 auto; padding: 18px 24px 28px; color: var(--ink-3); font-size: .8125rem; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.foot-in a { color: var(--ink-2); }
+.about p { margin: 6px 0; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
@@ -740,6 +742,58 @@ html[lang="en"] .l-hy, html[lang="hy"] .l-en { display: none; }
 .conv-groups .grp { display: grid; justify-items: center; gap: 2px; padding: 6px 10px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--sheet); }
 .conv-groups .grp b { font-family: var(--mono); font-size: 18px; color: var(--c-c); }
 
+/* ---------- Study tools: weak topics, all mistakes, calendar, flashcards ---------- */
+.weak-list { list-style: none; margin: 10px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.weak-list li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(60px, 160px) 3.2em; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.weak-list .reg-link { min-width: 0; overflow-wrap: anywhere; }
+.weak-bar { display: block; height: 8px; border-radius: 4px; background: var(--rule); overflow: hidden; }
+.weak-bar > span { display: block; height: 100%; background: var(--subj, var(--navy)); border-radius: 4px; }
+.weak-pct { text-align: right; font-variant-numeric: tabular-nums; }
+.tool-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.tool-cards .math-card:hover { border-color: var(--navy); }
+@media (max-width: 760px) { .tool-cards { grid-template-columns: 1fr; } .weak-list li { grid-template-columns: minmax(0, 1fr) 70px 3em; gap: 8px; } }
+.am-table th .reg-link { overflow-wrap: anywhere; }
+.am-table td.num { width: 6em; }
+.cal .block-head { flex-wrap: wrap; gap: 8px 16px; }
+.grp-pick { display: inline-flex; align-items: center; gap: 8px; font-size: .875rem; color: var(--ink-2); }
+.grp-pick select { min-height: 36px; padding: 4px 10px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--sheet); color: var(--ink); font: inherit; }
+.cal-table td.cal-date { width: 6.5em; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.cal-table tr.is-next { background: var(--tint); }
+.cal-table tr.is-next th, .cal-table tr.is-next td { font-weight: 600; }
+.cal-table tr.is-past { opacity: .6; }
+.cal-table td.num { white-space: normal; max-width: 40%; }
+.cal-table td.num b { white-space: nowrap; }
+.cal-table th { overflow-wrap: anywhere; }
+@media (max-width: 560px) { .cal-table td.cal-date { width: auto; padding-right: 6px; } .cal-table th, .cal-table td { padding-left: 4px; padding-right: 4px; font-size: .875rem; } }
+.cal-today { color: var(--pen); }
+.cal-tip { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--navy); background: var(--sheet); }
+.cal-tip .ico { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+.deck-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.deck { display: grid; gap: 8px; padding: 14px 16px; border: 1px solid var(--rule-2); border-top: 3px solid var(--subj); border-radius: var(--r); background: var(--sheet); color: var(--ink); text-decoration: none; }
+.deck:hover { transform: translateY(-1px); border-color: var(--subj); }
+.deck:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.deck-name { font-family: var(--serif); font-size: 1.0625rem; font-weight: 600; }
+.deck-meta { font-size: .875rem; color: var(--ink-2); }
+.card-count { margin: 0 0 8px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.card-face { min-height: 220px; padding: 22px 24px; border: 1px solid var(--rule-2); border-top: 4px solid var(--subj); border-radius: var(--r); background: var(--sheet); box-shadow: var(--shadow); overflow-wrap: anywhere; }
+.card-front > p:first-child { margin-top: 0; font-size: 1.125rem; }
+.card-back { margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--rule-2); }
+.card-ans { font-size: 1.125rem; font-weight: 600; margin: 0 0 8px; }
+.card-why { color: var(--ink-2); margin: 0; }
+.card-word { font-size: 1.75rem !important; letter-spacing: .02em; }
+.card-acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.card-rate { display: flex; flex-wrap: wrap; gap: 12px; }
+.card-acts kbd { margin-left: 6px; padding: 0 5px; border: 1px solid currentColor; border-radius: 4px; font: 500 .75rem var(--mono); opacity: .7; }
+.card-yes { border-color: var(--good); color: var(--good); }
+.card-no { border-color: var(--bad); color: var(--bad); }
+.card-end { padding: 22px 24px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--sheet); }
+.card-end h2 { margin-top: 0; }
+@media (max-width: 560px) { .card-face { padding: 16px; } .card-acts kbd { display: none; } .card-rate { width: 100%; } .card-rate .btn { flex: 1; } }
+
 /* Code shows the characters the student types: <= stays <=, == stays == (no font ligatures).
    Last in the file because the font shorthand above resets font-variant-ligatures. */
 code, pre, pre *, .mono, .code, .answer-line, textarea.answer { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+
+/* Long Armenian words must wrap on a 320 px phone instead of pushing the page sideways. */
+.page-head h1, .phys-pager .btn, .crumbs { overflow-wrap: anywhere; }
+.inst-how { margin: 6px 0; padding-left: 1.2em; color: var(--ink-2); } .inst-how li { margin: 4px 0; }

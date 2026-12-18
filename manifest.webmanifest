@@ -1,0 +1,16 @@
+{
+  "name": "ACT Practise",
+  "short_name": "ACT Practise",
+  "description": "Practice papers for the ACT College finals: Python, C, Mathematics, Physics, Operating Systems, Armenian.",
+  "lang": "hy",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f4ef",
+  "theme_color": "#1f365c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

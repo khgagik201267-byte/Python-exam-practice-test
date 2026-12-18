@@ -7,7 +7,7 @@ Plain HTML, CSS and JavaScript: no build step, no server code, no tracking. Prog
 
 | Subject | What you get |
 |---|---|
-| Python | 40 variants × 20 questions, 90 minutes. The same variants as the old `pyexam.html`, which still works. Program and Debug questions have a **Run** button (real Python 3.13 in the browser). |
+| Python | 40 variants × 20 questions, 90 minutes. The same variants as the old `pyexam.html`, which still works. Program and Debug questions have a **Run** button (real Python 3.13 in the browser). Lessons: theory and a quiz for 8 topics, made of the final's own questions. |
 | Operating Systems | 40 variants × 10 questions (multiple choice, short answer, a problem, a task in a simulated terminal), 90 minutes, Armenian or English. |
 | Armenian (Հայոց լեզու) | Spelling from the textbook exercises: 14 topics, each with a rule card and a quiz, plus a mixed test (10–40 questions, optional timer). |
 | Mathematics | Mock final, 20 questions × 100 points, 90 or 75 minutes, Armenian or English. Part I stereometry (10 true/false × 2, 2 multiple choice × 5, one section problem × 20 split into build / figure / length / area or perimeter), Part II algebra (4 multiple choice × 5, 3 open exercises × 10). 40 fixed variants plus any seed (`#/math/1234`). A theory page and a 12-question practice for each lesson, a step-by-step "how to solve a section problem" page, a mistakes list and a score chart. |
@@ -36,6 +36,8 @@ js/crun.js          the C runner (xcc in WebAssembly, @basthon/xcc-wasm 0.2.0, M
 js/engine.js        the exam page: question types, scoring, timer, results
 js/subjects.js      the list of subjects shown on the home page
 js/app.js           the pages and the router
+sw.js               offline copy (service worker); manifest.webmanifest + icons/ for "install as an app"
+data/python-lessons.js  Python topics, theory and ids for the Python bank (data/python.js stays verbatim)
 data/python.js      Python variants (the same as in pyexam.html)
 data/os.js          OS question bank
 data/armenian.js    Armenian exercises, rule cards and quiz builder
@@ -93,7 +95,9 @@ questions (largest signed byte, decimal → 8-bit binary, a negative number in t
 Part B two "what will be the output" snippets, Part C four functions to write (a loop over numbers, an array, a
 string changed in place, a new string with `malloc`). Variant 1 (`#/c/1`) is the template word for word; other
 variants pick, for each slot, a question of the same kind. Points (10 each) and time (90 minutes) are not
-confirmed by the teacher yet.
+given by the teacher
+(18 Dec): number systems 5, code output 8, problems 10, 12, 12 and 15 — 85 in all, scaled to 100 on the site (`RAW`
+in `data/c.js`; each question shows both). The time is not given: 90 minutes is our estimate.
 - Part A answers are computed from the number; binary answers must have 8 bits (16 for two-byte questions),
   spaces and `0b` are fine, a missing leading zero gets a hint. The 64-bit assumption: int 4, pointer 8 bytes.
 - Part B outputs come from a small JavaScript model of each snippet; whitespace differences are ignored. Pointer
@@ -107,6 +111,24 @@ confirmed by the teacher yet.
   it; the other 3 are the `sizeof` of a pointer questions, where 64-bit gives the exam's answer.
 Pages: overview, a paper (`#/c/7`), theory and a quiz per topic (`#/c/t/neg`), the number converter
 (`#/c/convert`) and "My mistakes".
+
+## Study tools
+
+- **Exam calendar** (home page): choose your group; each class shows its exam date and the days left, and the next
+  exam suggests your weakest topic. Dates are in `ACP.GROUPS` (`js/subjects.js`); only dates we were given are
+  there (CS-10C: Physics 25 Dec, C 28 Dec), the rest say "date not known yet".
+- **Weak topics** (home page and each subject page): topics under 80%, summed from the per-topic points every
+  result stores (`tp` in an attempt; `ACP.topicStats`). Deleting a result removes its points too.
+- **All mistakes** (`#/mistakes`): wrongly answered questions of every subject, by topic, with "retry". A question
+  leaves the list when answered right. Lists: `acp-<subject>-wrong`.
+- **Flashcards** (`#/cards`): cards made from questions with one short answer (C number systems and outputs,
+  Physics true/false, missing words and definitions, Math true/false, OS, Armenian spelling, Python outputs and
+  theory). Spaced repetition: boxes 0–4, reviews after 1, 3, 7, 16 days; a missed card goes back to box 0.
+- **Python lessons** (`data/python-lessons.js`): gives each question of `data/python.js` an id and a topic by its
+  position (the Python bank itself is untouched); theory in Armenian and English for 8 topics.
+- **Backup** (Settings): export a file, import it on another device; importing merges the results.
+- **Install as an app / offline**: `manifest.webmanifest`, `sw.js` (network first for the site's files, cached copy
+  when offline; fonts and KaTeX cached). Python and C Run need the internet.
 
 ## Results
 
@@ -166,6 +188,7 @@ sh tests/run.sh tests/os-bank.js js/engine.js data/os.js                      # 
 sh tests/run.sh tests/armenian-bank.js js/engine.js data/armenian.js          # every Armenian quiz adds up to 100; right = full marks, wrong = 0
 sh tests/math.sh                                                              # 200 Math papers have the exact structure and total 100; every answer is recomputed; KaTeX parses every formula
 sh tests/physics.sh                                                           # 200 Physics papers in the teacher's structure; every answer recomputed a second way; ±1% checker; problem-book answers; the sample's wording; KaTeX
+sh tests/run.sh tests/python-lessons.js js/engine.js data/python.js data/python-lessons.js js/subjects.js   # every Python question has a topic; 40 papers tagged, unchanged
 sh tests/c.sh                                                                 # 200 C papers in the template's structure; variant 1 = the template; Part A recomputed by hand-style steps; output checker; tests for every function; KaTeX
 ```
 

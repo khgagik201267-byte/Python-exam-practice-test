@@ -79,6 +79,22 @@ ACP.fmtDate = function (d, short) {
   return d.toLocaleDateString('en-GB', short ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'long', year: 'numeric' });
 };
 ACP.progress = function (subj) { return Object.assign({ best: {}, attempts: [] }, (ACP.store.get('progress', {}))[subj] || {}); };
+/* Topic results of a subject, summed over its attempts: {topic: {e: earned, m: max, n: attempts}}.
+   Attempts made before attempts stored their topics (tp) fall back to the old running totals. */
+ACP.topicStats = function (subj) {
+  const p = ACP.progress(subj); const out = {}; let any = false;
+  p.attempts.forEach(a => { if (!a.tp) return; any = true; Object.keys(a.tp).forEach(k => { const o = out[k] || (out[k] = { e: 0, m: 0, n: 0 }); o.e += a.tp[k][0]; o.m += a.tp[k][1]; o.n++; }); });
+  if (!any && p.topics) Object.keys(p.topics).forEach(k => { out[k] = { e: p.topics[k].e, m: p.topics[k].m, n: 1 }; });
+  return out;
+};
+/* Merge an exported progress object into this device's: attempts by start time, best = the higher. */
+ACP.mergeProgress = function (mine, theirs) {
+  const m = Object.assign({ best: {}, attempts: [] }, mine || {}), t = Object.assign({ best: {}, attempts: [] }, theirs || {});
+  const seen = new Set(m.attempts.map(a => a.start));
+  const attempts = m.attempts.concat(t.attempts.filter(a => !seen.has(a.start))).sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 60);
+  const best = Object.assign({}, m.best); Object.keys(t.best).forEach(k => { if (best[k] == null || t.best[k] > best[k]) best[k] = t.best[k]; });
+  return Object.assign({}, t, m, { attempts, best });
+};
 ACP.saveProgress = function (subj, p) { const all = ACP.store.get('progress', {}); all[subj] = p; ACP.store.set('progress', all); };
 
 /* One-time import from the old Python page (same site, so same localStorage). */

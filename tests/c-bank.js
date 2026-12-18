@@ -16,7 +16,8 @@ var want = ['ns', 'ns', 'ns', 'ns', 'out', 'out', 'prog', 'prog', 'prog', 'prog'
 for (var s = 1; s <= 200; s++) {
   var p; try { p = bank.paper(s); } catch (e) { bad('seed ' + s + ': ' + e.message); continue; }
   if (p.map(function (q) { return q.section; }).join() !== want.join()) bad('seed ' + s + ': parts ' + p.map(function (q) { return q.section; }).join());
-  var tot = p.reduce(function (a, q) { return a + q.pts; }, 0); if (tot !== 100) bad('seed ' + s + ' total ' + tot);
+  var tot = p.reduce(function (a, q) { return a + q.pts; }, 0), raw = p.reduce(function (a, q) { return a + q.raw; }, 0); if (Math.abs(tot - 100) > 1e-9 || raw !== 85) bad('seed ' + s + ' total ' + tot + ' raw ' + raw);
+  if (p[9].raw !== 15 || p[0].raw !== 5 || p[4].raw !== 8 || p[6].raw !== 10) bad('seed ' + s + ' teacher points per question');
   var ids = p.map(function (q) { return q.id; }); if (new Set(ids).size !== ids.length) bad('seed ' + s + ' repeats');
   if (p[4].topic === p[5].topic) bad('seed ' + s + ': both code questions on ' + p[4].topic);
   ['a1', 'a2', 'a3', 'a4'].forEach(function (sl, k) { if (p[k].slot !== sl) bad('seed ' + s + ': question ' + (k + 1) + ' is not ' + sl); });

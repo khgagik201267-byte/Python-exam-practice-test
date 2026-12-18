@@ -135,7 +135,9 @@ The paper follows the teacher's template (Part A 4, Part B 2, Part C 4). Variant
 
 | What | Where | Note |
 |---|---|---|
-| Points per question and the time | `SECTIONS`, `MINUTES` in `data/c.js` | Asked the teacher; waiting. We use 10 points each and 90 minutes. |
+| Points per question | `RAW` in `data/c.js` | **Given by the teacher (18 Dec):** number systems 5, code output 8, problems 10, 12, 12, 15 (85), scaled to 100. Which problem gets 10 and which 12 is our reading: the simplest first. |
+| The time | `MINUTES` in `data/c.js` | Not given. We use 90 minutes. |
+| Exam dates of the other subjects and groups | `ACP.GROUPS` in `js/subjects.js` | We have CS-10C Physics 25 Dec and C 28 Dec only. |
 | Topics outside the template | Part A octal and 16-bit items, Part B loops/strings/recursion | Added for practice in the template's style; the template itself has only the 10 questions above. |
 | `foo(int *nums)` prints 2 | `b-sizefn-*` | Assumes a 64-bit computer (pointer 8 bytes, int 4), as agreed. On a 32-bit one it would print 1. |
 | Function names in Part C | `c-*` items | The template does not name the functions; the names (`sum_to`, `all_even`, ...) are ours. The teacher checks by hand. |

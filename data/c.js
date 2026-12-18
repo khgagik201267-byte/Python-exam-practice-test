@@ -731,21 +731,25 @@ int main() {
 
   /* ---------- the paper ---------- */
   const SECTIONS = [
-    { id: 'ns', label: T('Մաս A · Թվային համակարգեր', 'Part A · Number systems'), n: 4, each: '10' },
-    { id: 'out', label: T('Մաս B · Կոդի արդյունքը', 'Part B · Code output'), n: 2, each: '10' },
-    { id: 'prog', label: T('Մաս C · Ծրագրավորում', 'Part C · Programming'), n: 4, each: '10' }
+    { id: 'ns', label: T('Մաս A · Թվային համակարգեր', 'Part A · Number systems'), n: 4, each: '5' },
+    { id: 'out', label: T('Մաս B · Կոդի արդյունքը', 'Part B · Code output'), n: 2, each: '8' },
+    { id: 'prog', label: T('Մաս C · Ծրագրավորում', 'Part C · Programming'), n: 4, each: '10, 12, 12, 15' }
   ];
-  const TOTAL = 100, MINUTES = 90;
+  /* The teacher's points (18.12): number systems 5, code output 8, problems 10, 12, 12 and 15 for the last one:
+     85 in all. On this site they are scaled to 100 (q.raw keeps the teacher's number). The time is not given. */
+  const RAW = { a1: 5, a2: 5, a3: 5, a4: 5, b: 8, c1: 10, c2: 12, c3: 12, c4: 15 };
+  const RAW_TOTAL = 85, TOTAL = 100, MINUTES = 90;
   const byId = {}; ALL.forEach(q => { if (byId[q.id]) throw new Error('c: duplicate id ' + q.id); byId[q.id] = q; });
   const inTopic = tp => ALL.filter(q => q.topic === tp);
   function ready(q, pts) { return Object.assign({}, q, { pts }); }
+  const slotPts = q => ready(Object.assign({}, q, { raw: RAW[q.slot] }), RAW[q.slot] * TOTAL / RAW_TOTAL);
   function paper(seed) {
     const r = ACP.rng(seed); const out = []; const pick = list => list[Math.floor(r() * list.length)];
     const tpl = seed === 1;   // variant 1 = the teacher's template, word for word
-    ['a1', 'a2', 'a3', 'a4'].forEach(sl => { const pool = ALL.filter(q => q.slot === sl && (!tpl || q.tpl)); out.push(ready(pick(pool), 10)); });
-    if (tpl) ALL.filter(q => q.slot === 'b' && q.tpl).forEach(q => out.push(ready(q, 10)));
-    else { const b = ACP.shuffle(ALL.filter(q => q.slot === 'b'), r); const first = b[0]; out.push(ready(first, 10)); out.push(ready(b.find(q => q.topic !== first.topic), 10)); }
-    ['c1', 'c2', 'c3', 'c4'].forEach(sl => { const pool = ALL.filter(q => q.slot === sl && (!tpl || q.tpl)); out.push(ready(pick(pool), 10)); });
+    ['a1', 'a2', 'a3', 'a4'].forEach(sl => { const pool = ALL.filter(q => q.slot === sl && (!tpl || q.tpl)); out.push(slotPts(pick(pool))); });
+    if (tpl) ALL.filter(q => q.slot === 'b' && q.tpl).forEach(q => out.push(slotPts(q)));
+    else { const b = ACP.shuffle(ALL.filter(q => q.slot === 'b'), r); const first = b[0]; out.push(slotPts(first)); out.push(slotPts(b.find(q => q.topic !== first.topic))); }
+    ['c1', 'c2', 'c3', 'c4'].forEach(sl => { const pool = ALL.filter(q => q.slot === sl && (!tpl || q.tpl)); out.push(slotPts(pick(pool))); });
     if (out.length !== 10 || out.some(q => !q)) throw new Error('c paper: wrong structure');
     return out;
   }
@@ -755,6 +759,6 @@ int main() {
     const pts = 100 / Math.max(1, qs.length);
     return qs.map(q => ready(q, pts));
   }
-  ACP.registerBank('c', { TOPICS, CHAPTERS, GUIDE, SECTIONS, TOTAL, MINUTES, ALL, byId, inTopic, paper, practice,
+  ACP.registerBank('c', { TOPICS, CHAPTERS, GUIDE, SECTIONS, TOTAL, RAW, RAW_TOTAL, MINUTES, ALL, byId, inTopic, paper, practice,
     util: { binW, g4, g3, HEX, mod, parseBin, parseDec, parseHex, parseOct, stepsDecToBin, whyDecToBin, whyBinToDec, whyTwos, whyTwosToDec, sumLine, normOut } });
 })();

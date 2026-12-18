@@ -3,6 +3,12 @@
 (function () {
   const finals = '2026-12-25';
   ACP.FINALS = finals;
+  ACP.AUTHOR = { name: { hy: 'Գագիկ Խաչատրյան', en: 'Gagik Khachatryan' }, group: 'CS-10C', github: 'https://github.com/khgagik201267-byte', repo: 'https://github.com/khgagik201267-byte/Python-exam-practice-test' };
+  /* Exam dates per group (YYYY-MM-DD). Only dates the user gave us: a subject without a date shows
+     "date not known yet". Add a group as 'NAME': { subject id: date }. */
+  ACP.GROUPS = {
+    'CS-10C': { physics: '2026-12-25', c: '2026-12-28' }
+  };
 
   ACP.SUBJECTS = [
     {
@@ -16,8 +22,11 @@
       ],
       // Old pyexam.html objects -> engine fields. The selection itself is untouched.
       build(v) {
-        return ACP.banks.python.variant(v).map(q => Object.assign({}, q, { type: q.t, pts: q.p, section: q.t, lang: 'py', mono: q.t === 'mc' }));
-      }
+        return ACP.banks.python.variant(v).map(q => Object.assign({}, q, { type: q.t, pts: q.p, section: q.t, lang: 'py', mono: q.t === 'mc' }, ACP.banks.pylessons ? ACP.banks.pylessons.tag(q) : {}));
+      },
+      // lessons per topic (data/python-lessons.js): ids and topics added to the paper's questions, the selection is untouched
+      get topics() { const b = ACP.banks.pylessons; return b ? b.TOPICS : {}; },
+      bestLabel(key) { const b = ACP.banks.pylessons; if (/^t-/.test(key) && b && b.TOPICS[key.slice(2)]) return ACP.L(b.TOPICS[key.slice(2)]); return ACP.t('variantN', { v: key }); }
     },
     {
       id: 'os', name: { hy: 'Օպերացիոն համակարգեր', en: 'Operating Systems' }, short: { hy: 'ՕՀ', en: 'OS' }, cat: 'applied', ready: true, kind: 'exam',
@@ -43,7 +52,7 @@
     {
       // Mock final in the structure of the teacher's template: 4 number systems + 2 code outputs + 4 functions to write; data/c.js.
       id: 'c', name: { hy: 'Ծրագրավորման ներածություն (C)', en: 'Intro to CS (C)' }, short: { hy: 'C', en: 'C' }, cat: 'core', ready: true, isNew: true, kind: 'c',
-      variants: 40, count: 10, minutes: 90, defaultMode: 'exam',
+      variants: 40, count: 10, minutes: 90, defaultMode: 'exam', rawTotal: 85,
       get sections() { const b = ACP.banks.c; return b ? b.SECTIONS : []; },
       get topics() { const b = ACP.banks.c; return b ? b.TOPICS : {}; },
       bestLabel(key) { const b = ACP.banks.c; if (/^t-/.test(key)) key = key.slice(2); else return ACP.t('variantN', { v: key }); return b && b.TOPICS[key] ? ACP.L(b.TOPICS[key]) : ACP.t('variantN', { v: key }); }
@@ -59,7 +68,7 @@
     { id: 'english', name: { hy: 'Անգլերեն', en: 'English' }, cat: 'core', ready: false },
     {
       // Mock final in the structure of the teacher's sample: 1 MC + 2 missing words + 2 definitions + 5 problem-book problems; data/physics.js.
-      id: 'physics', name: { hy: 'Ֆիզիկա', en: 'Physics' }, cat: null, ready: true, isNew: true, kind: 'phys',
+      id: 'physics', name: { hy: 'Ֆիզիկա', en: 'Physics' }, cat: 'applied', ready: true, isNew: true, kind: 'phys',
       variants: 40, count: 10, minutes: 90, defaultMode: 'exam',
       get sections() { const b = ACP.banks.physics; return b ? b.SECTIONS.concat(b.KINDS) : []; },
       get topics() { const b = ACP.banks.physics, o = {}; if (!b) return o; Object.keys(b.TOPICS).forEach(k => { const p = b.para(k) ? b.para(k) + ' ' : ''; o[k] = { hy: p + b.TOPICS[k].hy, en: p + b.TOPICS[k].en }; }); return o; },
