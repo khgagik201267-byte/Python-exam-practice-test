@@ -173,19 +173,23 @@
   /* ---------- rendering one question ---------- */
   const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
   /* Python questions get a Run panel: the real exam has a compiler too. */
-  const runnable = q => (q.type === 'code' || q.type === 'debug') && q.lang === 'py' && !!ACP.py;
+  /* Python: code and debug questions. C: only "write a function" (the browser's C is 32-bit, see js/crun.js). */
+  const runnable = q => ((q.type === 'code' || q.type === 'debug') && q.lang === 'py' && !!ACP.py) || (q.type === 'code' && q.lang === 'c' && !!ACP.crun);
+  const runner = q => q.lang === 'c' ? ACP.crun : ACP.py;
+  const isC = q => q.lang === 'c';
   function runPanel(q, i, st, locked) {
     const inp = (st.stdin || {})[i] || '';
     return `<div class="run" data-run="${i}">
       <div class="run-bar">
         <button type="button" class="btn btn-small run-go" data-act="run" data-i="${i}">${ACP.icon('play')}${esc(t('runBtn'))}</button>
+        ${isC(q) && q.tests ? `<button type="button" class="btn btn-small run-go run-tests" data-act="run-tests" data-i="${i}">${ACP.icon('check')}${esc(t('runTests', { n: q.tests.length }))}</button>` : ''}
         <button type="button" class="btn btn-small btn-quiet run-stop" data-act="run-stop" data-i="${i}" hidden>${esc(t('runStop'))}</button>
         ${q.type === 'debug' && !locked ? `<button type="button" class="btn btn-small btn-quiet" data-act="run-paste" data-i="${i}">${esc(t('runPaste'))}</button>` : ''}
         <span class="run-status" aria-live="polite"></span>
         <span class="run-keys muted">${esc(t('runKeys'))}</span>
       </div>
-      <details class="run-in"${inp ? ' open' : ''}><summary>${esc(t('runIn'))}</summary>
-        <label class="sr-only" for="in${i}">${esc(t('runIn'))}</label><textarea id="in${i}" class="run-stdin mono" data-stdin="${i}" rows="3" placeholder="${esc(t('runInPh'))}" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(inp)}</textarea></details>
+      <details class="run-in"${inp ? ' open' : ''}><summary>${esc(t(isC(q) ? 'runInC' : 'runIn'))}</summary>
+        <label class="sr-only" for="in${i}">${esc(t(isC(q) ? 'runInC' : 'runIn'))}</label><textarea id="in${i}" class="run-stdin mono" data-stdin="${i}" rows="3" placeholder="${esc(t('runInPh'))}" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(inp)}</textarea></details>
       <pre class="run-out" hidden></pre>
     </div>`;
   }
@@ -347,7 +351,7 @@
       case 'open': case 'code': case 'debug': {
         let model;
         if (q.type === 'open') model = `<div class="fb-block"><h4>${esc(t('rightAnswer'))}</h4><p>${rich(L(q.ans))}</p></div>`;
-        const runModel = runnable(q) ? `<p><button type="button" class="btn btn-small btn-quiet" data-act="run-model" data-i="${i}">${ACP.icon('play')}${esc(t('runModel'))}</button></p>` : '';
+        const runModel = runnable(q) ? `<p><button type="button" class="btn btn-small btn-quiet" data-act="${isC(q) && q.tests ? 'run-model-tests' : 'run-model'}" data-i="${i}">${ACP.icon('play')}${esc(t(isC(q) && q.tests ? 'runModelTests' : 'runModel'))}</button></p>` : '';
         if (q.type === 'code') model = `<div class="fb-block"><h4>${esc(t('modelSolution'))}</h4><pre class="code"><code>${ACP.hl(q.ans, q.lang)}</code></pre>${runModel}${q.ex ? `<h4>${esc(t('explanation'))}</h4><p>${rich(L(q.ex))}</p>` : ''}</div>`;
         else model = `<div class="fb-block"><h4>${esc(t('fixedCode'))}</h4><pre class="code"><code>${ACP.hl(q.fix, q.lang)}</code></pre>${runModel}<h4>${esc(t('whatWrong'))}</h4><p>${rich(L(q.ans))}</p></div>`;
         if (q.extra) model += q.extra();
@@ -670,21 +674,57 @@
       out.hidden = false; out.textContent = '';
       if (model) add('note', t('runModelNote') + '\n');
       let printed = false, errText = '';
-      go.disabled = true; stop.hidden = false; status.className = 'run-status';
+      box.querySelectorAll('.run-go').forEach(b => { b.disabled = true; }); stop.hidden = false; status.className = 'run-status';
       status.textContent = t('runRunning');
-      ACP.py.run(code, box.querySelector('.run-stdin').value, (k, s) => { if (box.runToken !== token) return; if (k !== 'in') printed = true; if (k === 'err') errText += s; add(k, s); },
-        phase => { if (box.runToken === token) status.textContent = t(phase === 'loading' ? 'runLoading' : 'runRunning'); })
+      runner(q).run(code, box.querySelector('.run-stdin').value, (k, s) => { if (box.runToken !== token) return; if (k !== 'in') printed = true; if (k === 'err') errText += s; add(k, s); },
+        phase => { if (box.runToken === token) status.textContent = t(phase === 'loading' ? (isC(q) ? 'runLoadingC' : 'runLoading') : 'runRunning'); })
         .then(r => {
           if (box.runToken !== token) return;
-          go.disabled = false; stop.hidden = true;
+          box.querySelectorAll('.run-go').forEach(b => { b.disabled = false; }); stop.hidden = true;
           const tail = s => add('note', (out.textContent && !out.textContent.endsWith('\n') ? '\n' : '') + s);
-          if (r.how === 'ok') { if (!printed) tail(t('runNoOut')); status.textContent = t('runDone', { s: r.secs.toFixed(2) }); status.classList.add('is-good'); }
+          if (r.how === 'ok') { if (!printed) tail(t(isC(q) ? (r.noMain ? (q.tests ? 'runNoMainC' : 'runNoMainC0') : 'runNoOutC') : 'runNoOut')); status.textContent = t('runDone', { s: r.secs.toFixed(2) }); status.classList.add('is-good'); }
           else if (r.how === 'error') { if (/EOFError/.test(errText)) tail(t('runEofHint')); status.textContent = t('runError'); status.classList.add('is-bad'); }
           else if (r.how === 'timeout') { tail(t('runTimeout', { s: r.limit })); status.textContent = t('runStoppedShort'); status.classList.add('is-bad'); }
           else if (r.how === 'toomuch') { tail(t('runTooMuch')); status.textContent = t('runStoppedShort'); status.classList.add('is-bad'); }
           else if (r.how === 'stopped') { tail(t('runStopped')); status.textContent = t('runStoppedShort'); }
-          else { add('err', t('runFail')); if (r.error) add('note', '\n(' + r.error + ')'); status.textContent = ''; }
+          else { add('err', t(isC(q) ? 'runFailC' : 'runFail')); if (r.error) add('note', '\n(' + r.error + ')'); status.textContent = ''; }
         });
+    }
+    /* C: run the function against its tests, one fresh program per test; show each result and the count. */
+    async function runTests(i, model) {
+      const q = Q[i]; const box = root.querySelector('[data-run="' + i + '"]'); if (!box || !q.tests) return;
+      const code = model ? q.ans : root.querySelector('#t' + i).value;
+      if (!code.trim()) { ACP.toast(t('runEmpty')); root.querySelector('#t' + i).focus(); return; }
+      const out = box.querySelector('.run-out'), status = box.querySelector('.run-status'), stop = box.querySelector('.run-stop');
+      const gos = box.querySelectorAll('.run-go'); if (gos[0].disabled) return;
+      const token = box.runToken = (box.runToken || 0) + 1;
+      const add = (kind, s) => { const sp = document.createElement('span'); sp.className = 'ro-' + kind; sp.textContent = s; out.appendChild(sp); out.scrollTop = out.scrollHeight; };
+      const norm = s => String(s).replace(/\r/g, '').trim().replace(/\s+/g, ' ');
+      out.hidden = false; out.textContent = '';
+      if (model) add('note', t('runModelNote').replace('#', '//') + '\n');
+      gos.forEach(b => { b.disabled = true; }); stop.hidden = false; status.className = 'run-status'; status.textContent = t('runRunning');
+      let passed = 0, k = 0, halted = false, why = 'runStoppedShort';
+      for (const tc of q.tests) {
+        k++; let got = '', err = '';
+        const r = await ACP.crun.exec([code, tc.call], '', (kind, s) => { if (kind === 'out') got += s; else err += s; },
+          phase => { if (box.runToken === token) status.textContent = t(phase === 'loading' ? 'runLoadingC' : 'runTestN', { k, n: q.tests.length }); });
+        if (box.runToken !== token) return;
+        if (r.how === 'stopped') { add('note', t('runStopped') + '\n'); halted = true; break; }
+        if (r.how === 'fail') { add('err', t('runFailC')); if (r.error) add('note', '\n(' + r.error + ')'); halted = true; break; }
+        if (r.how === 'error' && r.cell === 1) { add('err', err || t('runError')); add('note', (err.endsWith('\n') ? '' : '\n') + t('runCompileC') + '\n'); halted = true; why = 'runError'; break; }
+        const ok = r.how === 'ok' && norm(got) === norm(tc.expect);
+        if (ok) passed++;
+        add(ok ? 'pass' : 'fail', (ok ? '✓ ' : '✗ ') + t('runTestN', { k, n: q.tests.length }) + '\n');
+        add('in', '  ' + tc.call + '\n');
+        add('note', '  ' + t('runExpect') + ' ' + (tc.expect === '' ? t('runNothing') : tc.expect) + '\n');
+        if (!ok) {
+          if (r.how === 'timeout' || r.how === 'toomuch') { add('err', '  ' + (r.how === 'timeout' ? t('runTimeout', { s: r.limit }) : t('runTooMuch')) + '\n'); if (k < q.tests.length) add('note', t('runSkipped') + '\n'); halted = true; break; }
+          else { add('note', '  ' + t('runGot') + ' ' + (got.trim() === '' ? t('runNothing') : got.replace(/\n$/, '')) + '\n'); if (err) add('err', '  ' + err.trim().replace(/\n/g, '\n  ') + '\n'); }
+        }
+      }
+      gos.forEach(b => { b.disabled = false; }); stop.hidden = true;
+      if (halted) { status.textContent = t(why); status.classList.add('is-bad'); return; }
+      status.textContent = t('runPassed', { a: passed, n: q.tests.length }); status.classList.add(passed === q.tests.length ? 'is-good' : 'is-bad');
     }
     function checkNow(i) {
       st.checked[i] = true; save(); rerenderQ(i); updateBar();
@@ -805,7 +845,8 @@
       else if (act === 'skip') { st.skip[i] = !st.skip[i]; save(); rerenderQ(i); updateBar(); if (st.skip[i]) { const nx = Q.findIndex((q, k) => k > i && !hasAnswer(q, st.ans[k]) && !st.skip[k]); if (nx >= 0) jump(nx); } }
       else if (act === 'term-reset') { if (!confirm(t('resetTermConfirm'))) return; st.ans[i] = []; save(); drawTerm(root, Q[i], i, st); updateBar(); root.querySelector('#ti' + i).focus(); }
       else if (act === 'run' || act === 'run-model') runCode(i, act === 'run-model');
-      else if (act === 'run-stop') ACP.py.stop();
+      else if (act === 'run-tests' || act === 'run-model-tests') runTests(i, act === 'run-model-tests');
+      else if (act === 'run-stop') runner(Q[i]).stop();
       else if (act === 'run-paste') {
         const ta = root.querySelector('#t' + i);
         if (ta.value.trim() && !confirm(t('runPasteConfirm'))) return;
@@ -825,7 +866,7 @@
     root.addEventListener('input', onInput); root.addEventListener('change', onInput);
     root.addEventListener('click', onClick); root.addEventListener('submit', onSubmitForm);
     document.addEventListener('keydown', onKeyDown);
-    const onFocus = e => { if (e.target.classList && e.target.classList.contains('code-edit')) ACP.py.warm(); };
+    const onFocus = e => { if (e.target.classList && e.target.classList.contains('code-edit')) { const qel = e.target.closest('.q'); const q = qel && Q[+qel.dataset.i]; const r = q && runner(q); if (r) r.warm(); } };
     if (Q.some(runnable)) root.addEventListener('focusin', onFocus);
     const lastLine = {};
     const onLine = e => { const el = e.target; if (el.classList && el.classList.contains('answer-line')) { const qel = el.closest('.q'); if (qel) lastLine[+qel.dataset.i] = el; } };
@@ -841,6 +882,7 @@
       root.removeEventListener('click', onClick); root.removeEventListener('submit', onSubmitForm); root.removeEventListener('focusin', onFocus);
       root.removeEventListener('focusin', onLine); root.removeEventListener('mousedown', keepFocus);
       if (ACP.py && ACP.py.busy) ACP.py.stop();
+      if (ACP.crun && ACP.crun.busy) ACP.crun.stop();
       document.removeEventListener('keydown', onKeyDown);
     };
     ACP.renderExam.cleanup = cleanup;

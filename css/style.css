@@ -423,6 +423,8 @@ textarea[readonly], input[readonly] { background: var(--sheet-2); color: var(--i
 .run-out .ro-err { color: #ff9b8f; }
 .run-out .ro-in { color: #8fc1ff; }
 .run-out .ro-note { color: #9aa0ab; font-style: italic; }
+.run-out .ro-pass { color: #8fd3a5; font-weight: 700; }
+.run-out .ro-fail { color: #ff9b8f; font-weight: 700; }
 .fb-block .btn .ico { width: 14px; height: 14px; fill: currentColor; stroke: none; }
 .mistakes h3 { font-size: 1.0625rem; margin-bottom: 8px; }
 .mistake-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }

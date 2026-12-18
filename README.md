@@ -32,6 +32,7 @@ js/core.js          storage, settings, seeded random numbers, helpers
 js/i18n.js          every interface text in Armenian and English
 js/terminal.js      the simulated Linux terminal for the OS tasks
 js/pyrun.js         the Python runner (Pyodide, loaded from the jsDelivr CDN on first Run)
+js/crun.js          the C runner (xcc in WebAssembly, @basthon/xcc-wasm 0.2.0, MIT, from jsDelivr on first Run)
 js/engine.js        the exam page: question types, scoring, timer, results
 js/subjects.js      the list of subjects shown on the home page
 js/app.js           the pages and the router
@@ -97,8 +98,13 @@ confirmed by the teacher yet.
   spaces and `0b` are fine, a missing leading zero gets a hint. The 64-bit assumption: int 4, pointer 8 bytes.
 - Part B outputs come from a small JavaScript model of each snippet; whitespace differences are ignored. Pointer
   questions show a memory picture (boxes per line, made-up addresses) after the answer.
-- Part C is self-graded against the model solution, with a table of test calls and expected outputs. The code
-  is not run in the browser yet.
+- Part C is self-graded against the model solution, with a table of test calls and expected outputs. Its
+  questions have **Run** and **Run the tests** buttons: real C (the xcc compiler in WebAssembly, `js/crun.js`,
+  loaded from jsDelivr on first use, about 0.5 MB). Each test is a fresh program: the standard headers, the
+  student's code, then the test call; a compile error shows the line; a run stops after 10 seconds.
+  WebAssembly is 32-bit (a pointer is 4 bytes), so Part B has no Run button: its answers assume a 64-bit
+  computer. All 27 model solutions pass their 102 tests in this compiler, and 77 of the 80 Part B outputs match
+  it; the other 3 are the `sizeof` of a pointer questions, where 64-bit gives the exam's answer.
 Pages: overview, a paper (`#/c/7`), theory and a quiz per topic (`#/c/t/neg`), the number converter
 (`#/c/convert`) and "My mistakes".
 
