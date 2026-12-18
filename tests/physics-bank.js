@@ -92,6 +92,15 @@ var sample = { 'pn-3': 'Ո՞ր պնդումն է ճիշտ Նյուտոնի եր�
 Object.keys(sample).forEach(function (id) { var q = bank.byId[id]; if (!q) bad(id + ' (teacher’s sample) missing'); else if (q.q.hy.indexOf(sample[id]) < 0) bad(id + ': wording differs from the teacher’s sample'); });
 if (bank.byId['pn-3'] && bank.byId['pn-3'].o[0].hy.indexOf('Փոխազդող երկու մարմինների ուժերը') !== 0) bad('pn-3: right answer is not the teacher’s option Բ');
 if (bank.byId['pf-avg'] && bank.byId['pf-avg'].acceptShow.hy[0] !== 'ճանապարհային') bad('pf-avg answer');
+// no topic numbers anywhere a student reads (the teacher does not use them)
+function noPara(v, where) {
+  if (v == null || typeof v === 'function') return;
+  if (typeof v === 'string') { if (v.indexOf('§') >= 0) bad(where + ': shows a § number'); return; }
+  if (Array.isArray(v)) { v.forEach(function (x) { noPara(x, where); }); return; }
+  if (typeof v === 'object') Object.keys(v).forEach(function (k) { if (k !== 'svg') noPara(v[k], where); });
+}
+bank.ALL.forEach(function (q) { noPara(q, q.id); }); noPara(bank.GUIDE, 'theory'); noPara(bank.TOPICS, 'topic names'); noPara(bank.CHAPTERS, 'chapters');
+var avg = bank.byId['pf-avg']; ['ճանապարհային', 'միջին արագություն', 'path', 'average velocity'].forEach(function (w) { if (avg.accept.indexOf(w) < 0) bad('pf-avg does not accept ' + w); });
 // 7 formulas
 var texCount = 0;
 function scan(v, where) {

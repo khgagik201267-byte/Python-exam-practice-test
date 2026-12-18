@@ -93,6 +93,25 @@ ACP.saveProgress = function (subj, p) { const all = ACP.store.get('progress', {}
   ACP.store.set('migrated', true);
 })();
 
+/* One-time fix: Math and Physics topic quizzes used to save their best score under the topic number, the same key
+   as the paper with that number (lesson 12 and variant 12 overwrote each other). Topic bests now live under "t-12";
+   rebuild both from the saved attempts. */
+(function splitBest() {
+  if (ACP.store.get('bestSplit', false)) return;
+  try {
+    ['math', 'physics'].forEach(subj => {
+      const p = ACP.progress(subj); if (!p.attempts.length) return;
+      const max = (o, k, v) => { if (o[k] == null || v > o[k]) o[k] = v; };
+      const papers = {}, topics = {};
+      p.attempts.forEach(a => { if (/^t-/.test(a.key)) { a.bk = a.key; max(topics, a.key, a.score); } else if (/^\d+$/.test(a.key)) { a.bk = a.key; max(papers, a.key, a.score); } });
+      Object.keys(topics).forEach(k => { p.best[k] = topics[k]; const n = k.slice(2); if (papers[n] == null) delete p.best[n]; });
+      Object.keys(papers).forEach(k => { p.best[k] = papers[k]; });
+      ACP.saveProgress(subj, p);
+    });
+  } catch (e) {}
+  ACP.store.set('bestSplit', true);
+})();
+
 /* ---------- dates (Yerevan, UTC+4) ---------- */
 ACP.today = function () { // YYYY-MM-DD in Asia/Yerevan
   const d = new Date(Date.now() + 4 * 3600e3);

@@ -90,8 +90,8 @@
     }).join('');
     const recent = subs.filter(x => x.ready).flatMap(sub => ACP.progress(sub.id).attempts.map(a => Object.assign({ subj: sub }, a)))
       .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
-    const recentHTML = recent.length ? `<table class="table table-results"><thead><tr><th scope="col">${esc(t('colDate'))}</th><th scope="col">${esc(t('colSubject'))}</th><th scope="col">${esc(t('colVariant'))}</th><th scope="col" class="num">${esc(t('colScore'))}</th></tr></thead><tbody>` +
-      recent.map(a => `<tr><td class="num">${ACP.fmtDate(a.date, true)}</td><td>${swatch(a.subj.id)}${esc(L(a.subj.short || a.subj.name))}</td><td>${esc(a.label)}</td><td class="num"><b>${a.score}</b>${a.pending ? '<span class="muted">*</span>' : ''}</td></tr>`).join('') + '</tbody></table>'
+    const recentHTML = recent.length ? `<table class="table table-results"><thead><tr><th scope="col">${esc(t('colDate'))}</th><th scope="col">${esc(t('colSubject'))}</th><th scope="col">${esc(t('colVariant'))}</th><th scope="col" class="num">${esc(t('colScore'))}</th><th scope="col" class="res-del"><span class="sr-only">${esc(t('delResult'))}</span></th></tr></thead><tbody>` +
+      recent.map(a => `<tr><td class="num">${ACP.fmtDate(a.date, true)}</td><td>${swatch(a.subj.id)}${esc(L(a.subj.short || a.subj.name))}</td><td>${esc(a.label)}</td><td class="num"><b>${a.score}</b>${a.pending ? '<span class="muted">*</span>' : ''}</td><td class="res-del"><button type="button" class="btn btn-quiet btn-small btn-icon" data-del-subj="${esc(a.subj.id)}" data-del-start="${a.start}" title="${esc(t('delResult'))}" aria-label="${esc(t('delResult'))}: ${esc(L(a.subj.short || a.subj.name))}, ${esc(a.label)}, ${a.score}">${ACP.icon('cross')}</button></td></tr>`).join('') + '</tbody></table>'
       : `<p class="empty">${esc(t('recentEmpty'))}</p>`;
     main().innerHTML = `<div class="page">
       <header class="page-head"><h1 tabindex="-1">${esc(t('homeTitle'))}</h1><p class="lead">${esc(finalsLine())}</p></header>
@@ -100,10 +100,30 @@
         <div class="block-head"><h2 id="myH">${esc(t('myClasses'))}</h2><a class="btn btn-quiet btn-small" href="#/classes">${esc(t('editClasses'))}</a></div>
         <table class="table register"><thead><tr><th scope="col">${esc(t('colSubject'))}</th><th scope="col">${esc(t('colCategory'))}</th><th scope="col">${esc(t('colFormat'))}</th><th scope="col" class="num">${esc(t('colBest'))}</th><th scope="col"><span class="sr-only">${esc(t('open'))}</span></th></tr></thead><tbody>${rows}</tbody></table>
       </section>
-      <section class="block" aria-labelledby="recH"><div class="block-head"><h2 id="recH">${esc(t('recent'))}</h2></div>${recentHTML}</section>
+      <section class="block" aria-labelledby="recH"><div class="block-head"><h2 id="recH" tabindex="-1">${esc(t('recent'))}</h2></div>${recentHTML}</section>
     </div>`;
     const cand = document.getElementById('cand');
     cand.addEventListener('input', () => ACP.saveSettings({ name: cand.value.trim() }));
+    main().querySelectorAll('[data-del-start]').forEach(b => b.addEventListener('click', () => {
+      if (!confirm(t('delResultConfirm'))) return;
+      deleteAttempt(b.dataset.delSubj, +b.dataset.delStart); ACP.toast(t('delResultDone')); pageHome();
+      const h = main().querySelector('#recH'); if (h) h.focus();
+    }));
+  }
+  /* Delete one result from this device: the attempt, its best score if it was the best, and the finished paper,
+     so the variant starts fresh. (A future teacher/admin panel keeps its own copy; this never reaches it.) */
+  function deleteAttempt(subj, start) {
+    const p = ACP.progress(subj); const a = p.attempts.find(x => x.start === start); if (!a) return;
+    p.attempts = p.attempts.filter(x => x.start !== start);
+    // which best score an attempt counts towards (older attempts did not store it)
+    const bestKeyOf = x => x.bk != null ? x.bk : subj === 'armenian' ? String(x.key).replace(/^t-/, '') : String(x.key);
+    const bk = bestKeyOf(a);
+    if (p.best[bk] != null && a.score >= p.best[bk]) {
+      const rest = p.attempts.filter(x => bestKeyOf(x) === bk).map(x => x.score);
+      if (rest.length) p.best[bk] = Math.max.apply(null, rest); else delete p.best[bk];
+    }
+    ACP.saveProgress(subj, p);
+    const st = ACP.examState(subj, a.key); if (st && st.start === start) ACP.store.del('exam-' + subj + '-' + a.key);
   }
 
   /* ---------- subject page with the variant grid ---------- */
@@ -323,7 +343,7 @@
   }
   function pageMath(sub) {
     const bank = mBank(); const wrong = mWrong().filter(id => bank.byId[id]);
-    const lessons = (ids) => ids.map(id => { const n = bank.inTopic(id).length; const b = ACP.progress('math').best[id];
+    const lessons = (ids) => ids.map(id => { const n = bank.inTopic(id).length; const b = ACP.progress('math').best['t-' + id];
       return `<tr style="--subj: var(--c-math)"><th scope="row"><a class="reg-link" href="#/math/t/${id}">${id === 'simp' ? '' : `<span class="muted">${esc(t('lessonN', { n: id }))} · </span>`}${esc(L(bank.TOPICS[id]))}</a></th>
         <td data-label="${esc(t('colQuestions'))}" class="num">${n}</td><td data-label="${esc(t('colBest'))}" class="num">${b != null ? `<b>${b}</b>` : '<span class="muted">—</span>'}</td><td class="reg-go" aria-hidden="true">${ACP.icon('right')}</td></tr>`; }).join('');
     const head = `<thead><tr><th scope="col">${esc(t('mathLesson'))}</th><th scope="col" class="num">${esc(t('colQuestions'))}</th><th scope="col" class="num">${esc(t('colBest'))}</th><th scope="col"><span class="sr-only">${esc(t('open'))}</span></th></tr></thead>`;
@@ -359,7 +379,7 @@
   }
   function pageMathTopic(sub, id) {
     const bank = mBank(); const name = bank.TOPICS[id]; if (!name) return pageNotFound();
-    const g = bank.GUIDE[id] || {}; const items = bank.inTopic(id); const best = ACP.progress('math').best[id];
+    const g = bank.GUIDE[id] || {}; const items = bank.inTopic(id); const best = ACP.progress('math').best['t-' + id];
     const fig = g.fig && bank.byId[g.fig] ? `<figure class="fig-wrap">${ACP.math.figure(bank.byId[g.fig].fig)}</figure>` : '';
     main().innerHTML = `<div class="page subj hy-topic" style="--subj: var(--c-math)">
       ${crumbs([[t('navHome'), '#/'], [L(sub.name), '#/math'], [L(name)]])}
@@ -389,7 +409,7 @@
     const topic = key.startsWith('t-') ? key.slice(2) : null;
     cleanup = ACP.renderExam(main(), {
       subj: sub, key, label, questions: Q, minutes: null, mode: st ? st.mode : 'practice', typeset: true, notice: mathRules(), onRecord: mathRecord(Q), onCheck: mathCheck(Q),
-      countScore: true, bestKey: topic, backHash: back, backLabel: t('mathBack'), topicHref: tp => '#/math/t/' + tp,
+      countScore: true, bestKey: topic ? 't-' + topic : null, backHash: back, backLabel: t('mathBack'), topicHref: tp => '#/math/t/' + tp,
       retakeLabel: t('hyAnotherSet'),
       onRetake: () => { leave(); const ids = topic ? ACP.shuffle(bank.inTopic(topic).map(q => q.id), ACP.rng(newSeed())).slice(0, 12) : mWrong().filter(id => bank.byId[id]).slice(0, 20);
         if (!ids.length) { ACP.toast(t('mathNoMistakes')); location.hash = back; return; }
@@ -432,7 +452,7 @@
   function pagePhys(sub) {
     const bank = pBank(); const wrong = pWrong().filter(id => bank.byId[id]);
     const head = `<thead><tr><th scope="col">${esc(t('physSection'))}</th><th scope="col" class="num">${esc(t('colQuestions'))}</th><th scope="col" class="num">${esc(t('colBest'))}</th><th scope="col"><span class="sr-only">${esc(t('open'))}</span></th></tr></thead>`;
-    const rows = ids => ids.map(id => { const n = bank.inTopic(id).length; const b = ACP.progress('physics').best[id];
+    const rows = ids => ids.map(id => { const n = bank.inTopic(id).length; const b = ACP.progress('physics').best['t-' + id];
       return `<tr style="--subj: var(--c-physics)"><th scope="row"><a class="reg-link" href="#/physics/t/${id}">${pTag(id) ? `<span class="muted">${pTag(id)} · </span>` : ''}${esc(L(bank.TOPICS[id]))}</a></th>
         <td data-label="${esc(t('colQuestions'))}" class="num">${n}</td><td data-label="${esc(t('colBest'))}" class="num">${b != null ? `<b>${b}</b>` : '<span class="muted">—</span>'}</td><td class="reg-go" aria-hidden="true">${ACP.icon('right')}</td></tr>`; }).join('');
     main().innerHTML = `<div class="page subj" style="--subj: var(--c-physics)">
@@ -462,7 +482,7 @@
   }
   function pagePhysTopic(sub, id) {
     const bank = pBank(); const name = bank.TOPICS[id]; if (!name) return pageNotFound();
-    const g = bank.GUIDE[id] || {}; const items = bank.inTopic(id); const best = ACP.progress('physics').best[id];
+    const g = bank.GUIDE[id] || {}; const items = bank.inTopic(id); const best = ACP.progress('physics').best['t-' + id];
     const ord = pOrder(), at = ord.indexOf(String(id)), pv = ord[at - 1], nx = ord[at + 1];
     const short = k => pTag(k) || L(bank.TOPICS[k]);
     const prev = pv ? `<a class="btn btn-quiet btn-small" href="#/physics/t/${pv}">${ACP.icon('left')}${esc(short(pv))}</a>` : '<span></span>';
@@ -493,7 +513,7 @@
     const topic = key.startsWith('t-') ? key.slice(2) : null;
     cleanup = ACP.renderExam(main(), {
       subj: sub, key, label, questions: Q, minutes: null, mode: st ? st.mode : 'practice', typeset: true, notice: physRules(), onRecord: physRecord(Q), onCheck: physCheck(Q),
-      countScore: true, bestKey: topic, backHash: back, backLabel: t('mathBack'), topicHref: tp => '#/physics/t/' + tp,
+      countScore: true, bestKey: topic ? 't-' + topic : null, backHash: back, backLabel: t('mathBack'), topicHref: tp => '#/physics/t/' + tp,
       retakeLabel: t('hyAnotherSet'),
       onRetake: () => { leave(); const ids = topic ? ACP.shuffle(bank.inTopic(topic).map(q => q.id), ACP.rng(newSeed())).slice(0, 12) : pWrong().filter(id => bank.byId[id]).slice(0, 20);
         if (!ids.length) { ACP.toast(t('mathNoMistakes')); location.hash = back; return; }

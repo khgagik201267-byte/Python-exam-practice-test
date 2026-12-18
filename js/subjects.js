@@ -47,7 +47,7 @@
       variants: 40, count: 20, minutes: 90, defaultMode: 'exam',
       get sections() { return ACP.banks.math ? ACP.banks.math.SECTIONS : []; },
       get topics() { return ACP.banks.math ? ACP.banks.math.TOPICS : {}; },
-      bestLabel(key) { const b = ACP.banks.math; return b && b.TOPICS[key] ? ACP.L(b.TOPICS[key]) : ACP.t('variantN', { v: key }); }
+      bestLabel(key) { const b = ACP.banks.math; if (/^t-/.test(key)) key = key.slice(2); else return ACP.t('variantN', { v: key }); return b && b.TOPICS[key] ? ACP.L(b.TOPICS[key]) : ACP.t('variantN', { v: key }); }
     },
     { id: 'english', name: { hy: 'Անգլերեն', en: 'English' }, cat: 'core', ready: false },
     {
@@ -56,7 +56,7 @@
       variants: 40, count: 10, minutes: 90, defaultMode: 'exam',
       get sections() { const b = ACP.banks.physics; return b ? b.SECTIONS.concat(b.KINDS) : []; },
       get topics() { const b = ACP.banks.physics, o = {}; if (!b) return o; Object.keys(b.TOPICS).forEach(k => { const p = b.para(k) ? b.para(k) + ' ' : ''; o[k] = { hy: p + b.TOPICS[k].hy, en: p + b.TOPICS[k].en }; }); return o; },
-      bestLabel(key) { const b = ACP.banks.physics; return b && b.TOPICS[key] ? (b.para(key) ? b.para(key) + ' ' : '') + ACP.L(b.TOPICS[key]) : ACP.t('variantN', { v: key }); }
+      bestLabel(key) { const b = ACP.banks.physics; if (/^t-/.test(key)) key = key.slice(2); else return ACP.t('variantN', { v: key }); return b && b.TOPICS[key] ? (b.para(key) ? b.para(key) + ' ' : '') + ACP.L(b.TOPICS[key]) : ACP.t('variantN', { v: key }); }
     },
     { id: 'web', name: { hy: 'Վեբ հավելվածների մշակում', en: 'Web App Development' }, cat: 'applied', ready: false }
   ];

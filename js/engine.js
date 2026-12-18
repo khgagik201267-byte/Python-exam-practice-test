@@ -593,11 +593,12 @@
       const scores = Q.map((q, i) => scoreOf(q, st, i));
       const score = Math.round(scores.reduce((a, s) => a + s.earned, 0));
       const p = ACP.progress(cfg.subj.id);
-      const entry = { key: String(cfg.key), label: cfg.label, score, secs: Math.round((st.finished - st.start) / 1000), date: new Date(st.finished).toISOString(), start: st.start, mode: st.mode, pending: scores.filter(s => s.pending).length };
+      const bk = cfg.bestKey || cfg.variant;
+      const entry = { key: String(cfg.key), bk: bk != null ? String(bk) : null, label: cfg.label, score, secs: Math.round((st.finished - st.start) / 1000), date: new Date(st.finished).toISOString(), start: st.start, mode: st.mode, pending: scores.filter(s => s.pending).length };
       const at = p.attempts.findIndex(x => x.start === st.start);
       if (at >= 0) p.attempts[at] = entry; else p.attempts.unshift(entry);
       p.attempts = p.attempts.slice(0, 60);
-      const bk = cfg.bestKey || cfg.variant; if (bk) { if (p.best[bk] == null || score > p.best[bk]) p.best[bk] = score; }
+      if (bk) { if (p.best[bk] == null || score > p.best[bk]) p.best[bk] = score; }
       // topic stats for weak-topic hints
       p.topics = p.topics || {};
       if (at < 0) Q.forEach((q, i) => { if (!q.topic || scores[i].pending) return; const tp = p.topics[q.topic] || { e: 0, m: 0 }; tp.e += scores[i].earned; tp.m += scores[i].max; p.topics[q.topic] = tp; });

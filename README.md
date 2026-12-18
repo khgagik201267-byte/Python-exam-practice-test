@@ -82,6 +82,12 @@ Pages: overview, a paper (`#/physics/7`), theory and a quiz per topic (`#/physic
 formula sheet (`#/physics/formulas`, printable) and "My mistakes". The section quizzes also use the numeric
 problems, true/false and the problems in parts, which are not on the paper.
 
+## Results
+
+Results stay in the browser (`localStorage`, keys `acp-…`). On the home page each recent result has a × button:
+it deletes that result from this device (its best score is recalculated, and a finished paper starts fresh).
+Topic quizzes keep their best score under `t-<topic>`, papers under the variant number.
+
 ## Add a question
 
 ### Operating Systems (`data/os.js`)
