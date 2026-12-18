@@ -8,7 +8,7 @@
      q        prompt (string or {hy,en});  code + lang  code block shown under the prompt
      o, a     options and index of the right one (mc);  why  explanation
      ans, ex, fix     model answer, explanation, fixed code (open / code / debug: self-graded)
-     accept   accepted answers (short);  parts [{label, accept, tol}] + solution (problem)
+     accept   accepted answers (short; acceptShow {hy, en} lists what to show per language);  parts [{label, accept, tol}] + solution (problem)
      task     {steps, setup, checks, solution} (term)
      Armenian types (compared with ACP.hyNorm: NFC, trim, any case, «և» = «եւ»):
      pick     stem (word with .... gaps), o labels, vals values, answer value, mark (word with [answer])
@@ -356,7 +356,7 @@
           [[q.pts, 'selfFull'], [half, 'selfHalf'], [0, 'selfZero']].map(([v, k]) => `<button type="button" class="btn btn-small${m === v ? ' is-on' : ''}" data-act="mark" data-i="${i}" data-v="${v}" aria-pressed="${m === v}">${esc(t(k, { p: v }))}</button>`).join('') + '</div>';
       }
       case 'short': {
-        const accepted = q.accept.map(x => `<code>${esc(String(x))}</code>`);
+        const accepted = (q.acceptShow ? L(q.acceptShow) : q.accept).map(x => `<code>${esc(String(x))}</code>`);
         let h = verdict(!s.answered ? 'none' : s.ok ? 'good' : 'bad', s.earned, s.max);
         h += `<p class="fb-answer">${esc(t('rightAnswer'))}: ${accepted[0]}${accepted.length > 1 ? ` <span class="muted">· ${esc(t('acceptedAlso'))} ${accepted.slice(1).join(', ')}</span>` : ''}</p>`;
         if (s.answered && !s.auto) h += `<button type="button" class="btn btn-small btn-quiet" data-act="ovr" data-i="${i}">${esc(st.ovr[i] ? t('countMineUndo') : t('countMine'))}</button>`;

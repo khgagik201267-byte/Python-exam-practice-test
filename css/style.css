@@ -668,6 +668,9 @@ main.is-enter > .exam-bar { animation: fade-in .25s ease both; }
 .phys-links .math-card:hover { border-color: var(--c-physics); }
 .chart-phys .chart-bar { fill: var(--c-physics); }
 .phys-pager { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.phys-pager .btn { min-width: 0; max-width: 49%; white-space: normal; text-align: left; line-height: 1.3; }
+.phys-pager .btn:last-child { text-align: right; }
+.phys-pager .btn .ico { flex: none; }
 .formula-table th { width: 34%; vertical-align: top; font-weight: 600; }
 .formula-table td ul { margin: 0; padding-left: 1.1em; }
 .formula-table td li { margin: 4px 0; }

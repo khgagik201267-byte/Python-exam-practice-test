@@ -51,12 +51,12 @@
     },
     { id: 'english', name: { hy: 'Անգլերեն', en: 'English' }, cat: 'core', ready: false },
     {
-      // Mock final (format not confirmed by the teacher yet): 10 MC + 6 numeric + 2 full problems; data/physics.js.
+      // Mock final in the structure of the teacher's sample: 1 MC + 2 missing words + 2 definitions + 5 problem-book problems; data/physics.js.
       id: 'physics', name: { hy: 'Ֆիզիկա', en: 'Physics' }, cat: null, ready: true, isNew: true, kind: 'phys',
-      variants: 40, count: 18, minutes: 90, defaultMode: 'exam',
-      get sections() { return ACP.banks.physics ? ACP.banks.physics.SECTIONS : []; },
-      get topics() { const b = ACP.banks.physics, o = {}; if (!b) return o; Object.keys(b.TOPICS).forEach(k => { o[k] = { hy: '§' + k + ' ' + b.TOPICS[k].hy, en: '§' + k + ' ' + b.TOPICS[k].en }; }); return o; },
-      bestLabel(key) { const b = ACP.banks.physics; return b && b.TOPICS[key] ? '§' + key + ' ' + ACP.L(b.TOPICS[key]) : ACP.t('variantN', { v: key }); }
+      variants: 40, count: 10, minutes: 90, defaultMode: 'exam',
+      get sections() { const b = ACP.banks.physics; return b ? b.SECTIONS.concat(b.KINDS) : []; },
+      get topics() { const b = ACP.banks.physics, o = {}; if (!b) return o; Object.keys(b.TOPICS).forEach(k => { const p = b.para(k) ? b.para(k) + ' ' : ''; o[k] = { hy: p + b.TOPICS[k].hy, en: p + b.TOPICS[k].en }; }); return o; },
+      bestLabel(key) { const b = ACP.banks.physics; return b && b.TOPICS[key] ? (b.para(key) ? b.para(key) + ' ' : '') + ACP.L(b.TOPICS[key]) : ACP.t('variantN', { v: key }); }
     },
     { id: 'web', name: { hy: 'Վեբ հավելվածների մշակում', en: 'Web App Development' }, cat: 'applied', ready: false }
   ];

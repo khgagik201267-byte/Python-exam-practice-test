@@ -13,7 +13,7 @@
   /* units: Armenian textbook abbreviations / SI */
   const U = {
     m: T('մ', 'm'), km: T('կմ', 'km'), s: T('վ', 's'), min: T('ր', 'min'), h: T('ժ', 'h'),
-    ms: T('մ/վ', 'm/s'), kmh: T('կմ/ժ', 'km/h'), ms2: T('մ/վ²', 'm/s²'), hz: T('Հց', 'Hz'), rads: T('ռադ/վ', 'rad/s'), deg: T('°', '°'), none: null
+    ms: T('մ/վ', 'm/s'), kmh: T('կմ/ժ', 'km/h'), ms2: T('մ/վ²', 'm/s²'), hz: T('Հց', 'Hz'), rads: T('ռադ/վ', 'rad/s'), deg: T('°', '°'), N: T('Ն', 'N'), kg: T('կգ', 'kg'), none: null
   };
 
   const TOPICS = {
@@ -37,15 +37,22 @@
     18: T('Լաբորատոր աշխատանք 1. հավասարաչափ արագացող շարժում', 'Lab 1: uniformly accelerated motion'),
     19: T('Արագություն և արագացում կորագիծ շարժման ժամանակ', 'Velocity and acceleration in curvilinear motion'),
     20: T('Հավասարաչափ շարժում շրջանագծով', 'Uniform circular motion'),
-    21: T('Կենտրոնաձիգ արագացում. հորիզոնական նետված մարմին', 'Centripetal acceleration; horizontal throw')
+    21: T('Կենտրոնաձիգ արագացում. հորիզոնական նետված մարմին', 'Centripetal acceleration; horizontal throw'),
+    /* Dynamics: on the teacher's sample paper (Newton's laws, problems 187–196). The textbook § numbers are not known yet. */
+    n1: T('Նյուտոնի առաջին օրենքը. իներցիա', 'Newton’s first law; inertia'),
+    n2: T('Ուժ, զանգված. Նյուտոնի երկրորդ օրենքը', 'Force, mass; Newton’s second law'),
+    n3: T('Նյուտոնի երրորդ օրենքը', 'Newton’s third law')
   };
   const CHAPTERS = [
     { id: 'I', name: T('I. Գիտական ճանաչողության մեթոդները', 'I. Methods of scientific knowledge'), topics: [1, 2, 3, 4] },
     { id: 'II', name: T('II. Ընդհանուր տեղեկություններ շարժման մասին', 'II. General facts about motion'), topics: [5, 6, 7, 8, 9, 10] },
     { id: 'III', name: T('III. Ուղղագիծ հավասարաչափ շարժում', 'III. Uniform rectilinear motion'), topics: [11, 12, 13] },
     { id: 'IV', name: T('IV. Ուղղագիծ անհավասարաչափ շարժում', 'IV. Non-uniform rectilinear motion'), topics: [14, 15, 16, 17, 18] },
-    { id: 'V', name: T('V. Կորագիծ շարժում', 'V. Curvilinear motion'), topics: [19, 20, 21] }
+    { id: 'V', name: T('V. Կորագիծ շարժում', 'V. Curvilinear motion'), topics: [19, 20, 21] },
+    { id: 'D', name: T('Դինամիկա. Նյուտոնի օրենքները', 'Dynamics: Newton’s laws'), topics: ['n1', 'n2', 'n3'] }
   ];
+  /* "§12" for textbook sections, nothing for the dynamics topics whose § numbers are not known */
+  const para = id => /^\d+$/.test(String(id)) ? '§' + id : '';
 
   /* ---------- small SVG graphs: x(t), v(t), drawn from the same numbers the answer uses ---------- */
   function graph(o) { // o: {y: 'x'|'v', pts: [[t, y], ...], tmax, ymin, ymax, tstep, ystep}
@@ -359,7 +366,7 @@
     sol: [T(R`Տեղափոխությունը ներքնաձիգն է՝ $s = \sqrt{4^2 + 3^2} = 5$ մ`, R`The displacement is the hypotenuse: $s = \sqrt{4^2 + 3^2} = 5$ m`)], verify: () => near(Math.hypot(4, 3), 5) });
   calc({ id: 'pb-8', topic: 8, unit: U.none, book: 8, q: T('Ավտոմեքենան անցավ կես շրջանագիծ։ Գտեք անցած ճանապարհի և տեղափոխության մոդուլի հարաբերությունը։', 'A car went along half a circle. Find the ratio of the path to the magnitude of the displacement.'), v: PI / 2,
     sol: [T(R`$l = \pi R$, $s = 2R$ $\Rightarrow \dfrac{l}{s} = \dfrac{\pi}{2} \approx 1.57$`, R`$l = \pi R$, $s = 2R$ $\Rightarrow \dfrac{l}{s} = \dfrac{\pi}{2} \approx 1.57$`)], verify: () => near(PI * 7 / (2 * 7), PI / 2) });
-  calc({ id: 'pb-10', topic: 11, unit: U.s, book: 10, q: T('Իրարից $54$ կմ հեռավորության վրա գտնվող քաղաքներից միաժամանակ իրար ընդառաջ դուրս եկան երկու ավտոմեքենա՝ $15$ մ/վ և $10$ մ/վ արագություններով։ Քանի՞ վայրկյան հետո նրանք կհանդիպեն։', 'Two cars leave cities $54$ km apart at the same time towards each other at $15$ m/s and $10$ m/s. After how many seconds do they meet?'), v: 2160,
+  calc({ id: 'pb-10', topic: 11, unit: U.s, book: 10, q: T('Երկու քաղաքների միջև հեռավորությունը $54$ կմ է։ Քաղաքներից միաժամանակ դուրս են գալիս երկու ավտոմեքենա և շարժվում իրար ընդառաջ՝ $15$ մ/վ և $10$ մ/վ արագություններով։ Շարժումն սկսելուց որքա՞ն ժամանակ անց նրանք կհանդիպեն։', 'Two cars leave cities $54$ km apart at the same time towards each other at $15$ m/s and $10$ m/s. After how many seconds do they meet?'), v: 2160,
     sol: [T(R`$t = \dfrac{54000}{15 + 10} = 2160$ վ $= 36$ ր`, R`$t = \dfrac{54000}{15 + 10} = 2160$ s $= 36$ min`)], verify: () => near(54000 / 25, 2160) });
   calc({ id: 'pb-11', topic: 11, unit: U.ms, book: 11, q: T('Առաջին ավտոմեքենան $12$ մ/վ արագությամբ ճանապարհն անցնում է $20$ րոպեում, երկրորդը նույն ճանապարհը՝ $30$ րոպեում։ Գտեք երկրորդի արագությունը։', 'The first car covers a road at $12$ m/s in $20$ min, the second covers the same road in $30$ min. Find the speed of the second car.'), v: 8,
     sol: [T(R`$s = 12 \cdot 1200 = 14400$ մ, $v_2 = \dfrac{14400}{1800} = 8$ մ/վ`, R`$s = 12 \cdot 1200 = 14400$ m, $v_2 = \dfrac{14400}{1800} = 8$ m/s`)], verify: () => near(12 * 20 / 30, 8) });
@@ -588,6 +595,139 @@
         T(R`գ) $v_{\text{մ}} = \dfrac{${fmt(s)}}{${t1 + t2}} = ${fmt(va)}$ մ/վ`, R`c) $v_{\text{av}} = \dfrac{${fmt(s)}}{${t1 + t2}} = ${fmt(va)}$ m/s`)],
       verify: () => near(a * t1 * t1 / 2 + vm * t2, s) }); });
 
+  /* =================== dynamics: Newton's laws (on the teacher's sample paper; § numbers not known yet) =================== */
+  calc({ id: 'pb-1', topic: 8, unit: U.m, book: 1, q: T('Օդապարիկը գետնից ուղղաձիգ դեպի վեր բարձրացավ $800$ մ, այնուհետև հորիզոնական ուղղությամբ քամուց քշվեց $600$ մ։ Որքա՞ն է օդապարիկի տեղափոխության մոդուլը։', 'A balloon rose vertically $800$ m from the ground, then the wind carried it $600$ m horizontally. What is the magnitude of its displacement?'), v: 1000,
+    sol: [T(R`Տեղափոխությունները ուղղահայաց են՝ $s = \sqrt{800^2 + 600^2} = 1000$ մ`, R`The two displacements are perpendicular: $s = \sqrt{800^2 + 600^2} = 1000$ m`)], verify: () => near(Math.hypot(800, 600), 1000) });
+  calc({ id: 'pb-187', topic: 'n2', unit: U.N, book: 187, q: T('Ի՞նչ ուժ է ազդում $3$ կգ զանգվածով մարմնի վրա, եթե այն մարմնին հաղորդում է $5$ մ/վ² արագացում։', 'What force acts on a body of mass $3$ kg if it gives the body an acceleration of $5$ m/s²?'), v: 15,
+    sol: [T(R`Նյուտոնի II օրենքով՝ $F = ma = 3 \cdot 5 = 15$ Ն`, R`Newton’s second law: $F = ma = 3 \cdot 5 = 15$ N`)], verify: () => near(15 / 3, 5) });
+  calc({ id: 'pb-190', topic: 'n2', unit: U.N, book: 190, q: T('$5$ կգ զանգվածով մարմինը շարժվում է $X$ առանցքով այնպես, որ նրա արագության վեկտորի պրոյեկցիայի կախումը ժամանակից արտահայտվում է հետևյալ հավասարմամբ՝ $v_x = 1 + 4t$։ Մեծություններն արտահայտված են ՄՀ-ի համապատասխան միավորներով։ Որքա՞ն է մարմնի վրա ազդող համազոր ուժը։', 'A body of mass $5$ kg moves along the $X$ axis so that the projection of its velocity depends on time as $v_x = 1 + 4t$ (SI units). What is the resultant force on the body?'), v: 20,
+    sol: [T(R`$v_x = v_{0x} + a_x t$-ի հետ համեմատելով՝ $a_x = 4$ մ/վ²`, R`Compare with $v_x = v_{0x} + a_x t$: $a_x = 4$ m/s²`), T(R`$F = ma = 5 \cdot 4 = 20$ Ն`, R`$F = ma = 5 \cdot 4 = 20$ N`)], verify: () => near(5 * ((1 + 4 * 3) - (1 + 4 * 2)), 20) });
+  calc({ id: 'pb-196', topic: 'n2', unit: U.ms, book: 196, q: T('Դադարի վիճակում գտնվող $0.2$ կգ զանգվածով ազատ մարմնի վրա սկսում է ազդել $0.1$ Ն ուժ։ Ի՞նչ արագություն ձեռք կբերի այդ մարմինն առաջին $5$ վ-ի ընթացքում։', 'A free body of mass $0.2$ kg at rest starts being acted on by a force of $0.1$ N. What speed does it reach in the first $5$ s?'), v: 2.5,
+    sol: [T(R`$a = \dfrac{F}{m} = \dfrac{0.1}{0.2} = 0.5$ մ/վ²`, R`$a = \dfrac{F}{m} = \dfrac{0.1}{0.2} = 0.5$ m/s²`), T(R`$v = v_0 + at = 0 + 0.5 \cdot 5 = 2.5$ մ/վ`, R`$v = v_0 + at = 0 + 0.5 \cdot 5 = 2.5$ m/s`)], verify: () => near(0.1 * 5 / 0.2, 2.5) });
+  ['pb-1', 'pb-187', 'pb-190', 'pb-196'].forEach(id => { ALL.find(q => q.id === id).src = PB; });
+
+  /* §n2: F = ma in every direction */
+  [[2, 3], [4, 2.5], [0.5, 6]].forEach(([m, a], k) => calc({ id: 'pn2-f-' + k, topic: 'n2', unit: U.N,
+    q: T(`Ի՞նչ համազոր ուժ է անհրաժեշտ $${m}$ կգ զանգվածով մարմնին $${a}$ մ/վ² արագացում հաղորդելու համար։`, `What resultant force gives a body of mass $${m}$ kg an acceleration of $${a}$ m/s²?`), v: m * a,
+    sol: [T(R`$F = ma = ${m} \cdot ${a} = ${fmt(m * a)}$ Ն`, R`$F = ma = ${m} \cdot ${a} = ${fmt(m * a)}$ N`)], verify: () => near((m * a) / m, a) }));
+  [[12, 4], [50, 20], [0.6, 0.3]].forEach(([F, m], k) => calc({ id: 'pn2-a-' + k, topic: 'n2', unit: U.ms2,
+    q: T(`$${m}$ կգ զանգվածով մարմնի վրա ազդում է $${F}$ Ն համազոր ուժ։ Գտեք մարմնի արագացումը։`, `A resultant force of $${F}$ N acts on a body of mass $${m}$ kg. Find its acceleration.`), v: F / m,
+    sol: [T(R`$a = \dfrac{F}{m} = \dfrac{${F}}{${m}} = ${fmt(F / m)}$ մ/վ²`, R`$a = \dfrac{F}{m} = \dfrac{${F}}{${m}} = ${fmt(F / m)}$ m/s²`)], verify: () => near(m * (F / m), F) }));
+  [[30, 6], [8, 2], [45, 1.5]].forEach(([F, a], k) => calc({ id: 'pn2-m-' + k, topic: 'n2', unit: U.kg,
+    q: T(`$${F}$ Ն ուժը մարմնին հաղորդում է $${a}$ մ/վ² արագացում։ Գտեք մարմնի զանգվածը։`, `A force of $${F}$ N gives a body an acceleration of $${a}$ m/s². Find the mass of the body.`), v: F / a,
+    sol: [T(R`$m = \dfrac{F}{a} = \dfrac{${F}}{${a}} = ${fmt(F / a)}$ կգ`, R`$m = \dfrac{F}{a} = \dfrac{${F}}{${a}} = ${fmt(F / a)}$ kg`)], verify: () => near((F / a) * a, F) }));
+  [[0.5, 1, 4], [2, 4, 3], [0.4, 0.2, 6]].forEach(([F, m, t], k) => calc({ id: 'pn2-v-' + k, topic: 'n2', unit: U.ms,
+    q: T(`Դադարի վիճակում գտնվող $${m}$ կգ զանգվածով մարմնի վրա սկսում է ազդել $${F}$ Ն ուժ։ Ի՞նչ արագություն կունենա մարմինը $${t}$ վ հետո։`, `A force of $${F}$ N starts acting on a body of mass $${m}$ kg at rest. What is its speed after $${t}$ s?`), v: F / m * t,
+    sol: [T(R`$a = \dfrac{F}{m} = ${fmt(F / m)}$ մ/վ², $\ v = at = ${fmt(F / m)} \cdot ${t} = ${fmt(F / m * t)}$ մ/վ`, R`$a = \dfrac{F}{m} = ${fmt(F / m)}$ m/s², $\ v = at = ${fmt(F / m)} \cdot ${t} = ${fmt(F / m * t)}$ m/s`)], verify: () => near(m * (F * t / m) / t, F) }));
+  [[2, 3, 6], [4, 2, 1.5], [0.5, 5, 8]].forEach(([m, v0, a], k) => calc({ id: 'pn2-eq-' + k, topic: 'n2', unit: U.N,
+    q: T(`$${m}$ կգ զանգվածով մարմնի արագության պրոյեկցիան փոխվում է $v_x = ${v0} + ${a}t$ օրենքով (ՄՀ)։ Գտեք մարմնի վրա ազդող համազոր ուժը։`, `The velocity projection of a body of mass $${m}$ kg changes as $v_x = ${v0} + ${a}t$ (SI). Find the resultant force on the body.`), v: m * a,
+    sol: [T(R`$v_x = v_{0x} + a_x t$ ⇒ $a_x = ${a}$ մ/վ²`, R`$v_x = v_{0x} + a_x t$ ⇒ $a_x = ${a}$ m/s²`), T(R`$F = ma = ${m} \cdot ${a} = ${fmt(m * a)}$ Ն`, R`$F = ma = ${m} \cdot ${a} = ${fmt(m * a)}$ N`)], verify: () => near(m * ((v0 + a * 5) - (v0 + a * 4)), m * a) }));
+  [[8, 3, 2], [20, 5, 3], [12, 12, 4]].forEach(([F1, F2, m], k) => calc({ id: 'pn2-two-' + k, topic: 'n2', unit: U.ms2,
+    q: T(`$${m}$ կգ զանգվածով մարմնի վրա ազդում են հակառակ ուղղված $${F1}$ Ն և $${F2}$ Ն ուժեր (նույն ուղղի վրա)։ Գտեք մարմնի արագացումը։`, `Two opposite forces of $${F1}$ N and $${F2}$ N act along one line on a body of mass $${m}$ kg. Find its acceleration.`), v: (F1 - F2) / m,
+    sol: [T(R`Համազորը՝ $F = ${F1} - ${F2} = ${F1 - F2}$ Ն`, R`The resultant: $F = ${F1} - ${F2} = ${F1 - F2}$ N`), T(R`$a = \dfrac{F}{m} = ${fmt((F1 - F2) / m)}$ մ/վ²`, R`$a = \dfrac{F}{m} = ${fmt((F1 - F2) / m)}$ m/s²`)], verify: () => near(m * ((F1 - F2) / m) + F2, F1) }));
+  /* §n3: equal and opposite forces, different accelerations */
+  [[2, 3, 1.5], [60, 40, 0.4], [1, 4, 2]].forEach(([m1, m2, a1], k) => calc({ id: 'pn3-a-' + k, topic: 'n3', unit: U.ms2,
+    q: T(`$${m1}$ կգ և $${m2}$ կգ զանգվածներով երկու սայլակներ հրում են իրար։ Առաջինը ստանում է $${a1}$ մ/վ² արագացում։ Ի՞նչ արագացում է ստանում երկրորդը։`, `Two carts of mass $${m1}$ kg and $${m2}$ kg push each other apart. The first gets an acceleration of $${a1}$ m/s². What acceleration does the second get?`), v: m1 * a1 / m2,
+    sol: [T(R`Նյուտոնի III օրենքով $F_1 = F_2$ ⇒ $m_1a_1 = m_2a_2$`, R`Newton’s third law: $F_1 = F_2$ ⇒ $m_1a_1 = m_2a_2$`), T(R`$a_2 = \dfrac{m_1a_1}{m_2} = \dfrac{${m1} \cdot ${a1}}{${m2}} = ${fmt(m1 * a1 / m2)}$ մ/վ²`, R`$a_2 = \dfrac{m_1a_1}{m_2} = \dfrac{${m1} \cdot ${a1}}{${m2}} = ${fmt(m1 * a1 / m2)}$ m/s²`)], verify: () => near(m2 * (m1 * a1 / m2), m1 * a1) }));
+
+  /* concept multiple choice: Newton's laws (pn-3 is the teacher's sample question, word for word) */
+  mc('pn-3', 'n3', T('Ո՞ր պնդումն է ճիշտ Նյուտոնի երրորդ օրենքի վերաբերյալ։', 'Which statement about Newton’s third law is true?'),
+    [T('Փոխազդող երկու մարմինների ուժերը մոդուլով հավասար են և ուղղված են հակառակ կողմեր։', 'The forces between two interacting bodies are equal in size and opposite in direction.'), T('Մարմնի արագացումը հակադարձ համեմատական է նրա զանգվածին։', 'The acceleration of a body is inversely proportional to its mass.'), T('Մարմնի վրա ազդող ուժը հավասար է զրոյի, եթե մարմինը շարժվում է հավասարաչափ։', 'The force on a body is zero if the body moves uniformly.'), T('Յուրաքանչյուր մարմին պահպանում է դադարի վիճակը միայն այն դեպքում, երբ նրա վրա ուժեր չեն ազդում։', 'Every body stays at rest only when no forces act on it.')],
+    T('Երրորդ օրենքը փոխազդեցության մասին է՝ $\\vec F_{12} = -\\vec F_{21}$։ «Արագացումը հակադարձ համեմատական է զանգվածին»-ը երկրորդ օրենքից է, մյուս երկուսը առաջին օրենքի սխալ ձևակերպումներ են (պետք է՝ «համազորը զրո է»)։', 'The third law is about interaction: $\\vec F_{12} = -\\vec F_{21}$. "Acceleration is inversely proportional to mass" comes from the second law; the other two are wrong versions of the first law (it should say "the resultant is zero").'));
+  mc('pn-1a', 'n1', T('Իներցիալ հաշվարկման համակարգում մարմինը շարժվում է հավասարաչափ ուղղագիծ, եթե՝', 'In an inertial frame a body moves uniformly in a straight line if'), [T('նրա վրա ազդող ուժերի համազորը զրո է', 'the resultant of the forces on it is zero'), T('նրա վրա ազդում է հաստատուն ուժ', 'a constant force acts on it'), T('նրա զանգվածը փոքր է', 'its mass is small'), T('նրա վրա ազդող ուժը աճում է', 'the force on it grows')], T('Նյուտոնի I օրենքով՝ համակշռված ուժերի դեպքում արագությունը չի փոխվում։ Հաստատուն ուժը կտա հաստատուն արագացում։', 'Newton’s first law: with balanced forces the velocity does not change. A constant force gives a constant acceleration.'));
+  mc('pn-1b', 'n1', T('Ավտոբուսը կտրուկ արգելակում է, և ուղևորները թեքվում են առաջ։ Ո՞ր երևույթն է սա։', 'A bus brakes sharply and the passengers lean forward. Which phenomenon is this?'), [T('իներցիա', 'inertia'), T('ազատ անկում', 'free fall'), T('կենտրոնաձիգ արագացում', 'centripetal acceleration'), T('շարժման հարաբերականություն', 'relativity of motion')], T('Ուղևորների մարմինները ձգտում են պահպանել իրենց արագությունը՝ իներցիա։', 'The passengers’ bodies tend to keep their velocity: inertia.'));
+  mc('pn-2a', 'n2', T('Ո՞րն է ուժի միավորը ՄՀ-ում։', 'What is the SI unit of force?'), [T('նյուտոն (Ն)', 'newton (N)'), T('կիլոգրամ (կգ)', 'kilogram (kg)'), T('ջոուլ (Ջ)', 'joule (J)'), T('մ/վ²', 'm/s²')], T('$1$ Ն $= 1$ կգ·մ/վ²՝ այն ուժը, որը $1$ կգ մարմնին տալիս է $1$ մ/վ² արագացում։', '$1$ N $= 1$ kg·m/s²: the force that gives $1$ kg an acceleration of $1$ m/s².'));
+  mc('pn-2b', 'n2', T('Մարմնի վրա ազդող համազոր ուժը կրկնապատկվեց, զանգվածը չփոխվեց։ Արագացումը՝', 'The resultant force on a body doubled; its mass stayed the same. The acceleration'), [T('մեծացավ 2 անգամ', 'doubled'), T('մեծացավ 4 անգամ', 'became 4 times larger'), T('չփոխվեց', 'did not change'), T('փոքրացավ 2 անգամ', 'halved')], T('$a = F/m$՝ ուղիղ համեմատական է ուժին։', '$a = F/m$: proportional to the force.'));
+  mc('pn-2c', 'n2', T('Նույն ուժն ազդում է $2$ կգ և $4$ կգ զանգվածներով մարմինների վրա։ Արագացումների $a_1/a_2$ հարաբերությունը՝', 'The same force acts on bodies of $2$ kg and $4$ kg. The ratio of accelerations $a_1/a_2$ is'), [T('$2$', '$2$'), T('$1/2$', '$1/2$'), T('$1$', '$1$'), T('$4$', '$4$')], T('$a = F/m$՝ հակադարձ համեմատական է զանգվածին. $a_1/a_2 = m_2/m_1 = 4/2 = 2$։', '$a = F/m$ is inversely proportional to the mass: $a_1/a_2 = m_2/m_1 = 4/2 = 2$.'));
+  mc('pn-2d', 'n2', T('Մարմնի արագացման ուղղությունը միշտ համընկնում է՝', 'The direction of a body’s acceleration always coincides with'), [T('համազոր ուժի ուղղության հետ', 'the direction of the resultant force'), T('արագության ուղղության հետ', 'the direction of the velocity'), T('տեղափոխության ուղղության հետ', 'the direction of the displacement'), T('$X$ առանցքի ուղղության հետ', 'the direction of the $X$ axis')], T('$\\vec a = \\vec F/m$. արգելակելիս արագացումը հակառակ է արագությանը, բայց միշտ ուժի ուղղությամբ է։', '$\\vec a = \\vec F/m$: when braking the acceleration is opposite to the velocity, but always along the force.'));
+  mc('pn-3b', 'n3', T('Երկիրը ձգում է խնձորը $2$ Ն ուժով։ Ի՞նչ ուժով է խնձորը ձգում Երկիրը։', 'The Earth pulls an apple with a force of $2$ N. With what force does the apple pull the Earth?'), [T('$2$ Ն', '$2$ N'), T('$0$ Ն', '$0$ N'), T('շատ ավելի փոքր, քան $2$ Ն', 'much less than $2$ N'), T('շատ ավելի մեծ, քան $2$ Ն', 'much more than $2$ N')], T('Նյուտոնի III օրենքով ուժերը մոդուլով հավասար են։ Երկիրը չի շարժվում նկատելիորեն, որովհետև նրա զանգվածը հսկայական է ($a = F/m$)։', 'By the third law the forces are equal in size. The Earth hardly moves because its mass is huge ($a = F/m$).'));
+  mc('pn-3c', 'n3', T('Նյուտոնի III օրենքի ազդող և հակազդող ուժերը՝', 'The action and reaction forces of Newton’s third law'), [T('կիրառված են տարբեր մարմինների, ուստի չեն համակշռում իրար', 'act on different bodies, so they do not cancel'), T('կիրառված են նույն մարմնին և համակշռում են իրար', 'act on the same body and cancel each other'), T('ուղղված են նույն կողմ', 'point the same way'), T('մոդուլով տարբեր են', 'differ in size')], T('Ուժերից մեկը կիրառված է առաջին մարմնին, մյուսը՝ երկրորդին։ Համակշռել կարող են միայն նույն մարմնին կիրառված ուժերը։', 'One force acts on the first body, the other on the second. Only forces on the same body can balance.'));
+
+  /* true / false: Newton's laws */
+  tf('pt-n1-1', 'n1', T('Իներցիալ համակարգում մարմինը, որի վրա ազդող ուժերը համակշռված են, կարող է շարժվել հավասարաչափ ուղղագիծ։', 'In an inertial frame a body whose forces are balanced can move uniformly in a straight line.'), true, T('Սա հենց Նյուտոնի I օրենքն է։', 'That is exactly Newton’s first law.'));
+  tf('pt-n1-2', 'n1', T('Մարմինը շարժվում է միայն այն դեպքում, երբ նրա վրա ուժ է ազդում։', 'A body moves only while a force acts on it.'), false, T('Առանց ուժի մարմինը պահպանում է իր արագությունը. ուժը պետք է արագությունը փոխելու համար։', 'Without a force a body keeps its velocity; a force is needed to change the velocity.'));
+  tf('pt-n1-3', 'n1', T('Երկրի հետ կապված հաշվարկման համակարգը շատ խնդիրներում կարելի է համարել իներցիալ։', 'In many problems a frame attached to the Earth can be taken as inertial.'), true, T('Երկրի պտույտի ազդեցությունը սովորական խնդիրներում աննշան է։', 'The effect of the Earth’s rotation is negligible in ordinary problems.'));
+  tf('pt-n1-4', 'n1', T('Արագացումով շարժվող ավտոբուսի հետ կապված համակարգը իներցիալ է։', 'A frame attached to an accelerating bus is inertial.'), false, T('Իներցիալ են այն համակարգերը, որոնք իներցիալի նկատմամբ շարժվում են հավասարաչափ ուղղագիծ, ոչ թե արագացումով։', 'Inertial frames move uniformly in a straight line relative to an inertial frame, not with acceleration.'));
+  tf('pt-n2-1', 'n2', T('$1$ Ն-ն այն ուժն է, որը $1$ կգ զանգվածով մարմնին հաղորդում է $1$ մ/վ² արագացում։', '$1$ N is the force that gives a body of $1$ kg an acceleration of $1$ m/s².'), true, T('$F = ma$՝ $1$ Ն $= 1$ կգ $\\cdot$ $1$ մ/վ²։', '$F = ma$: $1$ N $= 1$ kg $\\cdot$ $1$ m/s².'));
+  tf('pt-n2-2', 'n2', T('Որքան մեծ է մարմնի զանգվածը, այնքան մեծ արագացում է նրան հաղորդում նույն ուժը։', 'The bigger the mass, the bigger the acceleration the same force gives.'), false, T('$a = F/m$՝ մեծ զանգված, փոքր արագացում։', '$a = F/m$: bigger mass, smaller acceleration.'));
+  tf('pt-n2-3', 'n2', T('Մարմնի արագացումն ուղղված է այնպես, ինչպես նրա վրա ազդող համազոր ուժը։', 'A body’s acceleration points the same way as the resultant force on it.'), true, T('$\\vec a = \\vec F/m$, իսկ $m > 0$։', '$\\vec a = \\vec F/m$ and $m > 0$.'));
+  tf('pt-n2-4', 'n2', T('Եթե մարմնի վրա ազդող համազորը զրո է, մարմինը անպայման դադարի վիճակում է։', 'If the resultant force on a body is zero, the body must be at rest.'), false, T('Այն կարող է նաև շարժվել հավասարաչափ ուղղագիծ (Նյուտոնի I օրենք)։', 'It can also move uniformly in a straight line (Newton’s first law).'));
+  tf('pt-n3-1', 'n3', T('Ազդող և հակազդող ուժերը կիրառված են տարբեր մարմինների։', 'Action and reaction forces act on different bodies.'), true, T('Մեկը՝ առաջին մարմնին, մյուսը՝ երկրորդին։', 'One on the first body, the other on the second.'));
+  tf('pt-n3-2', 'n3', T('Ազդող և հակազդող ուժերը համակշռում են իրար, քանի որ մոդուլով հավասար են և հակառակ ուղղված։', 'Action and reaction cancel each other because they are equal and opposite.'), false, T('Նրանք կիրառված են տարբեր մարմինների, ուստի չեն կարող համակշռել իրար։', 'They act on different bodies, so they cannot cancel.'));
+  tf('pt-n3-3', 'n3', T('Բեռնատարն ու թեթև մեքենան բախվելիս միմյանց վրա ազդում են մոդուլով հավասար ուժերով։', 'When a lorry and a small car collide, they push each other with forces equal in size.'), true, T('Նյուտոնի III օրենք. մեքենան ավելի մեծ արագացում է ստանում, որովհետև նրա զանգվածը փոքր է։', 'Newton’s third law; the car gets the larger acceleration because its mass is smaller.'));
+  tf('pt-n3-4', 'n3', T('Երկիրը խնձորին ձգում է ավելի մեծ ուժով, քան խնձորը՝ Երկրին։', 'The Earth pulls the apple harder than the apple pulls the Earth.'), false, T('Ուժերը հավասար են (III օրենք). տարբեր են միայն արագացումները։', 'The forces are equal (third law); only the accelerations differ.'));
+
+  /* =================== Part 2: fill in the missing word (the first two are the teacher's sample) =================== */
+  const sfx = w => /[ա-ֆ]$/.test(w) ? [w, w + 'ը', w + 'ն'] : [w];
+  function blank(id, topic, q, hy, en, why) {
+    return push({ id, topic, type: 'short', section: 'blank', q, accept: hy.flatMap(sfx).concat(en), acceptShow: { hy, en }, why });
+  }
+  const GAP = '__________';
+  blank('pf-avg', 10, T(`Մարմնի անցած ճանապարհի և այդ ճանապարհն անցնելու ժամանակի հարաբերությունն անվանում են միջին ${GAP} արագություն։`, `The ratio of the path covered by a body to the time taken to cover it is called the average ${GAP} speed.`), ['ճանապարհային'], ['path', 'ground'],
+    T(R`$v_{\text{մ}} = \dfrac{l}{t}$՝ ճանապարհն է բաժանվում ժամանակի վրա, ոչ թե տեղափոխությունը։`, R`$v_{\text{av}} = \dfrac{l}{t}$: the path is divided by the time, not the displacement.`));
+  blank('pf-acc', 15, T(`Մարմնի արագության փոփոխության և այդ փոփոխության ժամանակամիջոցի հարաբերությունն անվանում են ${GAP}։`, `The ratio of the change of a body’s velocity to the time of that change is called ${GAP}.`), ['արագացում'], ['acceleration'],
+    T(R`$\vec a = \dfrac{\vec v - \vec v_0}{t}$, միավորը՝ մ/վ²։`, R`$\vec a = \dfrac{\vec v - \vec v_0}{t}$, unit m/s².`));
+  blank('pf-mpoint', 6, T(`Մարմինը, որի չափերը տվյալ պայմաններում կարելի է անտեսել, կոչվում է ${GAP} կետ։`, `A body whose size can be ignored in the given conditions is called a ${GAP} point.`), ['նյութական'], ['material'], T('Նյութական կետը մոդել է, ոչ թե «փոքր մարմին»։', 'A material point is a model, not "a small body".'));
+  blank('pf-traj', 8, T(`Այն գիծը, որով շարժվում է մարմինը, կոչվում է ${GAP}։`, `The line along which a body moves is called its ${GAP}.`), ['հետագիծ'], ['trajectory', 'path'], T('Հետագծի երկարությունը ճանապարհն է։', 'The length of the trajectory is the path.'));
+  blank('pf-disp', 8, T(`Մարմնի սկզբնական դիրքից վերջնական դիրք տարված վեկտորը կոչվում է ${GAP}։`, `The vector from a body’s initial position to its final position is called ${GAP}.`), ['տեղափոխություն'], ['displacement'], T(R`Տեղափոխությունը վեկտոր է՝ $\vec s$։`, R`Displacement is a vector, $\vec s$.`));
+  blank('pf-path', 8, T(`Հետագծի երկարությունը կոչվում է ${GAP}։`, `The length of the trajectory is called the ${GAP}.`), ['ճանապարհ'], ['path', 'distance'], T('Ճանապարհը սկալյար է, $l \\ge |\\vec s|$։', 'The path is a scalar, $l \\ge |\\vec s|$.'));
+  blank('pf-motion', 5, T(`Մարմնի դիրքի փոփոխությունն այլ մարմինների նկատմամբ ժամանակի ընթացքում կոչվում է մեխանիկական ${GAP}։`, `The change of a body’s position relative to other bodies over time is called mechanical ${GAP}.`), ['շարժում'], ['motion', 'movement'], T('Շարժումը միշտ ինչ-որ մարմնի նկատմամբ է։', 'Motion is always relative to some body.'));
+  blank('pf-frame', 6, T(`Հաշվարկման մարմինը, դրա հետ կապված կոորդինատային համակարգը և ժամացույցը կազմում են ${GAP} համակարգ։`, `A reference body, a coordinate system attached to it and a clock form a frame of ${GAP}.`), ['հաշվարկման'], ['reference'], T('Հաշվարկման համակարգ = մարմին + կոորդինատներ + ժամացույց։', 'Frame of reference = body + coordinates + clock.'));
+  blank('pf-uniform', 11, T(`Եթե մարմինը ցանկացած հավասար ժամանակամիջոցներում կատարում է հավասար տեղափոխություններ, նրա շարժումը կոչվում է ուղղագիծ ${GAP} շարժում։`, `If a body makes equal displacements in any equal time intervals, its motion is called ${GAP} rectilinear motion.`), ['հավասարաչափ'], ['uniform'], T('$x = x_0 + v_xt$։', '$x = x_0 + v_xt$.'));
+  blank('pf-inst', 14, T(`Մարմնի արագությունը տվյալ պահին կամ հետագծի տվյալ կետում կոչվում է ${GAP} արագություն։`, `The velocity of a body at a given moment or at a given point of its path is called the ${GAP} velocity.`), ['ակնթարթային'], ['instantaneous'], T('Արագաչափը ցույց է տալիս ակնթարթային արագությունը։', 'A speedometer shows the instantaneous speed.'));
+  blank('pf-fall', 17, T(`Մարմինների շարժումը միայն ձգողության ազդեցությամբ (առանց օդի դիմադրության) կոչվում է ազատ ${GAP}։`, `The motion of bodies under gravity alone (no air resistance) is called free ${GAP}.`), ['անկում'], ['fall'], T('$g \\approx 10$ մ/վ²՝ բոլոր մարմինների համար նույնը։', '$g \\approx 10$ m/s², the same for all bodies.'));
+  blank('pf-period', 20, T(`Մեկ լրիվ պտույտի ժամանակը կոչվում է ${GAP}։`, `The time of one full turn is called the ${GAP}.`), ['պարբերություն'], ['period'], T('$T = t/N$, միավորը՝ վ։', '$T = t/N$, unit s.'));
+  blank('pf-freq', 20, T(`Միավոր ժամանակում կատարված պտույտների թիվը կոչվում է ${GAP}։`, `The number of turns made per unit time is called the ${GAP}.`), ['հաճախություն'], ['frequency'], T('$\\nu = N/t = 1/T$, միավորը՝ Հց։', '$\\nu = N/t = 1/T$, unit Hz.'));
+  blank('pf-centre', 21, T(`Շրջանագծով հավասարաչափ շարժման ժամանակ արագացումն ուղղված է դեպի շրջանագծի ${GAP}։`, `In uniform circular motion the acceleration points towards the ${GAP} of the circle.`), ['կենտրոն'], ['centre', 'center'], T('Դրա համար այն կոչվում է կենտրոնաձիգ։', 'That is why it is called centripetal.'));
+  blank('pf-tangent', 19, T(`Կորագիծ շարժման ժամանակ ակնթարթային արագությունն ուղղված է հետագծի ${GAP}։`, `In curvilinear motion the instantaneous velocity points along the ${GAP} to the trajectory.`), ['շոշափողով', 'շոշափողի ուղղությամբ', 'շոշափող'], ['tangent'], T('Արագությունը շոշափողով է, ոչ թե դեպի կենտրոն։', 'The velocity is along the tangent, not to the centre.'));
+  blank('pf-inertia', 'n1', T(`Մարմնի արագությունը պահպանելու երևույթը, երբ նրա վրա այլ մարմիններ չեն ազդում կամ ազդեցությունները համակշռված են, կոչվում է ${GAP}։`, `The phenomenon of a body keeping its velocity when no other bodies act on it, or their actions are balanced, is called ${GAP}.`), ['իներցիա'], ['inertia'], T('Իներցիայի օրենքը Նյուտոնի I օրենքն է։', 'The law of inertia is Newton’s first law.'));
+  blank('pf-inframe', 'n1', T(`Այն հաշվարկման համակարգերը, որոնց նկատմամբ մարմինը պահպանում է իր արագությունը, եթե նրա վրա ազդող ուժերը համակշռված են, կոչվում են ${GAP} համակարգեր։`, `Frames of reference in which a body keeps its velocity when the forces on it are balanced are called ${GAP} frames.`), ['իներցիալ'], ['inertial'], T('Իներցիալ համակարգերում գործում են Նյուտոնի օրենքները։', 'Newton’s laws hold in inertial frames.'));
+  blank('pf-newton', 'n2', T(`ՄՀ-ում ուժի միավորը ${GAP} է։`, `In SI the unit of force is the ${GAP}.`), ['նյուտոն', 'Ն'], ['newton', 'N'], T('$1$ Ն $= 1$ կգ·մ/վ²։', '$1$ N $= 1$ kg·m/s².'));
+  blank('pf-mass', 'n2', T(`Մարմնի իներտության չափը նրա ${GAP} է։`, `The measure of a body’s inertia is its ${GAP}.`), ['զանգված', 'զանգվածը'], ['mass'], T('Զանգվածը չափվում է կգ-ով. որքան մեծ է զանգվածը, այնքան դժվար է փոխել արագությունը։', 'Mass is measured in kg; the bigger the mass, the harder it is to change the velocity.'));
+  blank('pf-result', 'n2', T(`Այն ուժը, որը մարմնի վրա ունի նույն ազդեցությունը, ինչ նրա վրա ազդող բոլոր ուժերը միասին, կոչվում է ${GAP} ուժ։`, `The force that has the same effect on a body as all the forces on it together is called the ${GAP} force.`), ['համազոր'], ['resultant', 'net'], T('Համազորը ուժերի վեկտորական գումարն է։', 'The resultant is the vector sum of the forces.'));
+  blank('pf-vector', 4, T(`Այն մեծությունը, որն ունի և՛ թվային արժեք, և՛ ուղղություն, կոչվում է ${GAP} մեծություն։`, `A quantity that has both a size and a direction is called a ${GAP} quantity.`), ['վեկտորական'], ['vector'], T('Օրինակ՝ տեղափոխություն, արագություն, ուժ։', 'For example displacement, velocity, force.'));
+
+  /* =================== Part 3: definitions and laws (self-graded against the model answer) =================== */
+  function def(id, topic, q, ans) { return push({ id, topic, type: 'open', section: 'def', q, ans }); }
+  def('pd-mpoint', 6, T('Սահմանի՛ր նյութական կետ հասկացությունը։', 'Define the notion of a material point.'),
+    T('Նյութական կետը մարմին է, որի չափերը տվյալ խնդրի պայմաններում կարելի է անտեսել (մարմինը փոխարինում ենք կետով, որն ունի նրա զանգվածը)։', 'A material point is a body whose size can be ignored in the conditions of the given problem (we replace the body with a point that has its mass).'));
+  def('pd-n2', 'n2', T('Ձևակերպի՛ր Նյուտոնի երկրորդ օրենքը։', 'State Newton’s second law.'),
+    T(R`Մարմնի արագացումն ուղիղ համեմատական է նրա վրա ազդող համազոր ուժին և հակադարձ համեմատական է մարմնի զանգվածին, իսկ արագացման ուղղությունը համընկնում է համազոր ուժի ուղղության հետ՝ $\vec a = \dfrac{\vec F}{m}$ (կամ $\vec F = m\vec a$)։`, R`The acceleration of a body is directly proportional to the resultant force on it and inversely proportional to its mass, and it points in the direction of the resultant force: $\vec a = \dfrac{\vec F}{m}$ (or $\vec F = m\vec a$).`));
+  def('pd-n1', 'n1', T('Ձևակերպի՛ր Նյուտոնի առաջին օրենքը։', 'State Newton’s first law.'),
+    T('Գոյություն ունեն այնպիսի հաշվարկման համակարգեր (իներցիալ), որոնց նկատմամբ մարմինը պահպանում է իր արագությունը անփոփոխ (դադարի վիճակում է կամ շարժվում է հավասարաչափ ուղղագիծ), եթե նրա վրա այլ մարմիններ չեն ազդում կամ դրանց ազդեցությունները համակշռված են։', 'There are frames of reference (inertial frames) in which a body keeps its velocity unchanged (stays at rest or moves uniformly in a straight line) if no other bodies act on it or their actions are balanced.'));
+  def('pd-n3', 'n3', T('Ձևակերպի՛ր Նյուտոնի երրորդ օրենքը։', 'State Newton’s third law.'),
+    T(R`Մարմինները միմյանց վրա ազդում են մոդուլով հավասար և հակառակ ուղղված ուժերով, որոնք ուղղված են նույն ուղղով՝ $\vec F_{12} = -\vec F_{21}$։ Այդ ուժերը կիրառված են տարբեր մարմինների։`, R`Bodies act on each other with forces equal in size and opposite in direction, along the same line: $\vec F_{12} = -\vec F_{21}$. These forces act on different bodies.`));
+  def('pd-motion', 5, T('Սահմանի՛ր մեխանիկական շարժումը։', 'Define mechanical motion.'),
+    T('Մեխանիկական շարժումը մարմնի դիրքի փոփոխությունն է այլ մարմինների նկատմամբ ժամանակի ընթացքում։', 'Mechanical motion is the change of a body’s position relative to other bodies over time.'));
+  def('pd-frame', 6, T('Ի՞նչ է հաշվարկման համակարգը։', 'What is a frame of reference?'),
+    T('Հաշվարկման համակարգը հաշվարկման մարմինն է, դրա հետ կապված կոորդինատային համակարգը և ժամանակը չափող սարքը (ժամացույց)։', 'A frame of reference is a reference body, a coordinate system attached to it and a device that measures time (a clock).'));
+  def('pd-traj', 8, T('Սահմանի՛ր հետագիծը, ճանապարհը և տեղափոխությունը։', 'Define trajectory, path and displacement.'),
+    T(R`Հետագիծը այն գիծն է, որով շարժվում է մարմինը։ Ճանապարհը հետագծի երկարությունն է (սկալյար)։ Տեղափոխությունը մարմնի սկզբնական դիրքից վերջնական դիրք տարված վեկտորն է ($\vec s$)։`, R`The trajectory is the line along which the body moves. The path is the length of the trajectory (a scalar). The displacement is the vector from the initial to the final position ($\vec s$).`));
+  def('pd-uniform', 11, T('Ո՞ր շարժումն է կոչվում ուղղագիծ հավասարաչափ։', 'Which motion is called uniform rectilinear motion?'),
+    T(R`Այն շարժումը, որի ժամանակ մարմինը ցանկացած հավասար ժամանակամիջոցներում կատարում է հավասար տեղափոխություններ (արագությունը հաստատուն է)՝ $x = x_0 + v_xt$։`, R`Motion in which the body makes equal displacements in any equal time intervals (the velocity is constant): $x = x_0 + v_xt$.`));
+  def('pd-avg', 10, T('Սահմանի՛ր միջին ճանապարհային արագությունը։', 'Define the average speed (over the path).'),
+    T(R`Միջին ճանապարհային արագությունը մարմնի անցած ճանապարհի և այդ ճանապարհն անցնելու ժամանակի հարաբերությունն է՝ $v_{\text{մ}} = \dfrac{l}{t}$։`, R`The average speed is the ratio of the path covered to the time taken: $v_{\text{av}} = \dfrac{l}{t}$.`));
+  def('pd-inst', 14, T('Ի՞նչ է ակնթարթային արագությունը։', 'What is instantaneous velocity?'),
+    T('Ակնթարթային արագությունը մարմնի արագությունն է տվյալ պահին կամ հետագծի տվյալ կետում (միջին արագությունը շատ փոքր ժամանակամիջոցում)։', 'Instantaneous velocity is the velocity of a body at a given moment or at a given point of its path (the average velocity over a very short interval).'));
+  def('pd-acc', 15, T('Սահմանի՛ր արագացումը։ Ո՞րն է նրա միավորը։', 'Define acceleration. What is its unit?'),
+    T(R`Արագացումը արագության փոփոխության և այդ փոփոխության ժամանակամիջոցի հարաբերությունն է՝ $\vec a = \dfrac{\vec v - \vec v_0}{t}$։ ՄՀ միավորը՝ մ/վ²։`, R`Acceleration is the ratio of the change of velocity to the time of that change: $\vec a = \dfrac{\vec v - \vec v_0}{t}$. SI unit: m/s².`));
+  def('pd-uacc', 15, T('Ո՞ր շարժումն է կոչվում հավասարաչափ արագացող։', 'Which motion is called uniformly accelerated?'),
+    T(R`Այն շարժումը, որի ժամանակ արագացումը հաստատուն է (ցանկացած հավասար ժամանակամիջոցներում արագությունը փոխվում է նույն չափով)՝ $v = v_0 + at$։`, R`Motion with constant acceleration (the velocity changes by the same amount in any equal time intervals): $v = v_0 + at$.`));
+  def('pd-fall', 17, T('Ի՞նչ է ազատ անկումը։', 'What is free fall?'),
+    T(R`Ազատ անկումը մարմնի շարժումն է միայն ձգողության ազդեցությամբ (առանց օդի դիմադրության)։ Բոլոր մարմիններն ընկնում են նույն արագացումով՝ $g \approx 10$ մ/վ²։`, R`Free fall is the motion of a body under gravity alone (no air resistance). All bodies fall with the same acceleration $g \approx 10$ m/s².`));
+  def('pd-period', 20, T('Սահմանի՛ր պտտման պարբերությունը և հաճախությունը։', 'Define the period and the frequency of rotation.'),
+    T(R`Պարբերությունը մեկ լրիվ պտույտի ժամանակն է՝ $T = \dfrac{t}{N}$ (վ)։ Հաճախությունը միավոր ժամանակում կատարված պտույտների թիվն է՝ $\nu = \dfrac{N}{t} = \dfrac{1}{T}$ (Հց)։`, R`The period is the time of one full turn: $T = \dfrac{t}{N}$ (s). The frequency is the number of turns per unit time: $\nu = \dfrac{N}{t} = \dfrac{1}{T}$ (Hz).`));
+  def('pd-centr', 21, T('Ի՞նչ է կենտրոնաձիգ արագացումը։', 'What is centripetal acceleration?'),
+    T(R`Շրջանագծով հավասարաչափ շարժման ժամանակ արագացումն ուղղված է դեպի շրջանագծի կենտրոն և կոչվում է կենտրոնաձիգ՝ $a_{\text{կ}} = \dfrac{v^2}{R} = \omega^2R$։`, R`In uniform circular motion the acceleration points to the centre of the circle and is called centripetal: $a_c = \dfrac{v^2}{R} = \omega^2R$.`));
+  def('pd-inertia', 'n1', T('Ի՞նչ է իներցիան։', 'What is inertia?'),
+    T('Իներցիան մարմնի արագությունը պահպանելու երևույթն է, երբ նրա վրա այլ մարմիններ չեն ազդում կամ դրանց ազդեցությունները համակշռված են։', 'Inertia is the phenomenon of a body keeping its velocity when no other bodies act on it or their actions are balanced.'));
+  def('pd-force', 'n2', T('Ի՞նչ է ուժը։ Ո՞րն է նրա միավորը։', 'What is force? What is its unit?'),
+    T(R`Ուժը վեկտորական մեծություն է, որը մարմինների փոխազդեցության չափն է՝ դրա արդյունքում մարմինը ստանում է արագացում (կամ դեֆորմացվում է)։ ՄՀ միավորը՝ նյուտոն. $1$ Ն $= 1$ կգ·մ/վ²։`, R`Force is a vector quantity that measures the interaction of bodies: because of it a body gets an acceleration (or is deformed). SI unit: the newton, $1$ N $= 1$ kg·m/s².`));
+  def('pd-mass', 'n2', T('Ի՞նչ է զանգվածը։', 'What is mass?'),
+    T('Զանգվածը մարմնի իներտության չափն է. որքան մեծ է զանգվածը, այնքան փոքր արագացում է ստանում մարմինը նույն ուժից։ ՄՀ միավորը՝ կիլոգրամ (կգ)։', 'Mass is the measure of a body’s inertia: the bigger the mass, the smaller the acceleration the same force gives. SI unit: kilogram (kg).'));
+  def('pd-result', 'n2', T('Ո՞ր ուժն է կոչվում համազոր։', 'Which force is called the resultant?'),
+    T('Համազորն այն ուժն է, որը մարմնի վրա ունի նույն ազդեցությունը, ինչ նրա վրա ազդող բոլոր ուժերը միասին. այն ուժերի վեկտորական գումարն է։', 'The resultant is the force that has the same effect on a body as all the forces on it together; it is the vector sum of the forces.'));
+
   /* =================== theory per section: ELI5, definitions/formulas, traps =================== */
   const GUIDE = {
     1: { eli5: T('Ֆիզիկան պատասխանում է «ինչո՞ւ է այսպես»-ին ամենապարզ բաների մասին՝ շարժում, լույս, ջերմություն։ Մնացած գիտություններն օգտվում են նրա օրենքներից։', 'Physics answers "why does this happen?" about the simplest things: motion, light, heat. Other sciences use its laws.'),
@@ -652,25 +792,56 @@
       traps: [T('$T$-ն և $\\nu$-ն հակադարձ են՝ մի շփոթեք։', '$T$ and $\\nu$ are inverses: do not swap them.')] },
     21: { eli5: T('Շրջանով շարժվելիս արագացումը «քաշում է» դեպի կենտրոն։ Հորիզոնական նետված քարը առաջ է գնում հաստատուն արագությամբ և միաժամանակ ընկնում է ինչպես սովորական քար։', 'Moving on a circle, the acceleration "pulls" to the centre. A stone thrown horizontally goes forward at a constant speed while falling like any dropped stone.'),
       formal: [T(R`**Կենտրոնաձիգ արագացում**՝ $a_{\text{կ}} = \dfrac{v^2}{R} = \omega^2 R$, ուղղված դեպի կենտրոն`, R`**Centripetal acceleration** $a_c = \dfrac{v^2}{R} = \omega^2 R$, pointing to the centre`), T(R`Հորիզոնական նետում՝ $t = \sqrt{\dfrac{2h}{g}}$, $\ l = v_0 t$, $\ v = \sqrt{v_0^2 + (gt)^2}$`, R`Horizontal throw: $t = \sqrt{\dfrac{2h}{g}}$, $\ l = v_0 t$, $\ v = \sqrt{v_0^2 + (gt)^2}$`), T('Հետագիծը պարաբոլի ճյուղ է։', 'The trajectory is a branch of a parabola.')],
-      traps: [T(R`$a_{\text{կ}} = v^2/R$, ոչ թե $v/R$։`, R`$a_c = v^2/R$, not $v/R$.`), T('Թռիչքի ժամանակը կախված չէ $v_0$-ից։', 'The flight time does not depend on $v_0$.')] }
+      traps: [T(R`$a_{\text{կ}} = v^2/R$, ոչ թե $v/R$։`, R`$a_c = v^2/R$, not $v/R$.`), T('Թռիչքի ժամանակը կախված չէ $v_0$-ից։', 'The flight time does not depend on $v_0$.')] },
+    n1: { eli5: T('Հոկեյի տափօղակը սառույցի վրա երկար է սահում, որովհետև գրեթե ոչինչ չի խանգարում։ Առանց ուժի մարմինը ոչ կանգնում է, ոչ արագանում՝ պահպանում է իր արագությունը։', 'A hockey puck glides far on ice because almost nothing stops it. Without a force a body neither stops nor speeds up: it keeps its velocity.'),
+      formal: [T('**Նյուտոնի I օրենք**՝ գոյություն ունեն հաշվարկման համակարգեր (իներցիալ), որոնց նկատմամբ մարմինը պահպանում է իր արագությունը, եթե նրա վրա այլ մարմիններ չեն ազդում կամ ազդեցությունները համակշռված են։', '**Newton’s first law**: there are frames of reference (inertial) in which a body keeps its velocity if no other bodies act on it or their actions are balanced.'), T('**Իներցիա**՝ արագությունը պահպանելու երևույթը։', '**Inertia**: the phenomenon of keeping the velocity.'), T(R`Համազորը զրո է՝ $\vec F = 0$ ⇔ $\vec v = \text{const}$ (դադար կամ հավասարաչափ ուղղագիծ շարժում)`, R`Zero resultant: $\vec F = 0$ ⇔ $\vec v = \text{const}$ (rest or uniform straight motion)`)],
+      traps: [T('Ուժը պետք է արագությունը փոխելու համար, ոչ թե շարժումը պահելու։', 'A force is needed to change the velocity, not to keep the motion going.'), T('«Ուժեր չեն ազդում» և «ուժերը համակշռված են» երկուսն էլ հարմար են I օրենքի համար։', '"No forces" and "balanced forces" both fit the first law.')] },
+    n2: { eli5: T('Դատարկ սայլակը հեշտ է արագացնել, լիքը՝ դժվար։ Ավելի ուժեղ հրես՝ ավելի արագ կարագանա։ Դա է $a = F/m$-ը։', 'An empty cart is easy to speed up, a full one is hard. Push harder and it speeds up faster. That is $a = F/m$.'),
+      formal: [T(R`**Նյուտոնի II օրենք**՝ $\vec a = \dfrac{\vec F}{m}$, $\ \vec F = m\vec a$։ Արագացումն ուղղված է համազոր ուժի ուղղությամբ։`, R`**Newton’s second law**: $\vec a = \dfrac{\vec F}{m}$, $\ \vec F = m\vec a$. The acceleration points along the resultant force.`), T(R`Ուժի միավոր՝ $1$ Ն $= 1$ կգ·մ/վ²`, R`Unit of force: $1$ N $= 1$ kg·m/s²`), T(R`**Համազոր**՝ ուժերի վեկտորական գումարը. նույն ուղղով հակառակ ուժեր՝ $F = F_1 - F_2$`, R`**Resultant**: the vector sum of the forces; opposite forces on one line: $F = F_1 - F_2$`), T(R`$v_x = v_{0x} + a_xt$ հավասարումից՝ $a_x$-ը $t$-ի գործակիցն է, ապա $F = ma$`, R`From $v_x = v_{0x} + a_xt$: $a_x$ is the coefficient of $t$, then $F = ma$`)],
+      traps: [T('$F = ma$-ում $F$-ը համազորն է, ոչ թե ուժերից մեկը։', 'In $F = ma$, $F$ is the resultant, not one of the forces.'), T('Զանգվածը՝ կգ-ով (գ → կգ)։', 'Mass in kg (g → kg).'), T(R`$x = x_0 + v_0t + \dfrac{at^2}{2}$-ում $t^2$-ի գործակիցը $a/2$ է, ոչ թե $a$։`, R`In $x = x_0 + v_0t + \dfrac{at^2}{2}$ the coefficient of $t^2$ is $a/2$, not $a$.`)] },
+    n3: { eli5: T('Պատը հրելիս պատն էլ է քեզ հրում նույն ուժով. դրա համար սահնակի վրա կհետ գնաս։', 'When you push a wall, the wall pushes you back just as hard; on skates you would roll backwards.'),
+      formal: [T(R`**Նյուտոնի III օրենք**՝ $\vec F_{12} = -\vec F_{21}$. ուժերը մոդուլով հավասար են, հակառակ ուղղված, նույն ուղղի վրա։`, R`**Newton’s third law**: $\vec F_{12} = -\vec F_{21}$: equal in size, opposite, along one line.`), T('Ազդող և հակազդող ուժերը կիրառված են տարբեր մարմինների և նույն բնույթի են։', 'Action and reaction act on different bodies and are of the same nature.'), T(R`Փոխազդող մարմիններ՝ $m_1a_1 = m_2a_2$`, R`Interacting bodies: $m_1a_1 = m_2a_2$`)],
+      traps: [T('Ազդող և հակազդող ուժերը չեն համակշռում իրար՝ կիրառված են տարբեր մարմինների։', 'Action and reaction do not cancel: they act on different bodies.'), T('Ուժերը հավասար են, արագացումները՝ ոչ (փոքր զանգված՝ մեծ արագացում)։', 'The forces are equal, the accelerations are not (small mass, big acceleration).')] }
   };
 
   /* formula sheet, grouped by chapter */
-  const FORMULAS = CHAPTERS.map(c => ({ chapter: c, rows: c.topics.filter(tp => GUIDE[tp] && tp >= 4).map(tp => ({ topic: tp, items: GUIDE[tp].formal.filter(f => /\$/.test(f.hy)) })).filter(r => r.items.length) }));
+  const FORMULAS = CHAPTERS.map(c => ({ chapter: c, rows: c.topics.filter(tp => GUIDE[tp] && !(+tp < 4)).map(tp => ({ topic: tp, items: GUIDE[tp].formal.filter(f => /\$/.test(f.hy)) })).filter(r => r.items.length) }));
 
-  /* ---------- the paper ---------- */
+  /* ---------- the paper: the structure of the teacher's sample (4 parts, 10 questions) ----------
+     Part 1: one multiple-choice question on theory; Part 2: two sentences with a missing word;
+     Part 3: two definitions or laws, self-graded against the model answer; Part 4: five problems from the
+     problem book, numbered as in the book. Points per question and the time were not given: 10 each, our estimate. */
   const SECTIONS = [
-    { id: 'mc', label: T('Ընտրովի պատասխանով (տեսություն, գրաֆիկներ, հաշվարկ)', 'Multiple choice (theory, graphs, calculation)'), n: 10, each: '4' },
-    { id: 'num', label: T('Խնդիրներ՝ թվային պատասխանով', 'Problems with a numeric answer'), n: 6, each: '5' },
-    { id: 'prob', label: T('Խնդիրներ՝ լուծման ողջ ընթացքով (ա, բ, գ)', 'Full problems (a, b, c)'), n: 2, each: '15' }
+    { id: 'p1', label: T('Մաս 1․ Թեստային հարց', 'Part 1. Multiple choice'), n: 1, each: '10' },
+    { id: 'p2', label: T('Մաս 2․ Լրացնել բաց թողնված բառերը', 'Part 2. Fill in the missing words'), n: 2, each: '10' },
+    { id: 'p3', label: T('Մաս 3․ Սահմանումներ', 'Part 3. Definitions'), n: 2, each: '10' },
+    { id: 'p4', label: T('Մաս 4․ Խնդիրներ', 'Part 4. Problems'), n: 5, each: '10' }
   ];
+  /* labels of the question kinds in section quizzes (not part of the paper) */
+  const KINDS = [
+    { id: 'mc', label: T('Թեստային հարց', 'Multiple choice'), extra: true },
+    { id: 'tf', label: T('Ճիշտ է, թե սխալ', 'True or false'), extra: true },
+    { id: 'blank', label: T('Լրացնել բաց թողնված բառը', 'Fill in the missing word'), extra: true },
+    { id: 'def', label: T('Սահմանում', 'Definition'), extra: true },
+    { id: 'num', label: T('Խնդիր՝ թվային պատասխանով', 'Problem with a numeric answer'), extra: true },
+    { id: 'prob', label: T('Խնդիր՝ ա, բ, գ մասերով', 'Problem in parts a, b, c'), extra: true }
+  ];
+  const POOL = {
+    p1: q => q.section === 'mc' && !q.vals,
+    p2: q => q.section === 'blank',
+    p3: q => q.section === 'def',
+    p4: q => !!q.book
+  };
   const PLAN = SECTIONS.map(s => ({ sec: s.id, n: s.n, pts: +s.each }));
   const TOTAL = 100, MINUTES = 90;
   const byId = {}; ALL.forEach(q => { if (byId[q.id]) throw new Error('physics: duplicate id ' + q.id); byId[q.id] = q; });
   const inTopic = tp => ALL.filter(q => String(q.topic) === String(tp));
-  function ready(q, pts, r) {
+  const isDyn = q => /^n/.test(String(q.topic));
+  function ready(q, pts, r, sec) {
     const c = Object.assign({}, q, { pts, lang: 'phys' });
+    if (sec) c.section = sec;
     if (q.type === 'mc' && !q.fixed) { const order = ACP.shuffle(q.o.map((o, i) => i), r); c.o = order.map(i => q.o[i]); c.a = order.indexOf(q.a); }
+    if (q.book) c.q = T(`Խնդիր ${q.book} — Խնդրագրքից\n${q.q.hy}`, `Problem ${q.book} (problem book)\n${q.q.en}`);
     return c;
   }
   function spread(list, n, r) {
@@ -679,9 +850,20 @@
     while (out.length < n && groups.some(g => g.length)) groups.forEach(g => { if (out.length < n && g.length) out.push(g.shift()); });
     return out;
   }
+  /* five book problems: different book numbers, at least one on Newton's laws, in the book's order */
+  function bookFive(r) {
+    const seen = new Set(), out = [];
+    const pool = ACP.shuffle(ALL.filter(POOL.p4), r);
+    const dyn = pool.find(isDyn); if (dyn) { out.push(dyn); seen.add(dyn.book); }
+    pool.forEach(q => { if (out.length < 5 && !seen.has(q.book)) { out.push(q); seen.add(q.book); } });
+    return out.sort((a, b) => a.book - b.book || (a.id < b.id ? -1 : 1));
+  }
   function paper(seed) {
     const r = ACP.rng(seed); const out = [];
-    PLAN.forEach(p => { spread(ALL.filter(q => q.section === p.sec), p.n, r).forEach(q => out.push(ready(q, p.pts, r))); });
+    PLAN.forEach(p => {
+      const pick = p.sec === 'p4' ? bookFive(r) : spread(ALL.filter(POOL[p.sec]), p.n, r);
+      pick.forEach(q => out.push(ready(q, p.pts, r, p.sec)));
+    });
     const total = out.reduce((a, q) => a + q.pts, 0);
     PLAN.forEach(p => { const k = out.filter(q => q.section === p.sec); if (k.length !== p.n || k.some(q => q.pts !== p.pts)) throw new Error('physics paper: wrong structure in ' + p.sec); });
     if (Math.abs(total - TOTAL) > 1e-9) throw new Error('physics paper: total ' + total);
@@ -693,5 +875,5 @@
     const pts = 100 / Math.max(1, qs.length);
     return qs.map(q => ready(q, pts, r));
   }
-  ACP.registerBank('physics', { TOPICS, CHAPTERS, GUIDE, FORMULAS, SECTIONS, PLAN, TOTAL, MINUTES, ALL, byId, inTopic, paper, practice, graph, fmt });
+  ACP.registerBank('physics', { TOPICS, CHAPTERS, GUIDE, FORMULAS, SECTIONS, KINDS, PLAN, para, TOTAL, MINUTES, ALL, byId, inTopic, paper, practice, graph, fmt });
 })();

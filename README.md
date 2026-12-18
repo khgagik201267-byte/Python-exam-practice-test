@@ -11,7 +11,8 @@ Plain HTML, CSS and JavaScript: no build step, no server code, no tracking. Prog
 | Operating Systems | 40 variants × 10 questions (multiple choice, short answer, a problem, a task in a simulated terminal), 90 minutes, Armenian or English. |
 | Armenian (Հայոց լեզու) | Spelling from the textbook exercises: 14 topics, each with a rule card and a quiz, plus a mixed test (10–40 questions, optional timer). |
 | Mathematics | Mock final, 20 questions × 100 points, 90 or 75 minutes, Armenian or English. Part I stereometry (10 true/false × 2, 2 multiple choice × 5, one section problem × 20 split into build / figure / length / area or perimeter), Part II algebra (4 multiple choice × 5, 3 open exercises × 10). 40 fixed variants plus any seed (`#/math/1234`). A theory page and a 12-question practice for each lesson, a step-by-step "how to solve a section problem" page, a mistakes list and a score chart. |
-| C, English, Physics, Web | Shown as "opens later". |
+| Physics | Mock final in the structure of the teacher's sample: 10 questions (1 multiple choice, 2 missing words, 2 definitions, 5 problem-book problems), Armenian or English. Theory and a quiz for §1–§21 and Newton's laws, a formula sheet, a mistakes list. |
+| C, English, Web | Shown as "opens later". |
 
 ## Run it locally
 
@@ -67,13 +68,19 @@ Every Python Program and Debug question has a Run panel, in practice and exam mo
 
 ## Physics
 
-`data/physics.js`: textbook «Ֆիզիկա 10», chapters I–V (§1–§21). One `SECTIONS` list sets the paper
-(now 10 multiple choice × 4, 6 numeric × 5, 2 problems with parts ա/բ/գ × 15 = 100, 90 minutes); the teacher has
-not confirmed the format yet, so change it there. Numbers are generated from parameters, and every item has a
-`verify()` that recomputes the answer another way. g = 10 m/s². A numeric answer is accepted within ±1%, with or
-without the unit, with a dot or a comma. Graphs (`x(t)`, `v(t)`) are drawn from the same numbers as the answer.
-Pages: overview, a paper (`#/physics/7`), theory and a quiz per § (`#/physics/t/12`), the formula sheet
-(`#/physics/formulas`, printable) and "My mistakes".
+`data/physics.js`: textbook «Ֆիզիկա 10», chapters I–V (§1–§21), plus Newton's laws (topics `n1`–`n3`; their
+textbook § numbers are not known yet, so they are shown without one). The paper follows the teacher's sample
+(`SECTIONS`): Part 1 one multiple-choice question, Part 2 two sentences with a missing word, Part 3 two
+definitions or laws (self-graded against the model answer), Part 4 five problems from the problem book, labelled
+"Խնդիր N — Խնդրագրքից", in the book's order, at least one on Newton's laws. Points per question (10) and the time
+(90 minutes) were not on the sample: our estimate. The teacher's sample questions are in the bank word for word.
+Numbers are generated from parameters, and every item has a `verify()` that recomputes the answer another way.
+g = 10 m/s². A numeric answer is accepted within ±1%, with or without the unit, with a dot or a comma; a missing
+word is accepted with or without the article (-ը/-ն), and "count mine" covers other spellings. Graphs (`x(t)`,
+`v(t)`) are drawn from the same numbers as the answer.
+Pages: overview, a paper (`#/physics/7`), theory and a quiz per topic (`#/physics/t/12`, `#/physics/t/n2`), the
+formula sheet (`#/physics/formulas`, printable) and "My mistakes". The section quizzes also use the numeric
+problems, true/false and the problems in parts, which are not on the paper.
 
 ## Add a question
 
@@ -126,7 +133,7 @@ sh tests/python-identity.sh                                                   # 
 sh tests/run.sh tests/os-bank.js js/engine.js data/os.js                      # 40 OS variants add up to 100, every terminal task solvable
 sh tests/run.sh tests/armenian-bank.js js/engine.js data/armenian.js          # every Armenian quiz adds up to 100; right = full marks, wrong = 0
 sh tests/math.sh                                                              # 200 Math papers have the exact structure and total 100; every answer is recomputed; KaTeX parses every formula
-sh tests/physics.sh                                                           # 200 Physics papers; every answer recomputed a second way; ±1% checker; problem-book answers; KaTeX
+sh tests/physics.sh                                                           # 200 Physics papers in the teacher's structure; every answer recomputed a second way; ±1% checker; problem-book answers; the sample's wording; KaTeX
 ```
 
 `tests/math.sh` and `tests/physics.sh` download KaTeX once into `tests/vendor/` (not committed).

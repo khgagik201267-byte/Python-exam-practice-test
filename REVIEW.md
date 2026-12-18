@@ -109,3 +109,20 @@ Your marks in the book were **not** copied into the answer key. Where they diffe
 | B ex. 10 (photo 16) | հանապազ....րյա | ո | օ | հանապազօրյա: օր root keeps օ. |
 
 Photo 20 (ex. 10, row 1, օ օ օ) agrees with the key, so there is nothing to compare there.
+
+---
+
+# Physics: what to check with the teacher
+
+The paper now follows the teacher's sample (4 parts, 10 questions). The sample's questions are in the bank word
+for word (`pn-3`, `pf-avg`, `pf-acc`, `pd-mpoint`, `pd-n2`, `pb-1`, `pb-10`, `pb-187`, `pb-190`, `pb-196`).
+Not on the sample, so still to confirm:
+
+| What | Where | Note |
+|---|---|---|
+| Points per question and the time | `SECTIONS`, `MINUTES` in `data/physics.js` | The sample has no points or time. We use 10 points each and 90 minutes. |
+| The missing word in «միջին __________ արագություն» | `pf-avg` | We accept «ճանապարհային» (and the English "path"). If the textbook uses another word, add it to the list. |
+| § numbers of Newton's laws | `TOPICS` `n1`–`n3` | Not in the guide we have (it lists §1–§23). Shown without a § number until known. |
+| Model answers for the definitions | `def(...)` items | Written from the textbook's usual wording, not copied from the book. Students mark themselves, so a different correct wording still gets full marks. |
+| Which problem-book problems can come up | `pb-*` items | We have the book's 1, 7, 8, 10–15, 17–19 and the sample's 187, 190, 196. Other assigned problems (2–6, 9, 16, 20–22, 125–128) are not in the bank: we do not have their texts. |
+| English texts of the problem-book problems | `pb-*` items | Our translation; the Armenian text is the book's / the teacher's. |

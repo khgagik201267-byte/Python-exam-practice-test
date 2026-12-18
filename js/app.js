@@ -129,7 +129,7 @@
     }).join('') + '</ol>';
   }
   function structureTable(sub) {
-    const secs = sub.sections || []; let n = 0;
+    const secs = (sub.sections || []).filter(s => !s.extra); let n = 0;
     const rows = secs.map(s => { const from = n + 1; n += s.n; const pts = s.total != null ? s.total : (typeof s.each === 'string' && s.each.includes(',') ? s.each.split(',').reduce((a, x) => a + +x, 0) : s.n * +s.each);
       return `<tr><td class="num">${from === n ? from : from + '–' + n}</td><th scope="row">${esc(L(s.label))}<small class="each-sm">${esc(String(s.each))} · ${esc(t('colPoints'))}</small></th><td class="num">${esc(String(s.each))}</td><td class="num">${Math.round(pts)}</td></tr>`; }).join('');
     return `<table class="table table-structure"><caption>${esc(t('structure'))}</caption><thead><tr><th scope="col" class="num">${esc(t('colQuestions'))}</th><th scope="col">${esc(t('colType'))}</th><th scope="col" class="num">${esc(t('colPoints'))}</th><th scope="col" class="num">${esc(t('total'))}</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td></td><th scope="row">${esc(t('total'))}</th><td></td><td class="num">100</td></tr></tfoot></table>`;
@@ -404,6 +404,11 @@
   }
   /* ---------- Physics: mock papers, theory per §, formula sheet, mistakes (same result shape as Math) ---------- */
   const pBank = () => ACP.banks.physics;
+  /* theory text: **bold** marks the defined term (only on the Physics pages; Python code uses ** as an operator) */
+  const pRich = s => ACP.rich(s).replace(/\*\*(?=\S)([^*<>]+?)\*\*/g, '<b>$1</b>');
+  /* topics in book order (the dynamics topics have no § number yet) */
+  const pOrder = () => pBank().CHAPTERS.reduce((a, c) => a.concat(c.topics.map(String)), []);
+  const pTag = id => pBank().para(id);
   const pWrong = () => ACP.store.get('physics-wrong', []);
   const physRules = () => `<div class="math-rules phys-rules"><h3>${esc(t('mathRulesTitle'))}</h3><ul>
       <li>${esc(t('physRule1'))}</li><li>${esc(t('physRule2'))} <code>12.5</code> · <code>12,5</code></li>
@@ -428,7 +433,7 @@
     const bank = pBank(); const wrong = pWrong().filter(id => bank.byId[id]);
     const head = `<thead><tr><th scope="col">${esc(t('physSection'))}</th><th scope="col" class="num">${esc(t('colQuestions'))}</th><th scope="col" class="num">${esc(t('colBest'))}</th><th scope="col"><span class="sr-only">${esc(t('open'))}</span></th></tr></thead>`;
     const rows = ids => ids.map(id => { const n = bank.inTopic(id).length; const b = ACP.progress('physics').best[id];
-      return `<tr style="--subj: var(--c-physics)"><th scope="row"><a class="reg-link" href="#/physics/t/${id}"><span class="muted">§${id} · </span>${esc(L(bank.TOPICS[id]))}</a></th>
+      return `<tr style="--subj: var(--c-physics)"><th scope="row"><a class="reg-link" href="#/physics/t/${id}">${pTag(id) ? `<span class="muted">${pTag(id)} · </span>` : ''}${esc(L(bank.TOPICS[id]))}</a></th>
         <td data-label="${esc(t('colQuestions'))}" class="num">${n}</td><td data-label="${esc(t('colBest'))}" class="num">${b != null ? `<b>${b}</b>` : '<span class="muted">—</span>'}</td><td class="reg-go" aria-hidden="true">${ACP.icon('right')}</td></tr>`; }).join('');
     main().innerHTML = `<div class="page subj" style="--subj: var(--c-physics)">
       ${crumbs([[t('navHome'), '#/'], [L(sub.name)]])}
@@ -458,18 +463,20 @@
   function pagePhysTopic(sub, id) {
     const bank = pBank(); const name = bank.TOPICS[id]; if (!name) return pageNotFound();
     const g = bank.GUIDE[id] || {}; const items = bank.inTopic(id); const best = ACP.progress('physics').best[id];
-    const prev = bank.TOPICS[+id - 1] ? `<a class="btn btn-quiet btn-small" href="#/physics/t/${+id - 1}">${ACP.icon('left')}§${+id - 1}</a>` : '<span></span>';
-    const next = bank.TOPICS[+id + 1] ? `<a class="btn btn-quiet btn-small" href="#/physics/t/${+id + 1}">§${+id + 1}${ACP.icon('right')}</a>` : '<span></span>';
+    const ord = pOrder(), at = ord.indexOf(String(id)), pv = ord[at - 1], nx = ord[at + 1];
+    const short = k => pTag(k) || L(bank.TOPICS[k]);
+    const prev = pv ? `<a class="btn btn-quiet btn-small" href="#/physics/t/${pv}">${ACP.icon('left')}${esc(short(pv))}</a>` : '<span></span>';
+    const next = nx ? `<a class="btn btn-quiet btn-small" href="#/physics/t/${nx}">${esc(short(nx))}${ACP.icon('right')}</a>` : '<span></span>';
     main().innerHTML = `<div class="page subj hy-topic" style="--subj: var(--c-physics)">
-      ${crumbs([[t('navHome'), '#/'], [L(sub.name), '#/physics'], ['§' + id]])}
-      <header class="page-head"><h1 tabindex="-1">${swatch('physics')}§${id}. ${esc(L(name))}</h1><p class="lead">${esc(t('hyItems', { n: items.length }))}${best != null ? ' · ' + esc(t('colBest')) + ': ' + best : ''}</p></header>
+      ${crumbs([[t('navHome'), '#/'], [L(sub.name), '#/physics'], [pTag(id) || L(name)]])}
+      <header class="page-head"><h1 tabindex="-1">${swatch('physics')}${pTag(id) ? pTag(id) + '. ' : ''}${esc(L(name))}</h1><p class="lead">${esc(t('hyItems', { n: items.length }))}${best != null ? ' · ' + esc(t('colBest')) + ': ' + best : ''}</p></header>
       <div class="hy-topic-grid">
         <div class="hy-rule-col"><article class="rule-card math-theory" aria-labelledby="thH">
           <h2 id="thH">${esc(t('mathTheory'))}</h2>
-          ${g.eli5 ? `<p class="eli5"><span class="tag">${esc(t('mathEli5'))}</span> ${ACP.rich(L(g.eli5))}</p>` : ''}
-          ${g.formal ? `<div class="formal"><h3>${esc(t('physFormal'))}</h3><ul>${g.formal.map(x => `<li>${ACP.rich(L(x))}</li>`).join('')}</ul></div>` : ''}
-          ${g.traps ? `<div class="traps"><h3>${esc(t('mathTraps'))}</h3><ul>${g.traps.map(x => `<li>${ACP.rich(L(x))}</li>`).join('')}</ul></div>` : ''}
-        </article><nav class="phys-pager" aria-label="§">${prev}${next}</nav></div>
+          ${g.eli5 ? `<p class="eli5"><span class="tag">${esc(t('mathEli5'))}</span> ${pRich(L(g.eli5))}</p>` : ''}
+          ${g.formal ? `<div class="formal"><h3>${esc(t('physFormal'))}</h3><ul>${g.formal.map(x => `<li>${pRich(L(x))}</li>`).join('')}</ul></div>` : ''}
+          ${g.traps ? `<div class="traps"><h3>${esc(t('mathTraps'))}</h3><ul>${g.traps.map(x => `<li>${pRich(L(x))}</li>`).join('')}</ul></div>` : ''}
+        </article><nav class="phys-pager" aria-label="${esc(t('physSection'))}">${prev}${next}</nav></div>
         <aside class="hy-quiz-col" aria-labelledby="qzH"><h2 id="qzH">${esc(t('hyQuiz'))}</h2><p class="muted">${esc(t('physQuizLead', { n: Math.min(items.length, 12) }))}</p>
           <div class="page-actions"><button type="button" class="btn btn-primary btn-large" id="qStart">${esc(t('hyStart'))}${ACP.icon('right')}</button></div></aside>
       </div></div>`;
@@ -506,7 +513,7 @@
       <header class="page-head"><h1 tabindex="-1">${swatch('physics')}${esc(t('physFormulas'))}</h1><p class="lead">${esc(t('physFormulasLead'))}</p></header>
       <div class="page-actions no-print"><button type="button" class="btn btn-quiet btn-small" id="pPrint">${esc(t('physPrint'))}</button></div>
       ${bank.FORMULAS.filter(c => c.rows.length).map(c => `<section class="block"><div class="block-head"><h2>${esc(L(c.chapter.name))}</h2></div>
-        <table class="table formula-table"><tbody>${c.rows.map(r => `<tr><th scope="row"><a class="reg-link" href="#/physics/t/${r.topic}">§${r.topic}. ${esc(L(bank.TOPICS[r.topic]))}</a></th><td><ul>${r.items.map(x => `<li>${ACP.rich(L(x))}</li>`).join('')}</ul></td></tr>`).join('')}</tbody></table></section>`).join('')}
+        <table class="table formula-table"><tbody>${c.rows.map(r => `<tr><th scope="row"><a class="reg-link" href="#/physics/t/${r.topic}">${pTag(r.topic) ? pTag(r.topic) + '. ' : ''}${esc(L(bank.TOPICS[r.topic]))}</a></th><td><ul>${r.items.map(x => `<li>${pRich(L(x))}</li>`).join('')}</ul></td></tr>`).join('')}</tbody></table></section>`).join('')}
       <p class="hy-note">${esc(t('physRule1'))}</p>
     </div>`;
     ACP.typeset(main());
