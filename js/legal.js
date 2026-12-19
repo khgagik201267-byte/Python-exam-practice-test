@@ -9,6 +9,7 @@
   function apply() {
     root.lang = lang; root.dataset.legal = lang;
     const b = document.getElementById('legalLang');
+    const mt = document.getElementById('mastTools'); if (mt) mt.setAttribute('aria-label', lang === 'hy' ? 'Կայք' : 'Site');
     if (b) { b.hidden = false; b.textContent = lang === 'hy' ? 'English' : 'Հայերեն'; b.lang = lang === 'hy' ? 'en' : 'hy'; }
     const h = document.querySelector(`article[data-l="${lang}"] h1`);
     if (h) document.title = h.textContent + ' · ACT Practise';

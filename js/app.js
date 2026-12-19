@@ -19,6 +19,7 @@
     const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
     set('brandSub', esc(t('appSub')));
     set('skipLink', esc(t('skip')));
+    const mt = document.getElementById('mastTools'); if (mt) mt.setAttribute('aria-label', t('siteLabel'));
     set('footText', esc(t(ACP.cloud && ACP.cloud.status === 'in' ? 'footerCloud' : 'footer')));
     set('footDev', `${esc(t('devBy'))} · <a href="${ACP.AUTHOR.github}" rel="noopener" target="_blank">GitHub</a> · <a href="privacy.html?lang=${ACP.lang()}">${esc(t('footPrivacy'))}</a> · <a href="terms.html?lang=${ACP.lang()}">${esc(t('footTerms'))}</a> · <button type="button" class="foot-link" data-keys>${esc(t('keysTitle'))} <kbd>?</kbd></button>`);
     const lb = document.getElementById('langBtn'); lb.textContent = t('langSwitch'); lb.setAttribute('aria-label', t('langSwitchLabel')); lb.lang = ACP.lang() === 'hy' ? 'en' : 'hy';
@@ -33,7 +34,7 @@
   /* ---------- small building blocks ---------- */
   const swatch = id => `<span class="swatch s-${String(id).replace(/[^a-z0-9-]/gi, '')}" aria-hidden="true"></span>`;
   function crumbs(items) {
-    return `<nav class="crumbs" aria-label="Breadcrumb"><ol>${items.map((it, i) => i < items.length - 1 ? `<li><a href="${it[1]}">${esc(it[0])}</a></li>` : `<li aria-current="page">${esc(it[0])}</li>`).join('')}</ol></nav>`;
+    return `<nav class="crumbs" aria-label="${esc(t('crumbsLabel'))}"><ol>${items.map((it, i) => i < items.length - 1 ? `<li><a href="${it[1]}">${esc(it[0])}</a></li>` : `<li aria-current="page">${esc(it[0])}</li>`).join('')}</ol></nav>`;
   }
   function finalsLine() {
     const d = ACP.daysUntil(ACP.FINALS);
