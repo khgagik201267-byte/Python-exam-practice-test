@@ -835,7 +835,7 @@
     p4: q => !!q.book
   };
   const PLAN = SECTIONS.map(s => ({ sec: s.id, n: s.n, pts: +s.each }));
-  const TOTAL = 100, MINUTES = 90;
+  const TOTAL = 100, MINUTES = 90;   // 90 minutes: from the user (19 Dec)
   const byId = {}; ALL.forEach(q => { if (byId[q.id]) throw new Error('physics: duplicate id ' + q.id); byId[q.id] = q; });
   const inTopic = tp => ALL.filter(q => String(q.topic) === String(tp));
   const isDyn = q => /^n/.test(String(q.topic));

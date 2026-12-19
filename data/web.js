@@ -1,6 +1,6 @@
 /* Web App Development (HTML + CSS), CS-10C. The topics are the teacher's exam-prep list (q.txt in the
-   "Exam prep" homework, with its spinner + table homework); the paper's structure, points and time are OUR
-   estimate (REVIEW.md). Every right answer is standard HTML/CSS; where the notes had a slip
+   "Exam prep" homework, with its spinner + table homework); the paper's structure and points are OUR
+   estimate (the time, 90 minutes, is from the user) (REVIEW.md). Every right answer is standard HTML/CSS; where the notes had a slip
    (@keyframe, san-serif, z-index "0 default") the lesson teaches the correct form and says so. */
 (function () {
   const T = (hy, en) => ({ hy, en });
@@ -458,7 +458,7 @@
     { id: 'build', label: T('Մաս E · Գրեք HTML/CSS', 'Part E · Write HTML/CSS'), n: 1, each: '20' }
   ];
   const PTS = { mch: 4, mcc: 4, short: 3, read: 7, build: 20 };
-  const TOTAL = 100, MINUTES = 60;
+  const TOTAL = 100, MINUTES = 90;   // every exam is 90 minutes (the user, 19 Dec)
   const byId = {}; ALL.forEach(q => { if (byId[q.id]) throw new Error('web: duplicate id ' + q.id); byId[q.id] = q; });
   const inTopic = tp => ALL.filter(q => q.topic === tp);
   function ready(q, pts, r) {

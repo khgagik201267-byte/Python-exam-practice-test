@@ -88,7 +88,7 @@
     {
       // HTML + CSS from the teacher's exam-prep topic list; the paper's structure, points and time are our estimate (data/web.js).
       id: 'web', name: { hy: 'Վեբ հավելվածների մշակում', en: 'Web App Development' }, short: { hy: 'Վեբ', en: 'Web' }, cat: 'applied', ready: true, isNew: true, kind: 'web',
-      variants: 40, count: 21, minutes: 60, defaultMode: 'exam',
+      variants: 40, count: 21, minutes: 90, defaultMode: 'exam',
       get sections() { const b = ACP.banks.web; return b ? b.SECTIONS : []; },
       get topics() { const b = ACP.banks.web; return b ? b.TOPICS : {}; },
       bestLabel(key) { const b = ACP.banks.web; if (/^t-/.test(key)) key = key.slice(2); else return ACP.t('variantN', { v: key }); return b && b.TOPICS[key] ? ACP.L(b.TOPICS[key]) : ACP.t('variantN', { v: key }); }

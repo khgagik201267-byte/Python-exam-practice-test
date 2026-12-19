@@ -79,8 +79,8 @@ Every Python Program and Debug question has a Run panel, in practice and exam mo
 textbook § numbers are not known yet, so they are shown without one). The paper follows the teacher's sample
 (`SECTIONS`): Part 1 one multiple-choice question, Part 2 two sentences with a missing word, Part 3 two
 definitions or laws (self-graded against the model answer), Part 4 five problems from the problem book, labelled
-"Խնդիր N — Խնդրագրքից", in the book's order, at least one on Newton's laws. Points per question (10) and the time
-(90 minutes) were not on the sample: our estimate. The teacher's sample questions are in the bank word for word.
+"Խնդիր N — Խնդրագրքից", in the book's order, at least one on Newton's laws. Points per question (10) were not on the sample: our estimate.
+The time, 90 minutes, is from the user (every exam is 90 minutes, Armenian 60). The teacher's sample questions are in the bank word for word.
 Numbers are generated from parameters, and every item has a `verify()` that recomputes the answer another way.
 g = 10 m/s². A numeric answer is accepted within ±1%, with or without the unit, with a dot or a comma; a missing
 word is accepted with or without the article (-ը/-ն), and "count mine" covers other spellings. Graphs (`x(t)`,
@@ -95,10 +95,9 @@ problems, true/false and the problems in parts, which are not on the paper.
 questions (largest signed byte, decimal → 8-bit binary, a negative number in two's complement, hex → binary),
 Part B two "what will be the output" snippets, Part C four functions to write (a loop over numbers, an array, a
 string changed in place, a new string with `malloc`). Variant 1 (`#/c/1`) is the template word for word; other
-variants pick, for each slot, a question of the same kind. Points (10 each) and time (90 minutes) are not
-given by the teacher
+variants pick, for each slot, a question of the same kind. The points are given by the teacher
 (18 Dec): number systems 5, code output 8, problems 10, 12, 12 and 15 — 85 in all, scaled to 100 on the site (`RAW`
-in `data/c.js`; each question shows both). The time is not given: 90 minutes is our estimate.
+in `data/c.js`; each question shows both). The time is 90 minutes (from the user).
 - Part A answers are computed from the number; binary answers must have 8 bits (16 for two-byte questions),
   spaces and `0b` are fine, a missing leading zero gets a hint. The 64-bit assumption: int 4, pointer 8 bytes.
 - Part B outputs come from a small JavaScript model of each snippet; whitespace differences are ignored. Pointer
@@ -117,9 +116,10 @@ Pages: overview, a paper (`#/c/7`), theory and a quiz per topic (`#/c/t/neg`), t
 
 `data/web.js`. The topics are the teacher's "Exam prep" list (tags, page structure, forms, tables, selectors, box
 model, position, transition/transform, animation, units and fonts) and its spinner + table homework. The teacher
-did not give the test's format, so the paper is **our estimate** (REVIEW.md): Part A 6 HTML multiple choice × 4,
+did not give the test's format, so the paper's structure is **our estimate** (REVIEW.md): Part A 6 HTML multiple choice × 4,
 Part B 6 CSS multiple choice × 4, Part C 6 "write the tag or property" × 3, Part D 2 "read the code" × 7, Part E
-1 "write HTML/CSS" × 20 (self-marked against the model, with a live preview in a sandboxed frame), 60 minutes.
+1 "write HTML/CSS" × 20 (self-marked against the model, with a live preview in a sandboxed frame), 90 minutes
+(the time is from the user).
 Each topic has a lesson and a quiz; `#/web/play` is a live HTML/CSS editor that can start from a lesson's example.
 Where the notes had a slip (`@keyframe`, `san-serif`, "z-index 0 default") the lessons teach the correct form.
 

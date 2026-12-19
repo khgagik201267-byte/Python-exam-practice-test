@@ -120,7 +120,7 @@ Not on the sample, so still to confirm:
 
 | What | Where | Note |
 |---|---|---|
-| Points per question and the time | `SECTIONS`, `MINUTES` in `data/physics.js` | The sample has no points or time. We use 10 points each and 90 minutes. |
+| Points per question | `SECTIONS` in `data/physics.js` | The sample has no points: we use 10 each. **Time: 90 minutes (from the user, 19 Dec).** |
 | The missing word in «միջին __________ արագություն» | `pf-avg` | We accept «ճանապարհային» (and the English "path"). If the textbook uses another word, add it to the list. |
 | § numbers of Newton's laws | `TOPICS` `n1`–`n3` | Not in the guide we have (it lists §1–§23). Shown without a § number until known. |
 | Model answers for the definitions | `def(...)` items | Written from the textbook's usual wording, not copied from the book. Students mark themselves, so a different correct wording still gets full marks. |
@@ -136,7 +136,7 @@ The paper follows the teacher's template (Part A 4, Part B 2, Part C 4). Variant
 | What | Where | Note |
 |---|---|---|
 | Points per question | `RAW` in `data/c.js` | **Given by the teacher (18 Dec):** number systems 5, code output 8, problems 10, 12, 12, 15 (85), scaled to 100. Which problem gets 10 and which 12 is our reading: the simplest first. |
-| The time | `MINUTES` in `data/c.js` | Not given. We use 90 minutes. |
+| The time | `MINUTES` in `data/c.js` | **90 minutes (from the user, 19 Dec).** |
 | Exam dates | `ACP.GROUPS` in `js/subjects.js` | Now from the college's "List of exams" sheet; see the exam calendar section below. |
 | Topics outside the template | Part A octal and 16-bit items, Part B loops/strings/recursion | Added for practice in the template's style; the template itself has only the 10 questions above. |
 | `foo(int *nums)` prints 2 | `b-sizefn-*` | Assumes a 64-bit computer (pointer 8 bytes, int 4), as agreed. On a 32-bit one it would print 1. |
@@ -164,7 +164,7 @@ The topics come from the teacher's "Exam prep" list (q.txt) and homework (spinne
 | What | Where | Note |
 |---|---|---|
 | The test's format | `SECTIONS`, `PTS` in `data/web.js` | Our estimate: 6 HTML MC × 4, 6 CSS MC × 4, 6 short × 3, 2 read-the-code × 7, 1 write-HTML/CSS × 20. |
-| The time | `MINUTES` in `data/web.js` | Not given. We use 60 minutes. |
-| The project (CS-10C, 24 Dec) | — | From the user; we do not know what it asks, so the site has no project page. |
+| The time | `MINUTES` in `data/web.js` | **90 minutes (from the user, 19 Dec).** |
+| The project (CS-10C, 24 Dec) | — | From the user; no practice needed (the user, 19 Dec). |
 | Slips in the notes | lessons | `@keyframe` → `@keyframes`, `san-serif` → `sans-serif`, "z-index: 0 (default)" → the default is `auto`. The site teaches the correct forms and says so. |
 | JavaScript | — | The notes are HTML + CSS; only the homework's `classList.toggle` appears (one read-the-code question). |

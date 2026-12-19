@@ -231,7 +231,7 @@
         <p class="hy-mix-lead">${esc(t('hyMixedLead'))}</p>
         <div class="hy-setup">
           <div class="hy-set"><span class="hy-set-label" id="nLbl">${esc(t('hyCount'))}</span>${segRow('hyN', [[10, '10'], [20, '20'], [30, '30'], [40, '40']], set.n, 'nLbl')}</div>
-          <div class="hy-set"><span class="hy-set-label" id="tLbl">${esc(t('hyTimer'))}</span>${segRow('hyT', [['off', t('hyNoTimer')], ['on', t('hyMinutes', { m: set.n })]], set.timer ? 'on' : 'off', 'tLbl')}</div>
+          <div class="hy-set"><span class="hy-set-label" id="tLbl">${esc(t('hyTimer'))}</span>${segRow('hyT', [['off', t('hyNoTimer')], ['on', t('hyMinutes', { m: 60 })]], set.timer ? 'on' : 'off', 'tLbl')}</div>
           <div class="hy-set"><span class="hy-set-label" id="mLbl">${esc(t('mode'))}</span>${segRow('hyM', [['exam', t('modeExam')], ['practice', t('modePractice')]], set.mode, 'mLbl')}</div>
         </div>
         <div class="page-actions"><button type="button" class="btn btn-primary btn-large" id="hyStart">${esc(t('hyStart'))}${ACP.icon('right')}</button>
@@ -247,13 +247,13 @@
       const n = +main().querySelector('input[name="hyN"]:checked').value;
       const s2 = { n, timer: main().querySelector('input[name="hyT"]:checked').value === 'on', mode: main().querySelector('input[name="hyM"]:checked').value };
       ACP.store.set('hy-setup', s2);
-      const lbl = main().querySelector('input[name="hyT"][value="on"] + span b'); if (lbl) lbl.textContent = t('hyMinutes', { m: n });
+      const lbl = main().querySelector('input[name="hyT"][value="on"] + span b'); if (lbl) lbl.textContent = t('hyMinutes', { m: 60 });
       return s2;
     };
     main().querySelectorAll('.hy-setup input').forEach(r => r.addEventListener('change', save));
     document.getElementById('hyStart').addEventListener('click', () => {
       const s2 = save();
-      startRun('mix', { topic: 'all', n: s2.n, minutes: s2.timer ? s2.n : null, mode: s2.mode });
+      startRun('mix', { topic: 'all', n: s2.n, minutes: s2.timer ? 60 : null /* the Armenian exam is 60 minutes */, mode: s2.mode });
       location.hash = '#/armenian/mix';
     });
   }

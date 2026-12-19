@@ -738,7 +738,7 @@ int main() {
   /* The teacher's points (18.12): number systems 5, code output 8, problems 10, 12, 12 and 15 for the last one:
      85 in all. On this site they are scaled to 100 (q.raw keeps the teacher's number). The time is not given. */
   const RAW = { a1: 5, a2: 5, a3: 5, a4: 5, b: 8, c1: 10, c2: 12, c3: 12, c4: 15 };
-  const RAW_TOTAL = 85, TOTAL = 100, MINUTES = 90;
+  const RAW_TOTAL = 85, TOTAL = 100, MINUTES = 90;   // 90 minutes: from the user (19 Dec)
   const byId = {}; ALL.forEach(q => { if (byId[q.id]) throw new Error('c: duplicate id ' + q.id); byId[q.id] = q; });
   const inTopic = tp => ALL.filter(q => q.topic === tp);
   function ready(q, pts) { return Object.assign({}, q, { pts }); }
