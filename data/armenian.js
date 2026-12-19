@@ -569,10 +569,12 @@
     return `tf:${lid}:${v === '' ? '-' : v}`;
   }
   /* Pick n ids: a fixed share per type, spread over topics, then shuffled. */
+  /* Letter questions with each word once (the same word is in several exercises with another letter missing). */
+  function oneWordOnce(ids) { const seen = new Set(); return ids.filter(id => { const it = byId[id]; const w = it && it.word ? it.word : id; if (seen.has(w)) return false; seen.add(w); return true; }); }
   function selectIds(topic, n, r) {
     const P = pool(topic);
     const total = Object.values(P).reduce((a, x) => a + x.length, 0);
-    if (n === 'all' || n >= total) return ACP.shuffle([].concat(P.letter, P.tf, P.count, P.rows, P.fill), r);
+    if (n === 'all' || n >= total) return ACP.shuffle([].concat(oneWordOnce(ACP.shuffle(P.letter, r)), P.tf, P.count, P.rows, P.fill), r);
     const want = { rows: Math.round(n * 0.12), count: Math.round(n * 0.15), fill: n >= 15 ? 1 : 0, tf: Math.round(n * 0.15) };
     const take = (list, k) => {
       // round-robin over topics so a mixed test touches many of them
@@ -585,14 +587,17 @@
     out.push(...take(P.rows, want.rows), ...take(P.count, want.count), ...take(P.fill, want.fill));
     const staticTf = take(P.tf, Math.min(P.tf.length, Math.ceil(want.tf / 3)));
     out.push(...staticTf);
-    const letters = take(P.letter, n - out.length);
+    // the same word sits in several exercises with another letter missing: one quiz asks it once (else one gives the other away)
+    const wordOf = id => { const it = byId[id]; return it && it.word ? it.word : id; };
+    const usedW = new Set(out.map(wordOf));
+    const letters = take(P.letter, P.letter.length).filter(id => { const w = wordOf(id); if (usedW.has(w)) return false; usedW.add(w); return true; }).slice(0, n - out.length);
     // Turn some letter questions into right/wrong questions.
     let needTf = want.tf - staticTf.length;
     const mixed = letters.map(id => { if (needTf > 0) { const t = tfFrom(id, r); if (t) { needTf--; return t; } } return id; });
     out.push(...mixed);
     if (out.length < n) { // top up; a word already asked as right/wrong is not asked again as a letter
       const used = new Set(out.map(id => id.startsWith('tf:') ? id.split(':')[1] : id));
-      const rest = ACP.shuffle([].concat(P.letter, P.count, P.tf).filter(id => !used.has(id)), r); out.push(...rest.slice(0, n - out.length));
+      const rest = ACP.shuffle([].concat(P.letter, P.count, P.tf).filter(id => !used.has(id) && !usedW.has(wordOf(id))), r); out.push(...rest.slice(0, n - out.length));
     }
     return ACP.shuffle(out.slice(0, n), r);
   }
@@ -605,7 +610,7 @@
     qs.forEach(q => { q.pts = pts; q.lang = 'hy'; });
     return qs;
   }
-  function count(topic) { const P = pool(topic); return Object.values(P).reduce((a, x) => a + x.length, 0); }
+  function count(topic) { const P = pool(topic); P.letter = oneWordOnce(P.letter); return Object.values(P).reduce((a, x) => a + x.length, 0); }
 
   /* Words for the rule card of a topic: correct spellings grouped by the letter that goes in the gap. */
   function wordsByAnswer(topic) {

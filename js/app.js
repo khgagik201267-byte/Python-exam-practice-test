@@ -193,7 +193,7 @@
   }
   function pageExam(sub, v) {
     const settings = ACP.settings(); const mode = (settings.modes || {})[sub.id] || sub.defaultMode;
-    const st = ACP.examState(sub.id, v); const Q = sub.build(v); if (sub.id === 'python' && !st && ACP.banks.pylessons) markSeen(Q);
+    const st = ACP.examState(sub.id, v); const Q = sub.build(v); if (!st && (sub.id !== 'python' || ACP.banks.pylessons)) markSeen(sub.id, Q);
     cleanup = ACP.renderExam(main(), {
       subj: sub, key: v, variant: v, label: t('variantN', { v }), questions: Q, minutes: sub.minutes,
       mode: st ? st.mode : mode, onRecord: wrongRecorder(sub.id, Q), onCheck: wrongChecker(sub.id, Q),
@@ -205,6 +205,12 @@
   const hyBank = () => ACP.banks.armenian;
   const runKey = key => 'hy-run-' + key;
   const newSeed = () => (Date.now() % 1e9) + Math.floor(Math.random() * 1000);
+  /* How many times each question of a subject was shown (opened in a paper or quiz), so new quizzes take the least-seen ones. */
+  const seenKey = subj => subj + '-seen';
+  const seenOf = subj => ACP.store.get(seenKey(subj), {});
+  function markSeen(subj, Q) { const s = seenOf(subj); Q.forEach(q => { if (q.id) s[q.id] = (s[q.id] || 0) + 1; }); ACP.store.set(seenKey(subj), s); }
+  // n least-seen items; equal counts in a random order (the sort is stable)
+  function leastSeen(subj, items, n) { const s = seenOf(subj); return ACP.shuffle(items.slice(), ACP.rng(newSeed())).sort((a, b) => (s[a.id] || 0) - (s[b.id] || 0)).slice(0, n); }
   /* Start a fresh attempt: new shuffle, old answers for this key cleared. */
   function startRun(key, run) {
     ACP.store.set(runKey(key), Object.assign({ seed: newSeed() }, run));
@@ -387,7 +393,7 @@
   }
   function pageMathPaper(sub, v) {
     const settings = ACP.settings(); const mode = (settings.modes || {}).math || sub.defaultMode;
-    const st = ACP.examState('math', v); const Q = mBank().paper(v);
+    const st = ACP.examState('math', v); const Q = mBank().paper(v); if (!st) markSeen('math', Q);
     cleanup = ACP.renderExam(main(), {
       subj: sub, key: v, variant: v, label: t('variantN', { v }) + (v > 40 ? ' · ' + t('mathSeed', { s: v }) : ''), questions: Q, minutes: st && st.end == null ? null : mMinutes(),
       mode: st ? st.mode : mode, typeset: true, notice: mathRules(), onRecord: mathRecord(Q), onCheck: mathCheck(Q), topicHref: tp => '#/math/t/' + tp,
@@ -415,20 +421,20 @@
       </div></div>`;
     ACP.typeset(main());
     document.getElementById('qStart').addEventListener('click', () => {
-      const r = ACP.rng(newSeed()); const ids = ACP.shuffle(items.map(q => q.id), r).slice(0, 12);
+      const ids = leastSeen('math', items, 12).map(q => q.id);
       ACP.store.set('math-run-t-' + id, { ids, seed: newSeed() }); ACP.store.del('exam-math-t-' + id); location.hash = `#/math/t/${id}/quiz`;
     });
   }
   function pageMathQuiz(sub, key, back, label) {
     const bank = mBank(); const run = ACP.store.get('math-run-' + key, null);
     if (!run || !run.ids.length) { location.replace(back); return; }
-    const Q = bank.practice(run.ids, run.seed); const st = ACP.examState('math', key);
+    const Q = bank.practice(run.ids, run.seed); const st = ACP.examState('math', key); if (!st) markSeen('math', Q);
     const topic = key.startsWith('t-') ? key.slice(2) : null;
     cleanup = ACP.renderExam(main(), {
       subj: sub, key, label, questions: Q, minutes: null, mode: st ? st.mode : 'practice', typeset: true, notice: mathRules(), onRecord: mathRecord(Q), onCheck: mathCheck(Q),
       countScore: true, bestKey: topic ? 't-' + topic : null, backHash: back, backLabel: t('mathBack'), topicHref: tp => '#/math/t/' + tp,
       retakeLabel: t('hyAnotherSet'),
-      onRetake: () => { leave(); const ids = topic ? ACP.shuffle(bank.inTopic(topic).map(q => q.id), ACP.rng(newSeed())).slice(0, 12) : mWrong().filter(id => bank.byId[id]).slice(0, 20);
+      onRetake: () => { leave(); const ids = topic ? leastSeen('math', bank.inTopic(topic), 12).map(q => q.id) : mWrong().filter(id => bank.byId[id]).slice(0, 20);
         if (!ids.length) { ACP.toast(t('mathNoMistakes')); location.hash = back; return; }
         ACP.store.set('math-run-' + key, { ids, seed: newSeed() }); ACP.store.del('exam-math-' + key); route(); }
     });
@@ -481,7 +487,7 @@
   }
   function pagePhysPaper(sub, v) {
     const settings = ACP.settings(); const mode = (settings.modes || {}).physics || sub.defaultMode;
-    const st = ACP.examState('physics', v); const Q = pBank().paper(v);
+    const st = ACP.examState('physics', v); const Q = pBank().paper(v); if (!st) markSeen('physics', Q);
     cleanup = ACP.renderExam(main(), {
       subj: sub, key: v, variant: v, label: t('variantN', { v }) + (v > 40 ? ' · ' + t('mathSeed', { s: v }) : ''), questions: Q, minutes: st && st.end == null ? null : pBank().MINUTES,
       mode: st ? st.mode : mode, typeset: true, notice: physRules(), onRecord: physRecord(Q), onCheck: physCheck(Q), topicHref: tp => '#/physics/t/' + tp,
@@ -510,20 +516,20 @@
       </div></div>`;
     ACP.typeset(main());
     document.getElementById('qStart').addEventListener('click', () => {
-      const r = ACP.rng(newSeed()); const ids = ACP.shuffle(items.map(q => q.id), r).slice(0, 12);
+      const ids = leastSeen('physics', items, 12).map(q => q.id);
       ACP.store.set('physics-run-t-' + id, { ids, seed: newSeed() }); ACP.store.del('exam-physics-t-' + id); location.hash = `#/physics/t/${id}/quiz`;
     });
   }
   function pagePhysQuiz(sub, key, back, label) {
     const bank = pBank(); const run = ACP.store.get('physics-run-' + key, null);
     if (!run || !run.ids.length) { location.replace(back); return; }
-    const Q = bank.practice(run.ids, run.seed); const st = ACP.examState('physics', key);
+    const Q = bank.practice(run.ids, run.seed); const st = ACP.examState('physics', key); if (!st) markSeen('physics', Q);
     const topic = key.startsWith('t-') ? key.slice(2) : null;
     cleanup = ACP.renderExam(main(), {
       subj: sub, key, label, questions: Q, minutes: null, mode: st ? st.mode : 'practice', typeset: true, notice: physRules(), onRecord: physRecord(Q), onCheck: physCheck(Q),
       countScore: true, bestKey: topic ? 't-' + topic : null, backHash: back, backLabel: t('mathBack'), topicHref: tp => '#/physics/t/' + tp,
       retakeLabel: t('hyAnotherSet'),
-      onRetake: () => { leave(); const ids = topic ? ACP.shuffle(bank.inTopic(topic).map(q => q.id), ACP.rng(newSeed())).slice(0, 12) : pWrong().filter(id => bank.byId[id]).slice(0, 20);
+      onRetake: () => { leave(); const ids = topic ? leastSeen('physics', bank.inTopic(topic), 12).map(q => q.id) : pWrong().filter(id => bank.byId[id]).slice(0, 20);
         if (!ids.length) { ACP.toast(t('mathNoMistakes')); location.hash = back; return; }
         ACP.store.set('physics-run-' + key, { ids, seed: newSeed() }); ACP.store.del('exam-physics-' + key); route(); }
     });
@@ -551,12 +557,9 @@
   const yBank = () => ACP.banks.pylessons;
   /* Python: how many times each question was shown (opened in a paper or quiz), so new papers and quizzes take the least-seen ones.
      The 40 teacher variants are not changed (they must match pyexam.html), they only count as seen. */
-  const pySeen = () => ACP.store.get('python-seen', {});
-  function markSeen(Q) { const s = pySeen(); Q.forEach(q => { if (q.id) s[q.id] = (s[q.id] || 0) + 1; }); ACP.store.set('python-seen', s); }
-  // n least-seen items; equal counts in a random order (the sort is stable)
-  function leastSeen(items, n) { const s = pySeen(); return ACP.shuffle(items.slice(), ACP.rng(newSeed())).sort((a, b) => (s[a.id] || 0) - (s[b.id] || 0)).slice(0, n); }
+  const pySeen = () => seenOf('python');
   const PY_FRESH = [['mc', 4], ['open', 8], ['code', 5], ['debug', 3]];
-  function newFreshRun() { const all = yBank().ALL; return { ids: PY_FRESH.reduce((a, [ty, n]) => a.concat(leastSeen(all.filter(q => q.t === ty), n).map(q => q.id)), []) }; }
+  function newFreshRun() { const all = yBank().ALL; return { ids: PY_FRESH.reduce((a, [ty, n]) => a.concat(leastSeen('python', all.filter(q => q.t === ty), n).map(q => q.id)), []) }; }
   function pyFreshHTML() {
     const b = yBank(); const s = pySeen(); const n = b.ALL.length, seen = b.ALL.filter(q => s[q.id]).length;
     const st = ACP.examState('python', 'fresh'); const going = st && !st.done && ACP.store.get('python-run-fresh', null);
@@ -571,7 +574,7 @@
     if (!run || !run.ids || !run.ids.length) { startFresh(); run = ACP.store.get('python-run-fresh', null); }
     const Q = run.ids.map(id => b.byId[id]).filter(Boolean).map(q => Object.assign({}, q));
     let d = 0; Q.forEach(q => { q.pts = q.t === 'debug' ? (++d === 3 ? 6 : 5) : q.p; });
-    const st = ACP.examState('python', 'fresh'); if (!st) markSeen(Q);
+    const st = ACP.examState('python', 'fresh'); if (!st) markSeen('python', Q);
     const mode = (ACP.settings().modes || {}).python || sub.defaultMode;
     cleanup = ACP.renderExam(main(), {
       subj: sub, key: 'fresh', label: t('pyFreshLabel'), questions: Q, minutes: sub.minutes, mode: st ? st.mode : mode,
@@ -607,7 +610,7 @@
           <div class="page-actions"><button type="button" class="btn btn-primary btn-large" id="qStart">${esc(t('hyStart'))}${ACP.icon('right')}</button></div></aside>
       </div></div>`;
     document.getElementById('qStart').addEventListener('click', () => {
-      const ids = leastSeen(items, 10).map(q => q.id);
+      const ids = leastSeen('python', items, 10).map(q => q.id);
       ACP.store.set('python-run-t-' + id, { ids, seed: newSeed() }); ACP.store.del('exam-python-t-' + id); location.hash = `#/python/t/${id}/quiz`;
     });
   }
@@ -615,12 +618,12 @@
     const b = yBank(); const key = 't-' + id; const run = ACP.store.get('python-run-' + key, null); const back = '#/python/t/' + id;
     if (!b.TOPICS[id]) return pageNotFound();
     if (!run || !run.ids.length) { location.replace(back); return; }
-    const Q = b.practice(run.ids, run.seed); const st = ACP.examState('python', key); if (!st) markSeen(Q);
+    const Q = b.practice(run.ids, run.seed); const st = ACP.examState('python', key); if (!st) markSeen('python', Q);
     cleanup = ACP.renderExam(main(), {
       subj: sub, key, label: t('hyTopicQuiz', { t: L(b.TOPICS[id]) }), questions: Q, minutes: null, mode: st ? st.mode : 'practice',
       onRecord: wrongRecorder('python', Q), onCheck: wrongChecker('python', Q), countScore: true, bestKey: key, backHash: back, backLabel: t('mathBack'),
       retakeLabel: t('hyAnotherSet'),
-      onRetake: () => { leave(); ACP.store.set('python-run-' + key, { ids: leastSeen(b.inTopic(id), 10).map(q => q.id), seed: newSeed() }); ACP.store.del('exam-python-' + key); route(); }
+      onRetake: () => { leave(); ACP.store.set('python-run-' + key, { ids: leastSeen('python', b.inTopic(id), 10).map(q => q.id), seed: newSeed() }); ACP.store.del('exam-python-' + key); route(); }
     });
   }
   /* ---------- Intro to CS (C): mock papers, theory + quiz per topic, mistakes, number converter, memory pictures ---------- */
@@ -683,7 +686,7 @@
   }
   function pageCPaper(sub, v) {
     const settings = ACP.settings(); const mode = (settings.modes || {}).c || sub.defaultMode;
-    const st = ACP.examState('c', v); const Q = cDecorate(cBank().paper(v));
+    const st = ACP.examState('c', v); const Q = cDecorate(cBank().paper(v)); if (!st) markSeen('c', Q);
     cleanup = ACP.renderExam(main(), {
       subj: sub, key: v, variant: v, label: t('variantN', { v }) + (v === 1 ? ' · ' + t('cTemplate') : v > 40 ? ' · ' + t('mathSeed', { s: v }) : ''), questions: Q, minutes: st && st.end == null ? null : cBank().MINUTES,
       mode: st ? st.mode : mode, typeset: true, notice: cRules(), onRecord: cRecord(Q), onCheck: cCheck(Q), topicHref: tp => '#/c/t/' + tp,
@@ -714,20 +717,20 @@
       </div></div>`;
     ACP.typeset(main());
     document.getElementById('qStart').addEventListener('click', () => {
-      const r = ACP.rng(newSeed()); const ids = ACP.shuffle(items.map(q => q.id), r).slice(0, 12);
+      const ids = leastSeen('c', items, 12).map(q => q.id);
       ACP.store.set('c-run-t-' + id, { ids, seed: newSeed() }); ACP.store.del('exam-c-t-' + id); location.hash = `#/c/t/${id}/quiz`;
     });
   }
   function pageCQuiz(sub, key, back, label) {
     const bank = cBank(); const run = ACP.store.get('c-run-' + key, null);
     if (!run || !run.ids.length) { location.replace(back); return; }
-    const Q = cDecorate(bank.practice(run.ids, run.seed)); const st = ACP.examState('c', key);
+    const Q = cDecorate(bank.practice(run.ids, run.seed)); const st = ACP.examState('c', key); if (!st) markSeen('c', Q);
     const topic = key.startsWith('t-') ? key.slice(2) : null;
     cleanup = ACP.renderExam(main(), {
       subj: sub, key, label, questions: Q, minutes: null, mode: st ? st.mode : 'practice', typeset: true, notice: cRules(), onRecord: cRecord(Q), onCheck: cCheck(Q),
       countScore: true, bestKey: topic ? 't-' + topic : null, backHash: back, backLabel: t('mathBack'), topicHref: tp => '#/c/t/' + tp,
       retakeLabel: t('hyAnotherSet'),
-      onRetake: () => { leave(); const ids = topic ? ACP.shuffle(bank.inTopic(topic).map(q => q.id), ACP.rng(newSeed())).slice(0, 12) : cWrong().filter(id => bank.byId[id]).slice(0, 20);
+      onRetake: () => { leave(); const ids = topic ? leastSeen('c', bank.inTopic(topic), 12).map(q => q.id) : cWrong().filter(id => bank.byId[id]).slice(0, 20);
         if (!ids.length) { ACP.toast(t('mathNoMistakes')); location.hash = back; return; }
         ACP.store.set('c-run-' + key, { ids, seed: newSeed() }); ACP.store.del('exam-c-' + key); route(); }
     });
@@ -779,7 +782,7 @@
   }
   function pageWebPaper(sub, v) {
     const settings = ACP.settings(); const mode = (settings.modes || {}).web || sub.defaultMode;
-    const st = ACP.examState('web', v); const Q = wBank().paper(v);
+    const st = ACP.examState('web', v); const Q = wBank().paper(v); if (!st) markSeen('web', Q);
     cleanup = ACP.renderExam(main(), {
       subj: sub, key: v, variant: v, label: t('variantN', { v }) + (v > 40 ? ' · ' + t('mathSeed', { s: v }) : ''), questions: Q, minutes: st && st.end == null ? null : wBank().MINUTES,
       mode: st ? st.mode : mode, notice: wRules(), onRecord: wRecord(Q), onCheck: wCheck(Q), topicHref: tp => '#/web/t/' + tp,
@@ -808,20 +811,20 @@
           <div class="page-actions"><button type="button" class="btn btn-primary btn-large" id="qStart">${esc(t('hyStart'))}${ACP.icon('right')}</button></div></aside>
       </div></div>`;
     document.getElementById('qStart').addEventListener('click', () => {
-      const r = ACP.rng(newSeed()); const ids = ACP.shuffle(items.map(q => q.id), r).slice(0, 12);
+      const ids = leastSeen('web', items, 12).map(q => q.id);
       ACP.store.set('web-run-t-' + id, { ids, seed: newSeed() }); ACP.store.del('exam-web-t-' + id); location.hash = `#/web/t/${id}/quiz`;
     });
   }
   function pageWebQuiz(sub, key, back, label) {
     const bank = wBank(); const run = ACP.store.get('web-run-' + key, null);
     if (!run || !run.ids.length) { location.replace(back); return; }
-    const Q = bank.practice(run.ids, run.seed); const st = ACP.examState('web', key);
+    const Q = bank.practice(run.ids, run.seed); const st = ACP.examState('web', key); if (!st) markSeen('web', Q);
     const topic = key.startsWith('t-') ? key.slice(2) : null;
     cleanup = ACP.renderExam(main(), {
       subj: sub, key, label, questions: Q, minutes: null, mode: st ? st.mode : 'practice', notice: wRules(), onRecord: wRecord(Q), onCheck: wCheck(Q),
       countScore: true, bestKey: topic ? 't-' + topic : null, backHash: back, backLabel: t('mathBack'), topicHref: tp => '#/web/t/' + tp,
       retakeLabel: t('hyAnotherSet'),
-      onRetake: () => { leave(); const ids = topic ? ACP.shuffle(bank.inTopic(topic).map(q => q.id), ACP.rng(newSeed())).slice(0, 12) : wWrong().filter(id => bank.byId[id]).slice(0, 20);
+      onRetake: () => { leave(); const ids = topic ? leastSeen('web', bank.inTopic(topic), 12).map(q => q.id) : wWrong().filter(id => bank.byId[id]).slice(0, 20);
         if (!ids.length) { ACP.toast(t('mathNoMistakes')); location.hash = back; return; }
         ACP.store.set('web-run-' + key, { ids, seed: newSeed() }); ACP.store.del('exam-web-' + key); route(); }
     });
@@ -1323,7 +1326,7 @@
       else if (k === 'settings' && v && typeof v === 'object') { const s = ACP.settings(); ACP.saveSettings({ name: s.name || v.name || '', subjects: Array.from(new Set((s.subjects || []).concat(v.subjects || []))), group: s.group || v.group || null }); }
       else if (/-wrong$/.test(k) && Array.isArray(v)) ACP.store.set(k, Array.from(new Set((Array.isArray(mine) ? mine : []).concat(v))));
       else if (k === 'plan' && v && typeof v === 'object' && !Array.isArray(v)) ACP.store.set('plan', Object.assign({}, v, mine || {}));
-      else if ((k === 'daily' || k === 'python-seen') && v && typeof v === 'object') { const d = Object.assign({}, mine || {}); Object.keys(v).forEach(day => { d[day] = Math.max(d[day] || 0, +v[day] || 0); }); ACP.store.set('daily', d); }
+      else if ((k === 'daily' || /-seen$/.test(k)) && v && typeof v === 'object') { const d = Object.assign({}, mine || {}); Object.keys(v).forEach(day => { d[day] = Math.max(d[day] || 0, +v[day] || 0); }); ACP.store.set('daily', d); }
       else if (k === 'cards' && v && typeof v === 'object') { const c = Object.assign({}, v, mine || {}); Object.keys(v).forEach(id => { if (mine && mine[id] && v[id] && (v[id].t || 0) > (mine[id].t || 0)) c[id] = v[id]; }); ACP.store.set('cards', c); }
       else if (mine == null) ACP.store.set(k, v);
     });
