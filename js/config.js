@@ -5,5 +5,5 @@
 ACP.CLOUD = {
   url: 'https://rwhqagombgoxbcdwghit.supabase.co',
   key: 'sb_publishable_nI0ag90qz7jbIM8225hpJw_V4nbJltA',
-  google: false
+  google: true
 };
