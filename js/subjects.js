@@ -37,7 +37,7 @@
       },
       // lessons per topic (data/python-lessons.js): ids and topics added to the paper's questions, the selection is untouched
       get topics() { const b = ACP.banks.pylessons; return b ? b.TOPICS : {}; },
-      bestLabel(key) { const b = ACP.banks.pylessons; if (/^t-/.test(key) && b && b.TOPICS[key.slice(2)]) return ACP.L(b.TOPICS[key.slice(2)]); return ACP.t('variantN', { v: key }); }
+      bestLabel(key) { const b = ACP.banks.pylessons; if (/^t-/.test(key) && b && b.TOPICS[key.slice(2)]) return ACP.L(b.TOPICS[key.slice(2)]); if (key === 'fresh') return ACP.t('pyFreshLabel'); return ACP.t('variantN', { v: key }); }
     },
     {
       id: 'os', name: { hy: 'Օպերացիոն համակարգեր', en: 'Operating Systems' }, short: { hy: 'ՕՀ', en: 'OS' }, cat: 'applied', ready: true, kind: 'exam',

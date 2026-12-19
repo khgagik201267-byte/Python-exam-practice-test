@@ -7,7 +7,7 @@ Plain HTML, CSS and JavaScript: no build step, no server code, no tracking. Prog
 
 | Subject | What you get |
 |---|---|
-| Python | 40 variants × 20 questions, 90 minutes. The same variants as the old `pyexam.html`, which still works. Program and Debug questions have a **Run** button (real Python 3.13 in the browser). Lessons: theory and a quiz for 8 topics, made of the final's own questions. |
+| Python | 40 variants × 20 questions, 90 minutes. The same variants as the old `pyexam.html`, which still works. Program and Debug questions have a **Run** button (real Python 3.13 in the browser). Lessons: theory and a quiz for 8 topics, made of the final's own questions. **New paper without repeats** (`#/python/fresh`): same structure, built from the questions the student has seen least (`acp-python-seen`); topic quizzes pick the same way. Variants 1–40 are unchanged, so they share questions. |
 | Operating Systems | 40 variants × 10 questions (multiple choice, short answer, a problem, a task in a simulated terminal), 90 minutes, Armenian or English. |
 | Armenian (Հայոց լեզու) | Spelling from the textbook exercises: 14 topics, each with a rule card and a quiz, plus a mixed test (10–40 questions, optional timer). |
 | Mathematics | Mock final, 20 questions × 100 points, 90 or 75 minutes, Armenian or English. Part I stereometry (10 true/false × 2, 2 multiple choice × 5, one section problem × 20 split into build / figure / length / area or perimeter), Part II algebra (4 multiple choice × 5, 3 open exercises × 10). 40 fixed variants plus any seed (`#/math/1234`). A theory page and a 12-question practice for each lesson, a step-by-step "how to solve a section problem" page, a mistakes list and a score chart. |
