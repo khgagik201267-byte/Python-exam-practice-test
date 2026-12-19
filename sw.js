@@ -1,10 +1,10 @@
 /* ACT Practise offline support. The site's own files: network first (so a new version shows at once),
    the saved copy when offline. Fonts and KaTeX from their CDNs: the saved copy first, refreshed in the background.
    Python (Pyodide) and the C compiler are not stored here: Run needs the internet. */
-const CACHE = 'acp-v3';
+const CACHE = 'acp-v4';
 const CORE = ['./', './index.html', './css/style.css', './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-180.png',
   './js/core.js', './js/i18n.js', './js/terminal.js', './js/pyrun.js', './js/crun.js', './js/mathkit.js', './js/engine.js', './js/subjects.js', './js/app.js',
-  './data/python.js', './data/python-lessons.js', './data/os.js', './data/armenian.js', './data/math-geo.js', './data/math-alg.js', './data/math.js', './data/physics.js', './data/c.js', './data/web.js'];
+  './data/python.js', './data/python-extra.js', './data/python-lessons.js', './data/os.js', './data/armenian.js', './data/math-geo.js', './data/math-alg.js', './data/math.js', './data/physics.js', './data/c.js', './data/web.js'];
 const CDN = /^https:\/\/(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net\/npm\/katex@)/;
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });

@@ -168,3 +168,14 @@ The topics come from the teacher's "Exam prep" list (q.txt) and homework (spinne
 | The project (CS-10C, 24 Dec) | — | From the user; no practice needed (the user, 19 Dec). |
 | Slips in the notes | lessons | `@keyframe` → `@keyframes`, `san-serif` → `sans-serif`, "z-index: 0 (default)" → the default is `auto`. The site teaches the correct forms and says so. |
 | JavaScript | — | The notes are HTML + CSS; only the homework's `classList.toggle` appears (one read-the-code question). |
+
+# Python: extra questions (19 Dec)
+
+A user reported repeating questions. No paper repeats a question inside itself, but the 40 variants draw 20 of the
+same 85 teacher questions (two variants share about 5). The variants stay unchanged (identical to `pyexam.html`).
+
+| What | Note |
+|---|---|
+| New paper without repeats | `#/python/fresh`: same structure (4 MC, 8 theory, 5 programs, 3 debug, 100 points, 90 min), least-seen questions first. |
+| 87 extra questions | `data/python-extra.js`, **written for the site, not from the teacher's set** (the user asked for them, 19 Dec): MC 37, theory 20, programs 17, debug 13. Same topics as the lessons; nothing outside the teacher's topics (no list comprehensions, classes). Marked "Extra question (not from the teacher's set)" in the feedback. |
+| Checked | Every MC output, program and debug fix was run with Python 3 (`tests/python-extra.sh`); each buggy debug code fails the same check. Theory model answers were checked by hand: worth a look by the teacher. |

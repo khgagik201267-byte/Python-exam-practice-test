@@ -30,6 +30,14 @@
     const item = Object.assign({}, q, { id, topic: MAP[kind][i], type: q.t, section: q.t, lang: 'py', mono: q.t === 'mc' });
     ALL.push(item); byId[id] = item; byKey[keyOf(q)] = item;
   }));
+  /* Extra questions (data/python-extra.js), written in the same style but not from the teacher's set: ids xmc-0, xopen-0, ...
+     They are never in variants 1-40; the new paper, topic quizzes and flashcards use them. */
+  const X = ACP.banks.pyextra, XSRC = T('Լրացուցիչ հարց (ոչ դասախոսի հարցաշարից)', 'Extra question (not from the teacher’s set)');
+  if (X) Object.keys(ARR).forEach(kind => (X[kind] || []).forEach((q, i) => {
+    const id = 'x' + kind + '-' + i;
+    const item = Object.assign({}, q, { id, xtra: true, srcLine: XSRC, type: q.t, section: q.t, lang: 'py', mono: q.t === 'mc' });
+    ALL.push(item); byId[id] = item;
+  }));
   const inTopic = tp => ALL.filter(q => q.topic === tp);
   /* id and topic for a question of a paper (the paper's own object, options possibly in another order) */
   const tag = q => { const x = byKey[keyOf(q)]; return x ? { id: x.id, topic: x.topic } : {}; };

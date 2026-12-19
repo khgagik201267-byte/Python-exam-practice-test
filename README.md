@@ -7,7 +7,7 @@ Plain HTML, CSS and JavaScript: no build step, no server code, no tracking. Prog
 
 | Subject | What you get |
 |---|---|
-| Python | 40 variants × 20 questions, 90 minutes. The same variants as the old `pyexam.html`, which still works. Program and Debug questions have a **Run** button (real Python 3.13 in the browser). Lessons: theory and a quiz for 8 topics, made of the final's own questions. **New paper without repeats** (`#/python/fresh`): same structure, built from the questions the student has seen least (`acp-python-seen`); topic quizzes pick the same way. Variants 1–40 are unchanged, so they share questions. |
+| Python | 40 variants × 20 questions, 90 minutes. The same variants as the old `pyexam.html`, which still works. Program and Debug questions have a **Run** button (real Python 3.13 in the browser). Lessons: theory and a quiz for 8 topics, made of the final's own questions. **New paper without repeats** (`#/python/fresh`): same structure, built from the questions the student has seen least (`acp-python-seen`); topic quizzes pick the same way. Variants 1–40 are unchanged, so they share questions. 87 **extra questions** (`data/python-extra.js`, written in the teacher's style, not from the teacher's set, marked "Extra question" in the feedback) are used only by the new paper, topic quizzes and flashcards; every output, program and fix is run with Python 3 by `tests/python-extra.sh`. |
 | Operating Systems | 40 variants × 10 questions (multiple choice, short answer, a problem, a task in a simulated terminal), 90 minutes, Armenian or English. |
 | Armenian (Հայոց լեզու) | Spelling from the textbook exercises: 14 topics, each with a rule card and a quiz, plus a mixed test (10–40 questions, optional timer). |
 | Mathematics | Mock final, 20 questions × 100 points, 90 or 75 minutes, Armenian or English. Part I stereometry (10 true/false × 2, 2 multiple choice × 5, one section problem × 20 split into build / figure / length / area or perimeter), Part II algebra (4 multiple choice × 5, 3 open exercises × 10). 40 fixed variants plus any seed (`#/math/1234`). A theory page and a 12-question practice for each lesson, a step-by-step "how to solve a section problem" page, a mistakes list and a score chart. |
@@ -40,6 +40,7 @@ sw.js               offline copy (service worker); manifest.webmanifest + icons/
 data/python-lessons.js  Python topics, theory and ids for the Python bank (data/python.js stays verbatim)
 data/web.js             Web App Development (HTML + CSS): questions, lessons, papers
 data/python.js      Python variants (the same as in pyexam.html)
+data/python-extra.js  87 extra Python questions in the same style (never in variants 1-40)
 data/os.js          OS question bank
 data/armenian.js    Armenian exercises, rule cards and quiz builder
 js/mathkit.js       Math answer checker, exact forms, 3D section geometry, SVG figures, KaTeX loader
@@ -211,7 +212,8 @@ sh tests/run.sh tests/os-bank.js js/engine.js data/os.js                      # 
 sh tests/run.sh tests/armenian-bank.js js/engine.js data/armenian.js          # every Armenian quiz adds up to 100; right = full marks, wrong = 0
 sh tests/math.sh                                                              # 200 Math papers have the exact structure and total 100; every answer is recomputed; KaTeX parses every formula
 sh tests/physics.sh                                                           # 200 Physics papers in the teacher's structure; every answer recomputed a second way; ±1% checker; problem-book answers; the sample's wording; KaTeX
-sh tests/run.sh tests/python-lessons.js js/engine.js data/python.js data/python-lessons.js js/subjects.js   # every Python question has a topic; 40 papers tagged, unchanged
+sh tests/run.sh tests/python-lessons.js js/engine.js data/python.js data/python-extra.js data/python-lessons.js js/subjects.js   # every Python question has a topic; 40 papers tagged, unchanged, no extra question in them
+sh tests/python-extra.sh                                                      # extra Python questions run with real Python 3
 sh tests/web.sh                                                               # Web: every question checked, 60 papers × 21 questions × 100 points, short-answer judging
 sh tests/c.sh                                                                 # 200 C papers in the template's structure; variant 1 = the template; Part A recomputed by hand-style steps; output checker; tests for every function; KaTeX
 ```

@@ -325,7 +325,7 @@
     switch (q.type) {
       case 'mc':
         return verdict(!s.answered ? 'none' : s.ok ? 'good' : 'bad', s.earned, s.max) +
-          (s.ok ? '' : `<p class="fb-answer">${esc(t('rightAnswer'))}: <b>${LETTERS[q.a]}</b> · <span class="${q.mono ? 'mono' : ''}">${esc(L(q.o[q.a]))}</span></p>`) + why;
+          (s.ok ? '' : `<p class="fb-answer">${esc(t('rightAnswer'))}: <b>${LETTERS[q.a]}</b> · <span class="${q.mono ? 'mono' : ''}">${esc(L(q.o[q.a]))}</span></p>`) + why + srcLine(q);
       case 'pick': {
         let h = verdict(!s.answered ? 'none' : s.ok ? 'good' : 'bad', s.earned, s.max);
         const right = q.o[q.vals.findIndex(v => hy(v) === hy(q.answer))];
@@ -361,6 +361,7 @@
         if (q.type === 'code') model = `<div class="fb-block"><h4>${esc(t('modelSolution'))}</h4><pre class="code"><code>${ACP.hl(q.ans, q.lang)}</code></pre>${runModel}${isWeb(q) ? webFrame(q.ans, t('webModelPreview')) : ''}${q.ex ? `<h4>${esc(t('explanation'))}</h4><p>${rich(L(q.ex))}</p>` : ''}</div>`;
         else model = `<div class="fb-block"><h4>${esc(t('fixedCode'))}</h4><pre class="code"><code>${ACP.hl(q.fix, q.lang)}</code></pre>${runModel}<h4>${esc(t('whatWrong'))}</h4><p>${rich(L(q.ans))}</p></div>`;
         if (q.extra) model += q.extra();
+        model += srcLine(q);
         if (!s.answered) return verdict('none', 0, s.max) + model;
         const m = st.marks[i]; const half = q.raw != null ? q.pts / 2 : Math.round(q.pts / 2);
         const head = m == null ? verdict('ask') : verdict(m === q.pts ? 'good' : m > 0 ? 'mid' : 'bad', m, q.pts);

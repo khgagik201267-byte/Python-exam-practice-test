@@ -562,7 +562,7 @@
     const st = ACP.examState('python', 'fresh'); const going = st && !st.done && ACP.store.get('python-run-fresh', null);
     const best = ACP.progress('python').best.fresh;
     return `<section class="block hy-mix" aria-labelledby="pfH"><div class="block-head"><h2 id="pfH">${esc(t('pyFresh'))}</h2>${best != null ? `<p class="block-note">${esc(t('colBest'))}: <b>${best}</b></p>` : ''}</div>
-      <p class="hy-mix-lead">${esc(t('pyFreshLead', { n }))}</p><p class="muted">${esc(t('pyFreshSeen', { s: seen, n }))}</p>
+      <p class="hy-mix-lead">${esc(t('pyFreshLead', { n }))}</p>${b.ALL.some(q => q.xtra) ? `<p class="hy-mix-lead">${esc(t('pyFreshExtra', { t: b.ALL.filter(q => !q.xtra).length, x: b.ALL.filter(q => q.xtra).length }))}</p>` : ''}<p class="muted">${esc(t('pyFreshSeen', { s: seen, n }))}</p>
       <div class="page-actions"><button type="button" class="btn btn-primary btn-large" id="pfStart">${esc(t('pyFreshStart'))}${ACP.icon('right')}</button>${going ? `<a class="btn" href="#/python/fresh">${esc(t('hyContinue'))}</a>` : ''}</div></section>`;
   }
   function startFresh() { ACP.store.set('python-run-fresh', newFreshRun()); ACP.store.del('exam-python-fresh'); }
