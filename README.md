@@ -41,6 +41,10 @@ data/python-lessons.js  Python topics, theory and ids for the Python bank (data/
 data/web.js             Web App Development (HTML + CSS): questions, lessons, papers
 data/python.js      Python variants (the same as in pyexam.html)
 data/python-extra.js  87 extra Python questions in the same style (never in variants 1-40)
+js/config.js        Supabase URL + public key for accounts (empty = no accounts)
+js/cloud.js         accounts: sign-in, syncing, teacher/admin queries (loaded only when configured)
+supabase/schema.sql database tables and access rules for accounts
+docs/ACCOUNTS-SETUP.md  how to turn accounts on
 data/os.js          OS question bank
 data/armenian.js    Armenian exercises, rule cards and quiz builder
 js/mathkit.js       Math answer checker, exact forms, 3D section geometry, SVG figures, KaTeX loader
@@ -159,6 +163,23 @@ Where the notes had a slip (`@keyframe`, `san-serif`, "z-index 0 default") the l
 Results stay in the browser (`localStorage`, keys `acp-…`). On the home page each recent result has a × button:
 it deletes that result from this device (its best score is recalculated, and a finished paper starts fresh).
 Topic quizzes keep their best score under `t-<topic>`, papers under the variant number.
+
+## Accounts (optional)
+
+Off until `js/config.js` has a Supabase URL and key: see [docs/ACCOUNTS-SETUP.md](docs/ACCOUNTS-SETUP.md).
+When on, a **Sign in** button appears in the header (`#/account`). The site still works fully without an account.
+
+- **Sign in** with Google or email + password; password reset by email.
+- **Sync:** after sign-in the device's progress is merged with the account's copy (the same data as the backup file,
+  without unfinished papers) and pushed back a few seconds after each change. Every submitted paper or quiz is also stored
+  as a row for the teacher. A result the student deletes disappears from their devices, but the teacher and admin still
+  see it, marked "deleted by the student".
+- **Teacher panel** (`#/teacher`): the students of the teacher's groups, last activity, results, average,
+  this week's practice and weakest topic. Click a student for each subject, weak topics, practice by day and every result.
+- **Admin panel** (`#/admin`): every account. The admin sets the role (student / teacher / admin), a student's group,
+  and a teacher's groups.
+- **Who sees what** is enforced by the database's row level security (`supabase/schema.sql`), not by the page.
+- Signing out asks whether to also remove the account's progress from the device (for shared computers).
 
 ## Add a question
 

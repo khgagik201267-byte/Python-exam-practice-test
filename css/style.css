@@ -894,6 +894,58 @@ html[data-text="xl"] body { zoom: 1.25; }
 
 /* Code shows the characters the student types: <= stays <=, == stays == (no font ligatures).
    Last in the file because the font shorthand above resets font-variant-ligatures. */
+/* ---------- accounts, teacher and admin panels ---------- */
+.tool-acc { display: inline-flex; gap: 6px; align-items: center; font-size: .875rem; font-weight: 600; border-color: var(--rule); }
+.tool-acc .acc-name { max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 520px) { .tool-acc .acc-name { display: none; } }
+.acc-form { display: grid; gap: 14px; max-width: 26rem; }
+.acc-form h2 { margin: 0; }
+.acc-field { display: grid; gap: 6px; font-size: .875rem; color: var(--ink-2); }
+.acc-field input, .acc-field select, .a-search input { min-height: 42px; padding: 8px 12px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--sheet); color: var(--ink); font: inherit; font-size: 1rem; }
+.acc-field input:focus-visible, .acc-field select:focus-visible, .a-search input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.acc-google { justify-content: center; background: var(--sheet); }
+.g-mark { width: 18px; height: 18px; }
+.acc-or { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--ink-3); font-size: .8125rem; }
+.acc-or::before, .acc-or::after { content: ""; flex: 1; border-top: 1px solid var(--rule); }
+.acc-switch { margin: 0; color: var(--ink-2); font-size: .9375rem; }
+.linkish { background: none; border: 0; padding: 0; color: var(--navy); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.acc-card .block-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.acc-card .acc-form { margin: 14px 0; }
+.acc-sync { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; color: var(--ink-2); font-size: .9375rem; }
+.acc-privacy summary { cursor: pointer; font-weight: 600; }
+.acc-privacy p { color: var(--ink-2); max-width: 60ch; }
+.tag.role-teacher { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, transparent); }
+.tag.role-admin { color: var(--pen); border-color: color-mix(in srgb, var(--pen) 45%, transparent); }
+.t-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 6px 0 14px; }
+.t-bar p { margin: 0; }
+.wk { display: inline-flex; gap: 4px; vertical-align: middle; }
+.wk-d { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--rule-2); }
+.wk-d.is-some { border-color: var(--good); border-style: dashed; }
+.wk-d.is-met { background: var(--good); border-color: var(--good); }
+.t-weak { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.t-weak li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 3em; gap: 12px; align-items: center; }
+.t-bar-o { height: 8px; border-radius: 4px; background: var(--rule); overflow: hidden; }
+.t-bar-o span { display: block; height: 100%; background: var(--pen); }
+.t-weak b { text-align: right; font-variant-numeric: tabular-nums; }
+.t-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; align-items: end; height: 150px; }
+.t-days li { display: grid; grid-template-rows: 1fr auto auto; height: 100%; text-align: center; font-size: .6875rem; color: var(--ink-3); }
+.t-day-b { align-self: end; background: var(--navy); border-radius: 3px 3px 0 0; min-height: 1px; }
+.t-day-n { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.t-day-d { white-space: nowrap; overflow: hidden; }
+tr.is-deleted td { color: var(--ink-3); }
+tr.is-deleted td b { text-decoration: line-through; }
+.a-mail { display: block; font-weight: 400; color: var(--ink-3); font-size: .8125rem; overflow-wrap: anywhere; }
+.a-table select { min-height: 34px; padding: 2px 8px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--sheet); color: var(--ink); font: inherit; }
+.a-tg { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.a-chk { display: inline-flex; gap: 4px; align-items: center; font-size: .875rem; white-space: nowrap; }
+.a-search { flex-direction: column; align-items: stretch; }
+@media (max-width: 640px) { .t-weak li { grid-template-columns: minmax(0, 1fr) 70px 3em; } .t-day-d { display: none; } }
+
+@media (max-width: 760px) {
+  .t-table td[data-label]::before, .a-table td[data-label]::before { content: attr(data-label) ": "; color: var(--ink-3); }
+  .t-table td[data-label], .a-table td[data-label] { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+}
+
 code, pre, pre *, .mono, .code, .answer-line, textarea.answer { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
 
 /* Long Armenian words must wrap on a 320 px phone instead of pushing the page sideways. */

@@ -179,3 +179,12 @@ same 85 teacher questions (two variants share about 5). The variants stay unchan
 | New paper without repeats | `#/python/fresh`: same structure (4 MC, 8 theory, 5 programs, 3 debug, 100 points, 90 min), least-seen questions first. |
 | 87 extra questions | `data/python-extra.js`, **written for the site, not from the teacher's set** (the user asked for them, 19 Dec): MC 37, theory 20, programs 17, debug 13. Same topics as the lessons; nothing outside the teacher's topics (no list comprehensions, classes). Marked "Extra question (not from the teacher's set)" in the feedback. |
 | Checked | Every MC output, program and debug fix was run with Python 3 (`tests/python-extra.sh`); each buggy debug code fails the same check. Theory model answers were checked by hand: worth a look by the teacher. |
+
+# Accounts (19 Dec): to finish on your side
+
+| What | Note |
+|---|---|
+| Supabase project | Not created yet: follow `docs/ACCOUNTS-SETUP.md`, then send the Project URL and the anon/publishable key (never the service_role key). |
+| Google sign-in | Needs a Google Cloud OAuth client (steps in the guide). Until then the Google button shows "provider is not enabled". |
+| First admin | One SQL line after you sign up (in the guide). |
+| Tested | The whole flow (sign-up, sync, delete → kept for the teacher, sign-out/in, teacher and admin panels, a student blocked from the panels, a teacher blocked from other groups) was tested against a fake Supabase in the browser. The real database rules are in `supabase/schema.sql` (syntax checked with a PostgreSQL parser) and must be tried once on the real project. |

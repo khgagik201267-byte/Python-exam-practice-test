@@ -19,7 +19,7 @@
     const set = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
     set('brandSub', esc(t('appSub')));
     set('skipLink', esc(t('skip')));
-    set('footText', esc(t('footer')));
+    set('footText', esc(t(ACP.cloud && ACP.cloud.status === 'in' ? 'footerCloud' : 'footer')));
     set('footDev', `${esc(t('devBy'))} · <a href="${ACP.AUTHOR.github}" rel="noopener" target="_blank">GitHub</a> · <button type="button" class="foot-link" data-keys>${esc(t('keysTitle'))} <kbd>?</kbd></button>`);
     const lb = document.getElementById('langBtn'); lb.textContent = t('langSwitch'); lb.setAttribute('aria-label', t('langSwitchLabel')); lb.lang = ACP.lang() === 'hy' ? 'en' : 'hy';
     const th = s.theme; const tb = document.getElementById('themeBtn');
@@ -27,6 +27,7 @@
     tb.setAttribute('aria-label', t('themeLabel') + ': ' + t(th === 'dark' ? 'themeDark' : th === 'light' ? 'themeLight' : 'themeSystem'));
     tb.title = tb.getAttribute('aria-label');
     const sb = document.getElementById('setBtn'); sb.innerHTML = ACP.icon('gear'); sb.setAttribute('aria-label', t('navSettings')); sb.title = t('navSettings');
+    accChrome();
   }
 
   /* ---------- small building blocks ---------- */
@@ -135,6 +136,7 @@
   function deleteAttempt(subj, start) {
     const p = ACP.progress(subj); const a = p.attempts.find(x => x.start === start); if (!a) return;
     p.attempts = p.attempts.filter(x => x.start !== start);
+    ACP.store.set('gone', (ACP.store.get('gone', []) || []).concat(subj + '|' + start).slice(-2000)); // other devices drop it too; the teacher still sees it
     // which best score an attempt counts towards (older attempts did not store it)
     const bestKeyOf = x => x.bk != null ? x.bk : subj === 'armenian' ? String(x.key).replace(/^t-/, '') : String(x.key);
     const bk = bestKeyOf(a);
@@ -1037,7 +1039,7 @@
     const cur = ACP.settings().group || '';
     return `<label class="grp-pick"><span>${esc(t('calGroup'))}</span><select id="${id}"><option value=""${cur ? '' : ' selected'}>${esc(t('calPick'))}</option>${Object.keys(ACP.GROUPS).map(g => `<option value="${esc(g)}"${cur === g ? ' selected' : ''}>${esc(g)}</option>`).join('')}<option value="other"${cur === 'other' ? ' selected' : ''}>${esc(t('calOther'))}</option></select></label>`;
   }
-  function bindGroup(id, after) { const el = document.getElementById(id); if (el) el.addEventListener('change', () => { ACP.saveSettings({ group: el.value || null }); ACP.toast(t('saved')); after(); }); }
+  function bindGroup(id, after) { const el = document.getElementById(id); if (el) el.addEventListener('change', () => { ACP.saveSettings({ group: el.value || null }); if (ACP.cloud && ACP.cloud.status === 'in') ACP.cloud.saveProfile({ grp: el.value || null }).catch(() => {}); ACP.toast(t('saved')); after(); }); }
   const kindLine = e => [e.k ? t('calK_' + e.k) : '', e.h ? t(e.h === 1 ? 'calHour1' : 'calHour', { h: e.h }) : ''].filter(Boolean).join(' · ');
   function calendarHTML() {
     const g = ACP.settings().group;
@@ -1270,6 +1272,7 @@
     main().innerHTML = `<div class="page page-narrow">
       ${crumbs([[t('navHome'), '#/'], [t('settings')]])}
       <header class="page-head"><h1 tabindex="-1">${esc(t('settings'))}</h1></header>
+      ${cloudOn() ? `<section class="block set-row"><h2>${esc(t('accTitle'))}</h2><a class="btn" href="#/account">${ACP.icon('user')}${esc(ACP.cloud.status === 'in' ? ((ACP.cloud.profile && ACP.cloud.profile.name) || t('accTitle')) : t('accSignIn'))}</a></section>` : ''}
       <section class="block set-row"><h2>${esc(t('sLanguage'))}</h2>${seg('lang', [['hy', 'Հայերեն'], ['en', 'English']], s.lang)}</section>
       <section class="block set-row"><h2>${esc(t('sTheme'))}</h2>${seg('theme', [['system', t('themeSystem')], ['light', t('themeLight')], ['dark', t('themeDark')]], s.theme)}</section>
       <section class="block set-row" id="goal"><h2>${esc(t('goalTitle'))}</h2>${seg('goal', ACP.GOALS.map(g => [String(g), g ? t('goalN', { n: g }) : t('goalOff')]), String(ACP.goal()))}</section>
@@ -1283,7 +1286,7 @@
         <p class="muted">${esc(t('instOffline'))}</p></section>
       <section class="block about" aria-labelledby="abH"><h2 id="abH">${esc(t('about'))}</h2>
         <p>${esc(t('devBy'))}</p>
-        <p class="muted">${esc(t('aboutLead'))}</p>
+        <p class="muted">${esc(t(cloudOn() ? 'aboutLeadCloud' : 'aboutLead'))}</p>
         <div class="btn-row"><a class="btn" href="${ACP.AUTHOR.github}" rel="noopener" target="_blank">${ACP.icon('code')}${esc(t('ghProfile'))}</a><a class="btn btn-quiet" href="${ACP.AUTHOR.repo}" rel="noopener" target="_blank">${esc(t('ghRepo'))}</a></div></section>
       <section class="block" id="data"><h2>${esc(t('sData'))}</h2><p class="muted">${esc(t('sDataLead'))}</p>
         <div class="btn-row"><button type="button" class="btn" id="expBtn">${ACP.icon('download')}${esc(t('export'))}</button>
@@ -1299,7 +1302,7 @@
     const ib = document.getElementById('instBtn'); if (ib) ib.addEventListener('click', async () => { const e = installEvt; installEvt = null; if (!e) return; e.prompt(); try { await e.userChoice; } catch (err) {} route({ keep: true }); });
     if (/#goal$/.test(location.hash)) { const d = document.getElementById('goal'); if (d) setTimeout(() => d.scrollIntoView({ block: 'center' }), 0); }
     if (/#data$/.test(location.hash)) { const d = document.getElementById('data'); if (d) setTimeout(() => d.scrollIntoView({ block: 'start' }), 0); }
-    const nm = document.getElementById('sName'); nm.addEventListener('input', () => ACP.saveSettings({ name: nm.value.trim() }));
+    const nm = document.getElementById('sName'); let nmT = null; nm.addEventListener('input', () => { ACP.saveSettings({ name: nm.value.trim() }); if (ACP.cloud && ACP.cloud.status === 'in') { clearTimeout(nmT); nmT = setTimeout(() => ACP.cloud.saveProfile({ name: nm.value.trim() }).then(accChrome).catch(() => {}), 800); } });
     bindSwitches(document.getElementById('setPick'), list => { ACP.saveSettings({ subjects: ACP.SUBJECTS.map(x => x.id).filter(id => list.includes(id)), known: ACP.SUBJECTS.map(x => x.id) }); ACP.toast(t('saved')); });
     document.getElementById('expBtn').addEventListener('click', () => {
       const data = {}; ACP.store.keys().forEach(k => { data[k] = ACP.store.get(k); });
@@ -1320,9 +1323,13 @@
   /* Import a backup without losing what is on this device: results are merged (best = the higher),
      mistake lists are joined, this device's language, theme and unfinished papers are kept. */
   function importData(data) {
+    // results deleted on another device stay deleted here
+    const gone = new Set((ACP.store.get('gone', []) || []).concat(Array.isArray(data.gone) ? data.gone : []));
+    if (gone.size) ACP.store.set('gone', Array.from(gone).slice(-2000));
     Object.entries(data).forEach(([k, v]) => {
+      if (k === 'gone') return;
       const mine = ACP.store.get(k, null);
-      if (k === 'progress' && v && typeof v === 'object') { const all = ACP.store.get('progress', {}); Object.keys(v).forEach(sub => { all[sub] = ACP.mergeProgress(all[sub], v[sub]); }); ACP.store.set('progress', all); }
+      if (k === 'progress' && v && typeof v === 'object') { const all = ACP.store.get('progress', {}); Object.keys(v).forEach(sub => { all[sub] = ACP.mergeProgress(all[sub], v[sub]); if (gone.size) all[sub].attempts = all[sub].attempts.filter(a => !gone.has(sub + '|' + a.start)); }); ACP.store.set('progress', all); }
       else if (k === 'settings' && v && typeof v === 'object') { const s = ACP.settings(); ACP.saveSettings({ name: s.name || v.name || '', subjects: Array.from(new Set((s.subjects || []).concat(v.subjects || []))), group: s.group || v.group || null }); }
       else if (/-wrong$/.test(k) && Array.isArray(v)) ACP.store.set(k, Array.from(new Set((Array.isArray(mine) ? mine : []).concat(v))));
       else if (k === 'plan' && v && typeof v === 'object' && !Array.isArray(v)) ACP.store.set('plan', Object.assign({}, v, mine || {}));
@@ -1333,6 +1340,205 @@
   }
   function pageNotFound() {
     main().innerHTML = `<div class="page page-narrow"><header class="page-head"><h1 tabindex="-1">${esc(t('notFound'))}</h1></header><p><a class="btn" href="#/">${esc(t('toHome'))}</a></p></div>`;
+  }
+
+  /* ---------- accounts (js/cloud.js; only when js/config.js is filled in) ---------- */
+  const CL = () => ACP.cloud;
+  const cloudOn = () => !!(ACP.cloud && ACP.cloud.configured);
+  const syncLine = () => { const c = CL(); return c.syncing ? t('accSyncing') : c.error ? t('accSyncErr', { e: c.error }) : c.lastSync ? t('accSynced', { t: c.lastSync.toLocaleTimeString(ACP.lang() === 'hy' ? 'hy-AM' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) }) : t('accNotSynced'); };
+  const roleTag = r => `<span class="tag role-${esc(r)}">${esc(t('accRole_' + r))}</span>`;
+  function accErr(e) { const m = String(e && e.message || e); ACP.toast(m, 'bad'); }
+  function pageAccount() {
+    const c = CL();
+    const head = `${crumbs([[t('navHome'), '#/'], [t('accTitle')]])}<header class="page-head"><h1 tabindex="-1">${esc(t('accTitle'))}</h1><p class="lead">${esc(t('accLead'))}</p></header>`;
+    const privacy = `<details class="block acc-privacy"><summary>${esc(t('accPrivacyTitle'))}</summary><p>${esc(t('accPrivacy'))}</p></details>`;
+    if (!cloudOn()) { main().innerHTML = `<div class="page page-narrow">${head}<p class="empty">${esc(t('accOff'))}</p></div>`; return; }
+    if (c.status === 'off' || c.status === 'loading') { main().innerHTML = `<div class="page page-narrow">${head}<p class="muted" role="status">${esc(t('accLoading'))}</p></div>`; c.load(); return; }
+    if (c.status === 'error') { main().innerHTML = `<div class="page page-narrow">${head}<p class="empty">${esc(t('accError', { e: c.error }))}</p></div>`; return; }
+    if (c.recovery && c.user) {
+      main().innerHTML = `<div class="page page-narrow">${head}<form class="block acc-form" id="accNew" novalidate><h2>${esc(t('accNewPass'))}</h2>
+        <label class="acc-field"><span>${esc(t('accNewPass'))}</span><input id="accP2" type="password" autocomplete="new-password" minlength="8" required></label>
+        <div class="btn-row"><button class="btn btn-primary" type="submit">${esc(t('accSetPass'))}</button></div></form></div>`;
+      document.getElementById('accNew').addEventListener('submit', async e => { e.preventDefault(); const p = document.getElementById('accP2').value; if (p.length < 8) { ACP.toast(t('accPassShort'), 'bad'); return; }
+        try { await c.setPassword(p); ACP.toast(t('accPassSaved'), 'good'); route({ keep: true }); } catch (err) { accErr(err); } });
+      return;
+    }
+    if (c.status === 'out') {
+      const mode = pageAccount.mode || 'in';
+      const form = mode === 'reset'
+        ? `<form class="block acc-form" id="accF" novalidate><h2>${esc(t('accForgot'))}</h2>
+            <label class="acc-field"><span>${esc(t('accEmail'))}</span><input id="accE" type="email" autocomplete="email" required></label>
+            <div class="btn-row"><button class="btn btn-primary" type="submit">${esc(t('accSendReset'))}</button><button class="btn btn-quiet" type="button" data-mode="in">${esc(t('accDoSignIn'))}</button></div></form>`
+        : `<form class="block acc-form" id="accF" novalidate><h2>${esc(t(mode === 'up' ? 'accDoSignUp' : 'accDoSignIn'))}</h2>
+            <button class="btn btn-large acc-google" type="button" id="accG">${googleMark()}${esc(t('accGoogle'))}</button>
+            <p class="acc-or"><span>${esc(t('accOr'))}</span></p>
+            ${mode === 'up' ? `<label class="acc-field"><span>${esc(t('accName'))}</span><input id="accN" type="text" autocomplete="name" required></label>` : ''}
+            <label class="acc-field"><span>${esc(t('accEmail'))}</span><input id="accE" type="email" autocomplete="email" required></label>
+            <label class="acc-field"><span>${esc(t('accPassword'))}</span><input id="accP" type="password" autocomplete="${mode === 'up' ? 'new-password' : 'current-password'}" minlength="8" required></label>
+            <div class="btn-row"><button class="btn btn-primary" type="submit">${esc(t(mode === 'up' ? 'accDoSignUp' : 'accDoSignIn'))}</button>
+              ${mode === 'in' ? `<button class="btn btn-quiet" type="button" data-mode="reset">${esc(t('accForgot'))}</button>` : ''}</div>
+            <p class="acc-switch">${esc(t(mode === 'up' ? 'accHave' : 'accHaveNo'))} <button class="linkish" type="button" data-mode="${mode === 'up' ? 'in' : 'up'}">${esc(t(mode === 'up' ? 'accDoSignIn' : 'accDoSignUp'))}</button></p></form>`;
+      main().innerHTML = `<div class="page page-narrow">${head}${form}${privacy}</div>`;
+      main().querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { pageAccount.mode = b.dataset.mode; pageAccount(); const f = document.getElementById('accE'); if (f) f.focus(); }));
+      const g = document.getElementById('accG'); if (g) g.addEventListener('click', async () => { try { await c.google(); } catch (err) { accErr(err); } });
+      document.getElementById('accF').addEventListener('submit', async e => {
+        e.preventDefault(); const btn = e.target.querySelector('[type="submit"]'); btn.disabled = true;
+        const email = document.getElementById('accE').value.trim(), pw = (document.getElementById('accP') || {}).value || '';
+        try {
+          if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error(t('accEmailBad'));
+          if (mode === 'reset') { await c.resetPassword(email); ACP.toast(t('accResetSent'), 'good'); pageAccount.mode = 'in'; pageAccount(); return; }
+          if (pw.length < 8) throw new Error(t('accPassShort'));
+          if (mode === 'up') { const name = document.getElementById('accN').value.trim(); if (!name) throw new Error(t('accNameNeed')); const r = await c.signUp(email, pw, name); if (r.confirm) { ACP.toast(t('accConfirm'), 'good'); pageAccount.mode = 'in'; pageAccount(); } }
+          else await c.signIn(email, pw);
+        } catch (err) { accErr(err); } finally { btn.disabled = false; }
+      });
+      return;
+    }
+    // signed in
+    const p = c.profile || {}; const role = p.role || 'student';
+    const grp = p.grp || ACP.settings().group || '';
+    main().innerHTML = `<div class="page page-narrow">${head}
+      <section class="block acc-card" aria-labelledby="accH"><div class="block-head"><h2 id="accH">${esc(p.name || t('accTitle'))}</h2>${roleTag(role)}</div>
+        <p class="muted">${esc(t('accSignedAs', { e: (c.user && c.user.email) || p.email || '' }))}</p>
+        <form id="accProf" class="acc-form" novalidate>
+          <label class="acc-field"><span>${esc(t('accName'))}</span><input id="accN" type="text" autocomplete="name" value="${esc(p.name || '')}"></label>
+          <label class="acc-field"><span>${esc(t('accGroup'))}</span><select id="accGrp"><option value="">${esc(t('accNoGroup'))}</option>${Object.keys(ACP.GROUPS).map(g => `<option value="${esc(g)}"${g === grp ? ' selected' : ''}>${esc(g)}</option>`).join('')}<option value="other"${grp === 'other' ? ' selected' : ''}>${esc(t('calOther'))}</option></select></label>
+          <div class="btn-row"><button class="btn btn-primary" type="submit">${esc(t('accSave'))}</button></div></form>
+        <p class="acc-sync"><span id="accSync" role="status">${esc(syncLine())}</span> <button class="btn btn-quiet btn-small" type="button" id="accSyncBtn">${esc(t('accSyncNow'))}</button></p>
+        ${c.isTeacher() || c.isAdmin() ? `<div class="btn-row">${c.isTeacher() ? `<a class="btn" href="#/teacher">${esc(t('accTeacherPanel'))}</a>` : ''}${c.isAdmin() ? `<a class="btn" href="#/admin">${esc(t('accAdminPanel'))}</a>` : ''}</div>` : ''}
+        <div class="btn-row"><button class="btn btn-danger" type="button" id="accOut">${esc(t('accSignOut'))}</button></div></section>
+      ${privacy}</div>`;
+    document.getElementById('accProf').addEventListener('submit', async e => { e.preventDefault();
+      try { await c.saveProfile({ name: document.getElementById('accN').value.trim(), grp: document.getElementById('accGrp').value || null }); ACP.toast(t('saved'), 'good'); chrome(); } catch (err) { accErr(err); } });
+    document.getElementById('accSyncBtn').addEventListener('click', () => c.syncNow());
+    document.getElementById('accOut').addEventListener('click', async () => { const clear = confirm(t('accSignOutClear'));
+      try { await c.signOut(clear); ACP.toast(t('accSignedOut')); pageAccount.mode = 'in'; location.hash = '#/'; route(); } catch (err) { accErr(err); } });
+  }
+  const googleMark = () => `<svg class="ico g-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.3H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1.1-3.7 1.1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.2a6.6 6.6 0 0 1 0-4.3V7.1H2.1a11 11 0 0 0 0 9.9z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>`;
+
+  /* Teacher panel: groups → students → one student. Numbers are worked out here from the rows the database returns. */
+  const subjName = id => { const s = ACP.subject(id); return s ? L(s.short || s.name) : id; };
+  const avg = l => l.length ? Math.round(l.reduce((a, x) => a + x, 0) / l.length) : null;
+  const dayKey = d => new Date(d).toISOString().slice(0, 10);
+  function weakOf(attempts, n) {
+    const by = {}; attempts.forEach(a => { if (!a.tp) return; Object.keys(a.tp).forEach(k => { const id = a.subj + '|' + k; const o = by[id] || (by[id] = { subj: a.subj, k, e: 0, m: 0 }); o.e += +a.tp[k][0] || 0; o.m += +a.tp[k][1] || 0; }); });
+    return Object.values(by).filter(o => o.m >= 4).map(o => Object.assign(o, { p: o.e / o.m })).filter(o => o.p < 0.85).sort((a, b) => a.p - b.p).slice(0, n);
+  }
+  const topicName = (subj, k) => { const s = ACP.subject(subj); const tp = s && s.topics; return tp && tp[k] ? L(tp[k].name || tp[k]) : k; };
+  function week(daily) { return Array.from({ length: 7 }, (_, j) => { const k = new Date(Date.parse(ACP.today()) - (6 - j) * 864e5).toISOString().slice(0, 10); return { k, n: (daily || {})[k] || 0 }; }); }
+  const weekHTML = (daily, goal) => `<span class="wk" aria-label="${esc(week(daily).map(d => d.k + ': ' + d.n).join(', '))}">${week(daily).map(d => `<span class="wk-d${d.n >= (goal || 20) ? ' is-met' : d.n ? ' is-some' : ''}" title="${esc(ACP.fmtDate(d.k + 'T12:00:00', true))}: ${d.n}"></span>`).join('')}</span>`;
+  function panelGate(c, admin) {
+    if (!cloudOn()) { pageNotFound(); return false; }
+    if (c.status === 'off' || c.status === 'loading') { main().innerHTML = `<div class="page"><p class="muted" role="status">${esc(t('accLoading'))}</p></div>`; c.load(); return false; }
+    if (c.status !== 'in') { main().innerHTML = `<div class="page page-narrow"><header class="page-head"><h1 tabindex="-1">${esc(t(admin ? 'aTitle' : 'tTitle'))}</h1></header><p><a class="btn btn-primary" href="#/account">${esc(t('accSignIn'))}</a></p></div>`; return false; }
+    if (admin ? !c.isAdmin() : !c.isTeacher()) { main().innerHTML = `<div class="page page-narrow"><header class="page-head"><h1 tabindex="-1">${esc(t(admin ? 'aTitle' : 'tTitle'))}</h1></header><p class="empty">${esc(t('tNoAccess'))}</p></div>`; return false; }
+    return true;
+  }
+  async function pageTeacher(grpArg) {
+    const c = CL(); if (!panelGate(c)) return;
+    const head = `${crumbs([[t('navHome'), '#/'], [t('accTitle'), '#/account'], [t('tTitle')]])}<header class="page-head"><h1 tabindex="-1">${esc(t('tTitle'))}</h1><p class="lead">${esc(t('tLead'))}</p></header>`;
+    main().innerHTML = `<div class="page">${head}<p class="muted" role="status">${esc(t('accLoading'))}</p></div>`;
+    const myHash = location.hash;
+    try {
+      const groups = await c.myGroups(); if (location.hash !== myHash) return;
+      if (!groups.length) { main().innerHTML = `<div class="page">${head}<p class="empty">${esc(t('tNoGroups'))}</p></div>`; return; }
+      const grp = groups.includes(grpArg) ? grpArg : (groups.includes(ACP.store.get('t-grp', '')) ? ACP.store.get('t-grp', '') : groups[0]);
+      ACP.store.set('t-grp', grp);
+      const d = await c.groupData(grp); if (location.hash !== myHash) return;
+      const dailyOf = {}; d.blobs.forEach(b => { dailyOf[b.user_id] = { daily: b.daily || {}, at: b.updated_at }; });
+      const rows = d.students.map(s => {
+        const at = d.attempts.filter(a => a.user_id === s.id), live = at.filter(a => !a.deleted_by_student);
+        const last = [at[0] && at[0].finished_at, dailyOf[s.id] && dailyOf[s.id].at].filter(Boolean).sort().pop();
+        const w = weakOf(at, 1)[0];
+        return `<tr><th scope="row"><a class="reg-link" href="#/teacher/s/${esc(s.id)}">${esc(s.name || s.email || '—')}</a></th>
+          <td data-label="${esc(t('tLast'))}">${last ? esc(ACP.fmtDate(last, true)) : `<span class="muted">${esc(t('tNever'))}</span>`}</td>
+          <td data-label="${esc(t('tPapers'))}" class="num">${live.length}${at.length > live.length ? ` <span class="muted" title="${esc(t('tDeleted'))}">+${at.length - live.length}</span>` : ''}</td>
+          <td data-label="${esc(t('tAvg'))}" class="num">${live.length ? `<b>${avg(live.slice(0, 5).map(a => a.score))}</b>` : '—'}</td>
+          <td data-label="${esc(t('tWeek'))}">${weekHTML(dailyOf[s.id] && dailyOf[s.id].daily)}</td>
+          <td data-label="${esc(t('tWeak'))}">${w ? `${esc(subjName(w.subj))} · ${esc(topicName(w.subj, w.k))} <span class="muted">${Math.round(w.p * 100)}%</span>` : '<span class="muted">—</span>'}</td></tr>`;
+      }).join('');
+      main().innerHTML = `<div class="page">${head}
+        <div class="t-bar">${groups.length > 1 ? `<label class="grp-pick"><span>${esc(t('accGroup'))}</span><select id="tGrp">${groups.map(g => `<option${g === grp ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select></label>` : `<p><b>${esc(grp)}</b></p>`}
+          <button class="btn btn-quiet btn-small" type="button" id="tRef">${esc(t('tRefresh'))}</button></div>
+        ${d.students.length ? `<table class="table register t-table"><thead><tr><th scope="col">${esc(t('tStudent'))}</th><th scope="col">${esc(t('tLast'))}</th><th scope="col" class="num">${esc(t('tPapers'))}</th><th scope="col" class="num">${esc(t('tAvg'))}</th><th scope="col">${esc(t('tWeek'))}</th><th scope="col">${esc(t('tWeak'))}</th></tr></thead><tbody>${rows}</tbody></table>` : `<p class="empty">${esc(t('tNoStudents'))}</p>`}
+      </div>`;
+      const sel = document.getElementById('tGrp'); if (sel) sel.addEventListener('change', () => pageTeacher(sel.value));
+      document.getElementById('tRef').addEventListener('click', () => pageTeacher(grp));
+    } catch (err) { main().innerHTML = `<div class="page">${head}<p class="empty">${esc(t('accError', { e: String(err && err.message || err) }))}</p></div>`; }
+  }
+  async function pageTeacherStudent(id) {
+    const c = CL(); if (!panelGate(c)) return;
+    const myHash = location.hash;
+    main().innerHTML = `<div class="page"><p class="muted" role="status">${esc(t('accLoading'))}</p></div>`;
+    try {
+      const d = await c.studentData(id); if (location.hash !== myHash) return;
+      if (!d.student) { pageNotFound(); return; }
+      const s = d.student, at = d.attempts, live = at.filter(a => !a.deleted_by_student);
+      const subs = Array.from(new Set(at.map(a => a.subj)));
+      const bySub = subs.map(sid => { const l = live.filter(a => a.subj === sid); return `<tr><th scope="row">${swatch(sid)}${esc(subjName(sid))}</th><td class="num">${l.length}</td><td class="num">${l.length ? Math.max.apply(null, l.map(a => a.score)) : '—'}</td><td class="num">${l.length ? avg(l.slice(0, 5).map(a => a.score)) : '—'}</td></tr>`; }).join('');
+      const weak = weakOf(at, 6);
+      const daily = d.blob && d.blob.daily || {};
+      const days = Array.from({ length: 14 }, (_, j) => { const k = new Date(Date.parse(ACP.today()) - (13 - j) * 864e5).toISOString().slice(0, 10); return { k, n: daily[k] || 0 }; });
+      const mx = Math.max(1, ...days.map(x => x.n));
+      main().innerHTML = `<div class="page">
+        ${crumbs([[t('navHome'), '#/'], [t('tTitle'), '#/teacher'], [s.name || s.email || '—']])}
+        <header class="page-head"><h1 tabindex="-1">${esc(s.name || s.email || '—')}</h1><p class="lead">${esc([s.grp, s.email].filter(Boolean).join(' · '))}</p></header>
+        <section class="block" aria-labelledby="tsS"><h2 id="tsS">${esc(t('tBySubject'))}</h2>${subs.length ? `<table class="table"><thead><tr><th scope="col">${esc(t('colSubject'))}</th><th scope="col" class="num">${esc(t('tPapers'))}</th><th scope="col" class="num">${esc(t('colBest'))}</th><th scope="col" class="num">${esc(t('tAvg'))}</th></tr></thead><tbody>${bySub}</tbody></table>` : `<p class="empty">${esc(t('recentEmpty'))}</p>`}</section>
+        <section class="block" aria-labelledby="tsW"><h2 id="tsW">${esc(t('tWeakTopics'))}</h2>${weak.length ? `<ol class="t-weak">${weak.map(w => `<li><span>${esc(subjName(w.subj))} · ${esc(topicName(w.subj, w.k))}</span><span class="t-bar-o"><span style="width:${Math.round(w.p * 100)}%"></span></span><b>${Math.round(w.p * 100)}%</b></li>`).join('')}</ol>` : `<p class="empty">${esc(t('weakEmpty'))}</p>`}</section>
+        <section class="block" aria-labelledby="tsD"><h2 id="tsD">${esc(t('tDays'))}</h2><ol class="t-days">${days.map(x => `<li title="${esc(ACP.fmtDate(x.k + 'T12:00:00', true))}: ${x.n}"><span class="t-day-b" style="height:${Math.round(100 * x.n / mx)}%"></span><span class="t-day-n">${x.n || ''}</span><span class="t-day-d">${esc(ACP.fmtDate(x.k + 'T12:00:00', true))}</span></li>`).join('')}</ol></section>
+        <section class="block" aria-labelledby="tsA"><h2 id="tsA">${esc(t('tAllResults'))}</h2>${at.length ? `<table class="table t-results"><thead><tr><th scope="col">${esc(t('colDate'))}</th><th scope="col">${esc(t('colSubject'))}</th><th scope="col">${esc(t('colVariant'))}</th><th scope="col">${esc(t('mode'))}</th><th scope="col" class="num">${esc(t('colScore'))}</th></tr></thead><tbody>${at.map(a => `<tr${a.deleted_by_student ? ' class="is-deleted"' : ''}><td class="num">${esc(ACP.fmtDate(a.finished_at, true))}</td><td>${swatch(a.subj)}${esc(subjName(a.subj))}</td><td>${esc(a.label || a.key)}${a.deleted_by_student ? ` <span class="tag">${esc(t('tDeleted'))}</span>` : ''}</td><td>${esc(a.mode === 'exam' ? t('modeExam') : t('modePractice'))}</td><td class="num"><b>${Math.round(a.score)}</b>${a.pending ? '<span class="muted">*</span>' : ''}</td></tr>`).join('')}</tbody></table>` : `<p class="empty">${esc(t('recentEmpty'))}</p>`}</section>
+      </div>`;
+    } catch (err) { main().innerHTML = `<div class="page"><p class="empty">${esc(t('accError', { e: String(err && err.message || err) }))}</p></div>`; }
+  }
+  async function pageAdmin() {
+    const c = CL(); if (!panelGate(c, true)) return;
+    const head = `${crumbs([[t('navHome'), '#/'], [t('accTitle'), '#/account'], [t('aTitle')]])}<header class="page-head"><h1 tabindex="-1">${esc(t('aTitle'))}</h1><p class="lead">${esc(t('aLead'))}</p></header>`;
+    main().innerHTML = `<div class="page">${head}<p class="muted" role="status">${esc(t('accLoading'))}</p></div>`;
+    const myHash = location.hash;
+    try {
+      const { people, tg } = await c.allAccounts(); if (location.hash !== myHash) return;
+      const groups = Array.from(new Set(Object.keys(ACP.GROUPS).concat(people.map(p => p.grp).filter(g => g && g !== 'other')))).sort();
+      const tgOf = id => tg.filter(x => x.teacher_id === id).map(x => x.grp);
+      const row = p => `<tr data-id="${esc(p.id)}" data-q="${esc(((p.name || '') + ' ' + (p.email || '')).toLowerCase())}"><th scope="row">${esc(p.name || '—')}${p.id === c.user.id ? ` <span class="muted">(${esc(t('aSelf'))})</span>` : ''}<small class="a-mail">${esc(p.email || '')}</small></th>
+        <td data-label="${esc(t('aRole'))}"><select class="a-role" aria-label="${esc(t('aRole'))}: ${esc(p.name || p.email || '')}"${p.id === c.user.id ? ' disabled' : ''}>${['student', 'teacher', 'admin'].map(r => `<option value="${r}"${p.role === r ? ' selected' : ''}>${esc(t('accRole_' + r))}</option>`).join('')}</select></td>
+        <td data-label="${esc(t('accGroup'))}"><select class="a-grp" aria-label="${esc(t('accGroup'))}: ${esc(p.name || p.email || '')}"><option value="">—</option>${groups.map(g => `<option${p.grp === g ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select></td>
+        <td data-label="${esc(t('aGroups'))}">${p.role === 'teacher' ? `<span class="a-tg">${groups.map(g => `<label class="a-chk"><input type="checkbox" value="${esc(g)}"${tgOf(p.id).includes(g) ? ' checked' : ''}> ${esc(g)}</label>`).join('')}</span>` : '<span class="muted">—</span>'}</td>
+        <td data-label="${esc(t('aJoined'))}" class="num">${esc(ACP.fmtDate(p.created_at, true))}</td></tr>`;
+      main().innerHTML = `<div class="page">${head}
+        <div class="t-bar"><label class="grp-pick a-search"><span>${esc(t('aSearch'))}</span><input type="search" id="aQ" autocomplete="off"></label><p class="muted" id="aN">${esc(t('aCount', { n: people.length }))}</p></div>
+        <table class="table register a-table"><thead><tr><th scope="col">${esc(t('tStudent'))}</th><th scope="col">${esc(t('aRole'))}</th><th scope="col">${esc(t('accGroup'))}</th><th scope="col">${esc(t('aGroups'))}</th><th scope="col" class="num">${esc(t('aJoined'))}</th></tr></thead><tbody>${people.map(row).join('')}</tbody></table></div>`;
+      const root = main();
+      root.querySelector('#aQ').addEventListener('input', e => { const v = e.target.value.trim().toLowerCase(); let n = 0; root.querySelectorAll('.a-table tbody tr').forEach(tr => { const on = !v || tr.dataset.q.includes(v); tr.hidden = !on; if (on) n++; }); root.querySelector('#aN').textContent = t('aCount', { n }); });
+      root.querySelector('.a-table').addEventListener('change', async e => {
+        const tr = e.target.closest('tr'); const id = tr && tr.dataset.id; if (!id) return;
+        try {
+          if (e.target.classList.contains('a-role')) {
+            if (e.target.value === 'admin' && !confirm(t('aConfirmAdmin'))) { pageAdmin(); return; }
+            await c.setRole(id, e.target.value); ACP.toast(t('saved'), 'good'); pageAdmin();
+          } else if (e.target.classList.contains('a-grp')) { await c.setGroupOf(id, e.target.value); ACP.toast(t('saved'), 'good'); }
+          else if (e.target.type === 'checkbox') { await c.setTeacherGroup(id, e.target.value, e.target.checked); ACP.toast(t('saved'), 'good'); }
+        } catch (err) { accErr(err); pageAdmin(); }
+      });
+    } catch (err) { main().innerHTML = `<div class="page">${head}<p class="empty">${esc(t('accError', { e: String(err && err.message || err) }))}</p></div>`; }
+  }
+  // header button and re-drawing when the account changes
+  function accChrome() {
+    const b = document.getElementById('accBtn'); if (!b) return;
+    if (!cloudOn()) { b.hidden = true; return; }
+    const c = CL(); b.hidden = false;
+    const name = c.status === 'in' ? ((c.profile && c.profile.name) || (c.user && c.user.email) || '') : '';
+    b.innerHTML = ACP.icon('user') + `<span class="acc-name">${esc(name ? name.split(' ')[0] : t('accSignIn'))}</span>`;
+    b.setAttribute('aria-label', name ? t('accTitle') + ': ' + name : t('accSignIn')); b.title = b.getAttribute('aria-label');
+  }
+  let accSig = '';
+  function onCloud(c) {
+    accChrome();
+    const ft = document.getElementById('footText'); if (ft) ft.textContent = t(c.status === 'in' ? 'footerCloud' : 'footer');
+    const el = document.getElementById('accSync'); if (el) el.textContent = syncLine();
+    const sig = [c.status, c.user && c.user.id, c.profile && c.profile.role, c.profile ? 1 : 0, c.recovery].join('|');
+    if (sig === accSig) return; accSig = sig;
+    const pg = document.body.dataset.page;
+    if (pg === 'account' || pg === 'teacher' || pg === 'admin') route({ keep: true });
   }
 
   /* ---------- router ---------- */
@@ -1355,6 +1561,10 @@
     if (!parts.length) { if (s.subjects == null) { location.replace('#/classes'); return; } pageHome(); }
     else if (parts[0] === 'classes') pagePicker();
     else if (parts[0] === 'settings') pageSettings();
+    else if (parts[0] === 'account' && !parts[1]) pageAccount();
+    else if (parts[0] === 'teacher' && !parts[1]) pageTeacher();
+    else if (parts[0] === 'teacher' && parts[1] === 's' && parts[2] && !parts[3]) pageTeacherStudent(parts[2]);
+    else if (parts[0] === 'admin' && !parts[1]) pageAdmin();
     else if (parts[0] === 'mistakes' && !parts[1]) pageAllMistakes();
     else if (parts[0] === 'cards' && !parts[1]) pageCards();
     else if (parts[0] === 'cards' && parts[1] && !parts[2]) { const sub = ACP.subject(parts[1]); if (sub && sub.ready && DECKS.includes(sub.id)) pageCardRun(sub); else pageNotFound(); }
@@ -1447,6 +1657,10 @@
       const el = e.target; if (el && el.closest && el.closest('input:not([type=radio]):not([type=checkbox]), textarea, select, [contenteditable="true"]')) return;
       if (e.key === '?' || (e.shiftKey && e.code === 'Slash')) { e.preventDefault(); openKeys(); }
     });
+    // accounts (optional)
+    ACP.importData = importData;
+    ACP.onCloudPulled = () => { if (!ACP.renderExam.cleanup && !cleanup) route({ keep: true }); };
+    if (ACP.cloud) { ACP.cloud.on(onCloud); ACP.cloud.init(); }
     route();
     // Offline copy and "install as an app" (only over http/https; a double-clicked file has no service worker)
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});

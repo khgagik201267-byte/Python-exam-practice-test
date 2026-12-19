@@ -21,6 +21,7 @@
 
   /* ---------- icons: one consistent 1.75 stroke set ---------- */
   const ICONS = {
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     cross: '<path d="M6 6l12 12M18 6L6 18"/>',
     dash: '<path d="M6 12h12"/>',

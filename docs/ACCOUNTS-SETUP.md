@@ -1,0 +1,85 @@
+# Turning on accounts (Supabase)
+
+The site works without this. Accounts start working once `js/config.js` holds a Supabase project URL and key.
+Allow about 20 minutes. Everything below is free.
+
+## 1. Create the project
+
+1. Sign in at <https://supabase.com> and click **New project**.
+2. Name it `act-practise`, choose a strong database password (keep it somewhere safe),
+   and pick the region closest to Armenia (**Central EU (Frankfurt)**).
+3. Wait until the project is ready.
+
+## 2. Create the tables and rules
+
+1. In the project, open **SQL Editor** → **New query**.
+2. Paste the whole file `supabase/schema.sql` from this repo and click **Run**. It should say "Success".
+   You can run it again later: it only replaces what it owns.
+
+## 3. Where sign-in may come back to
+
+**Authentication → URL Configuration**
+
+- **Site URL:** `https://act-exam-practise.vercel.app`
+- **Redirect URLs:** add `https://act-exam-practise.vercel.app/` and, for testing on your laptop, `http://localhost:8000/`
+
+## 4. Sign-in methods
+
+**Authentication → Sign In / Providers**
+
+- **Email:** on. Keep **Confirm email** on, so a student must click the link in the email before signing in.
+- **Google:**
+  1. Open <https://console.cloud.google.com> → create a project → **APIs & Services → OAuth consent screen**.
+     Choose **External**, app name "ACT Practise", add your email, then save.
+  2. **APIs & Services → Credentials → Create credentials → OAuth client ID → Web application.**
+     Under **Authorized redirect URIs**, add the callback URL that Supabase shows on its Google provider page.
+     It looks like `https://<your-project>.supabase.co/auth/v1/callback`.
+  3. Copy the **Client ID** and **Client secret** into Supabase's Google provider and switch it on.
+  4. While the Google app is in "Testing", only the test users you add can sign in. Click **Publish app** to let everyone in.
+
+## 5. Connect the site
+
+**Project Settings → API keys** (or **Data API**) shows:
+
+- the **Project URL**, like `https://abcd1234.supabase.co`
+- the **anon / publishable** key, a long text starting with `eyJ` or `sb_publishable_`
+
+Send me those two values, or paste them into `js/config.js`:
+
+```js
+ACP.CLOUD = {
+  url: 'https://abcd1234.supabase.co',
+  key: 'eyJ... or sb_publishable_...'
+};
+```
+
+That key is meant to be public. **Never** send or commit the `service_role` / secret key.
+
+## 6. Make yourself the admin
+
+1. On the site, click **Sign in** (top right) and create your account.
+2. In Supabase → **SQL Editor**, run this with your own email:
+
+   ```sql
+   update public.profiles set role = 'admin' where email = 'you@example.com';
+   ```
+
+3. Reload the site. Your account page now has **Admin panel**.
+
+## 7. Add teachers
+
+1. The teacher creates an account on the site.
+2. In the **Admin panel**, set that account's role to **Teacher** and tick the groups they teach (CS-10A, CS-10B, CS-10C).
+3. The teacher's account page now has **Teacher panel**. It shows only the students whose group is ticked.
+
+## What is stored, and who sees it
+
+| Data | Student | Teacher of the group | Admin |
+|---|---|---|---|
+| Name, email, group | own | yes | yes |
+| Results of papers and quizzes | own | yes, including results the student deleted | yes |
+| Saved progress (mistakes, cards, daily practice) | own | yes (the panel shows the daily practice) | yes |
+
+The database enforces these rules (`supabase/schema.sql`, "row level security"), not the website.
+A student can only change their own name and group; only the admin can change roles.
+Without an account, nothing leaves the device, as before.
