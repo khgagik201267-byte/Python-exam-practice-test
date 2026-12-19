@@ -122,6 +122,13 @@ alter table public.teacher_groups enable row level security;
 alter table public.attempts enable row level security;
 alter table public.progress_blobs enable row level security;
 
+-- the site reaches these tables only as a signed-in user; the policies below decide which rows
+-- (explicit, because new projects can be set not to grant API access to new tables)
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on public.profiles, public.teacher_groups, public.attempts, public.progress_blobs to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant execute on function public.is_admin(), public.teaches(uuid) to authenticated;
+
 drop policy if exists "profiles: read" on public.profiles;
 drop policy if exists "profiles: update own or admin" on public.profiles;
 drop policy if exists "profiles: admin delete" on public.profiles;

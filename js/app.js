@@ -1370,8 +1370,8 @@
             <label class="acc-field"><span>${esc(t('accEmail'))}</span><input id="accE" type="email" autocomplete="email" required></label>
             <div class="btn-row"><button class="btn btn-primary" type="submit">${esc(t('accSendReset'))}</button><button class="btn btn-quiet" type="button" data-mode="in">${esc(t('accDoSignIn'))}</button></div></form>`
         : `<form class="block acc-form" id="accF" novalidate><h2>${esc(t(mode === 'up' ? 'accDoSignUp' : 'accDoSignIn'))}</h2>
-            <button class="btn btn-large acc-google" type="button" id="accG">${googleMark()}${esc(t('accGoogle'))}</button>
-            <p class="acc-or"><span>${esc(t('accOr'))}</span></p>
+            ${ACP.CLOUD.google ? `<button class="btn btn-large acc-google" type="button" id="accG">${googleMark()}${esc(t('accGoogle'))}</button>
+            <p class="acc-or"><span>${esc(t('accOr'))}</span></p>` : ''}
             ${mode === 'up' ? `<label class="acc-field"><span>${esc(t('accName'))}</span><input id="accN" type="text" autocomplete="name" required></label>` : ''}
             <label class="acc-field"><span>${esc(t('accEmail'))}</span><input id="accE" type="email" autocomplete="email" required></label>
             <label class="acc-field"><span>${esc(t('accPassword'))}</span><input id="accP" type="password" autocomplete="${mode === 'up' ? 'new-password' : 'current-password'}" minlength="8" required></label>

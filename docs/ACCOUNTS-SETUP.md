@@ -36,6 +36,7 @@ Allow about 20 minutes. Everything below is free.
      It looks like `https://<your-project>.supabase.co/auth/v1/callback`.
   3. Copy the **Client ID** and **Client secret** into Supabase's Google provider and switch it on.
   4. While the Google app is in "Testing", only the test users you add can sign in. Click **Publish app** to let everyone in.
+  5. In `js/config.js`, set `google: true`. Until then the site hides the Google button, so nobody lands on an error page.
 
 ## 5. Connect the site
 
@@ -49,7 +50,8 @@ Send me those two values, or paste them into `js/config.js`:
 ```js
 ACP.CLOUD = {
   url: 'https://abcd1234.supabase.co',
-  key: 'eyJ... or sb_publishable_...'
+  key: 'eyJ... or sb_publishable_...',
+  google: false   // true once Google sign-in is on (step 4)
 };
 ```
 
