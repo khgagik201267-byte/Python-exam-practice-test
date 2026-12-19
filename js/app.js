@@ -20,7 +20,7 @@
     set('brandSub', esc(t('appSub')));
     set('skipLink', esc(t('skip')));
     set('footText', esc(t(ACP.cloud && ACP.cloud.status === 'in' ? 'footerCloud' : 'footer')));
-    set('footDev', `${esc(t('devBy'))} · <a href="${ACP.AUTHOR.github}" rel="noopener" target="_blank">GitHub</a> · <button type="button" class="foot-link" data-keys>${esc(t('keysTitle'))} <kbd>?</kbd></button>`);
+    set('footDev', `${esc(t('devBy'))} · <a href="${ACP.AUTHOR.github}" rel="noopener" target="_blank">GitHub</a> · <a href="privacy.html?lang=${ACP.lang()}">${esc(t('footPrivacy'))}</a> · <a href="terms.html?lang=${ACP.lang()}">${esc(t('footTerms'))}</a> · <button type="button" class="foot-link" data-keys>${esc(t('keysTitle'))} <kbd>?</kbd></button>`);
     const lb = document.getElementById('langBtn'); lb.textContent = t('langSwitch'); lb.setAttribute('aria-label', t('langSwitchLabel')); lb.lang = ACP.lang() === 'hy' ? 'en' : 'hy';
     const th = s.theme; const tb = document.getElementById('themeBtn');
     tb.innerHTML = ACP.icon(th === 'dark' ? 'moon' : th === 'light' ? 'sun' : 'monitor');
@@ -1351,7 +1351,7 @@
   function pageAccount() {
     const c = CL();
     const head = `${crumbs([[t('navHome'), '#/'], [t('accTitle')]])}<header class="page-head"><h1 tabindex="-1">${esc(t('accTitle'))}</h1><p class="lead">${esc(t('accLead'))}</p></header>`;
-    const privacy = `<details class="block acc-privacy"><summary>${esc(t('accPrivacyTitle'))}</summary><p>${esc(t('accPrivacy'))}</p></details>`;
+    const privacy = `<details class="block acc-privacy"><summary>${esc(t('accPrivacyTitle'))}</summary><p>${esc(t('accPrivacy'))}</p><p><a href="privacy.html?lang=${ACP.lang()}">${esc(t('accPrivacyFull'))}</a> · <a href="terms.html?lang=${ACP.lang()}">${esc(t('footTerms'))}</a></p></details>`;
     if (!cloudOn()) { main().innerHTML = `<div class="page page-narrow">${head}<p class="empty">${esc(t('accOff'))}</p></div>`; return; }
     if (c.status === 'off' || c.status === 'loading') { main().innerHTML = `<div class="page page-narrow">${head}<p class="muted" role="status">${esc(t('accLoading'))}</p></div>`; c.load(); return; }
     if (c.status === 'error') {
@@ -1569,6 +1569,7 @@
     if (!parts.length) { if (s.subjects == null) { location.replace('#/classes'); return; } pageHome(); }
     else if (parts[0] === 'classes') pagePicker();
     else if (parts[0] === 'settings') pageSettings();
+    else if ((parts[0] === 'privacy' || parts[0] === 'terms') && !parts[1]) { location.replace(parts[0] + '.html?lang=' + ACP.lang()); return; }
     else if (parts[0] === 'account' && !parts[1]) pageAccount();
     else if (parts[0] === 'teacher' && !parts[1]) pageTeacher();
     else if (parts[0] === 'teacher' && parts[1] === 's' && parts[2] && !parts[3]) pageTeacherStudent(parts[2]);

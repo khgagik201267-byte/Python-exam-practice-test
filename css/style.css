@@ -491,6 +491,16 @@ main.is-enter > .exam-bar { animation: fade-in .25s ease both; }
 .foot { border-top: 1px solid var(--rule); background: var(--sheet); }
 .foot-in { max-width: 1080px; margin: 0 auto; padding: 18px 24px 28px; color: var(--ink-3); font-size: .8125rem; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .foot-in a { color: var(--ink-2); }
+/* Privacy and Terms pages (privacy.html, terms.html) */
+html[data-legal="en"] .legal article[data-l="hy"], html[data-legal="hy"] .legal article[data-l="en"] { display: none; }
+.legal article + article { margin-top: 56px; }
+.legal h2 { margin: 30px 0 8px; font-size: 1.25rem; }
+.legal p, .legal li { line-height: 1.65; max-width: 68ch; }
+.legal ul { padding-left: 1.25em; margin: 8px 0; }
+.legal li + li { margin-top: 6px; }
+.legal-date { color: var(--ink-3); font-size: .875rem; margin: -12px 0 8px; }
+.legal-foot { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--rule); color: var(--ink-3); }
+.foot-legal { display: inline-flex; gap: 10px; }
 .about p { margin: 6px 0; }
 
 /* ---------- responsive ---------- */
