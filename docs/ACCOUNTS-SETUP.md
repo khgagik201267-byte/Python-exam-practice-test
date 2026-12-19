@@ -27,7 +27,10 @@ Allow about 20 minutes. Everything below is free.
 
 **Authentication → Sign In / Providers**
 
-- **Email:** on. Keep **Confirm email** on, so a student must click the link in the email before signing in.
+- **Email:** on. Set **Minimum password length** to 8 (the site asks for 8).
+- **Confirm email** (under **User Signups** on the same page): turn it **off**. Supabase's free email service sends only a few
+  emails an hour, so a whole class signing up at once would get stuck at "Email not confirmed". The cost: addresses are
+  not checked, so make someone a teacher or admin only after they told you their address in person (the admin panel says so too).
 - **Google:**
   1. Open <https://console.cloud.google.com> → create a project → **APIs & Services → OAuth consent screen**.
      Choose **External**, app name "ACT Practise", add your email, then save.

@@ -19,6 +19,23 @@
     makeClient: null // tests put a fake client factory here
   };
   const emit = () => listeners.forEach(fn => { try { fn(C); } catch (e) {} });
+  /* A Supabase error in the student's language. Errors the site raises itself are already translated. */
+  const NET = /failed to fetch|networkerror|load failed|network request failed|offline|^lib$/i;
+  C.isNetErr = e => !!e && (e.name === 'AuthRetryableFetchError' || NET.test(String(e.message || e)) || (typeof navigator !== 'undefined' && navigator.onLine === false));
+  C.nice = function (e) {
+    const t = ACP.t, code = e && e.code, msg = String(e && e.message || e || '');
+    if (C.isNetErr(e)) return t('errOffline');
+    const map = { invalid_credentials: 'errBadLogin', email_not_confirmed: 'errNotConfirmed', user_already_exists: 'errExists', email_exists: 'errExists',
+      over_request_rate_limit: 'errTooMany', over_email_send_rate_limit: 'errEmailLimit', weak_password: 'accPassShort', signup_disabled: 'errSignupOff',
+      same_password: 'errSamePass', email_address_invalid: 'accEmailBad', bad_code_verifier: 'errLinkFail', flow_state_not_found: 'errLinkFail', flow_state_expired: 'errLinkFail', otp_expired: 'errLinkFail' };
+    if (code && map[code]) return t(map[code]);
+    if (/invalid login credentials/i.test(msg)) return t('errBadLogin');
+    if (/email not confirmed/i.test(msg)) return t('errNotConfirmed');
+    if (/already registered|already exists/i.test(msg)) return t('errExists');
+    if (/rate limit/i.test(msg) || (e && e.status === 429)) return t(/email/i.test(msg) ? 'errEmailLimit' : 'errTooMany');
+    if (e && (e.status || code)) return t('errGeneric', { e: msg });
+    return msg; // the site's own message, already in the student's language
+  };
   C.on = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 
   /* ---------- which saved keys travel with the account ---------- */
@@ -40,6 +57,8 @@
     if (!C.configured) return Promise.resolve(null);
     if (loading) return loading;
     C.status = 'loading'; emit();
+    const q0 = new URLSearchParams(location.search);
+    const fromLink = q0.has('code') || q0.has('error') || q0.has('error_description');
     loading = (C.makeClient ? Promise.resolve() : loadLib()).then(() => {
       const make = C.makeClient || ((u, k, o) => window.supabase.createClient(u, k, o));
       C.client = make(cfg.url, cfg.key, { auth: { storageKey: AUTH_KEY, flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
@@ -50,7 +69,9 @@
       return C.client.auth.getSession();
     }).then(r => {
       cleanUrl();
-      return setUser(r && r.data && r.data.session && r.data.session.user);
+      const session = r && r.data && r.data.session;
+      if (fromLink && (q0.has('error') || q0.has('error_description') || !session)) C.notice = 'errLinkFail';
+      return setUser(session && session.user);
     }).catch(e => { C.status = 'error'; C.error = String(e && e.message || e); loading = null; emit(); return null; });
     return loading;
   };
@@ -155,6 +176,9 @@
   ACP.store.set = function (k, v) { set0.call(ACP.store, k, v); if (synced(k)) schedule(); };
   ACP.store.del = function (k) { del0.call(ACP.store, k); if (synced(k)) schedule(); };
   window.addEventListener('pagehide', () => { if (timer) { clearTimeout(timer); push().catch(() => {}); } });
+  // back online: retry a failed start, or send what was saved meanwhile
+  C.retry = () => { if (C.status === 'error') { C.status = 'off'; C.error = ''; return C.load(); } return Promise.resolve(); };
+  window.addEventListener('online', () => { if (C.status === 'error') C.retry(); else if (C.status === 'in' && current) C.syncNow(); });
   // a tab left open while the student practised on another device: fetch the account's copy again when it comes back
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && C.status === 'in' && current && Date.now() - lastPull > 5 * 60e3) firstSync().then(emit).catch(e => { C.error = String(e && e.message || e); emit(); });

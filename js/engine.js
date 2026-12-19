@@ -48,7 +48,7 @@
   ACP.toast = function (msg, kind) {
     const el = document.getElementById('toast'); if (!el) return;
     el.textContent = msg; el.className = 'toast is-on' + (kind ? ' is-' + kind : '');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.className = 'toast'; }, 2600);
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.className = 'toast'; }, kind === 'bad' ? 6000 : 2600);
   };
 
   /* ---------- answer normalisation ---------- */

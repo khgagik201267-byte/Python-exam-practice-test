@@ -1345,16 +1345,20 @@
   /* ---------- accounts (js/cloud.js; only when js/config.js is filled in) ---------- */
   const CL = () => ACP.cloud;
   const cloudOn = () => !!(ACP.cloud && ACP.cloud.configured);
-  const syncLine = () => { const c = CL(); return c.syncing ? t('accSyncing') : c.error ? t('accSyncErr', { e: c.error }) : c.lastSync ? t('accSynced', { t: c.lastSync.toLocaleTimeString(ACP.lang() === 'hy' ? 'hy-AM' : 'en-GB', { hour: '2-digit', minute: '2-digit' }) }) : t('accNotSynced'); };
+  const syncLine = () => { const c = CL(); return c.syncing ? t('accSyncing') : c.error ? (ACP.cloud.isNetErr(c.error) ? t('accSyncOffline') : t('accSyncErr', { e: c.error })) : c.lastSync ? t('accSynced', { t: c.lastSync.toLocaleTimeString(ACP.lang() === 'hy' ? 'hy-AM' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }) }) : t('accNotSynced'); };
   const roleTag = r => `<span class="tag role-${esc(r)}">${esc(t('accRole_' + r))}</span>`;
-  function accErr(e) { const m = String(e && e.message || e); ACP.toast(m, 'bad'); }
+  function accErr(e) { ACP.toast(CL().nice(e), 'bad'); }
   function pageAccount() {
     const c = CL();
     const head = `${crumbs([[t('navHome'), '#/'], [t('accTitle')]])}<header class="page-head"><h1 tabindex="-1">${esc(t('accTitle'))}</h1><p class="lead">${esc(t('accLead'))}</p></header>`;
     const privacy = `<details class="block acc-privacy"><summary>${esc(t('accPrivacyTitle'))}</summary><p>${esc(t('accPrivacy'))}</p></details>`;
     if (!cloudOn()) { main().innerHTML = `<div class="page page-narrow">${head}<p class="empty">${esc(t('accOff'))}</p></div>`; return; }
     if (c.status === 'off' || c.status === 'loading') { main().innerHTML = `<div class="page page-narrow">${head}<p class="muted" role="status">${esc(t('accLoading'))}</p></div>`; c.load(); return; }
-    if (c.status === 'error') { main().innerHTML = `<div class="page page-narrow">${head}<p class="empty">${esc(t('accError', { e: c.error }))}</p></div>`; return; }
+    if (c.status === 'error') {
+      main().innerHTML = `<div class="page page-narrow">${head}<p class="empty">${esc(c.isNetErr(c.error) ? t('accOfflineNote') : t('accError', { e: c.error }))}</p><p><button class="btn btn-primary" type="button" id="accRetry">${esc(t('accRetry'))}</button></p></div>`;
+      document.getElementById('accRetry').addEventListener('click', () => c.retry());
+      return;
+    }
     if (c.recovery && c.user) {
       main().innerHTML = `<div class="page page-narrow">${head}<form class="block acc-form" id="accNew" novalidate><h2>${esc(t('accNewPass'))}</h2>
         <label class="acc-field"><span>${esc(t('accNewPass'))}</span><input id="accP2" type="password" autocomplete="new-password" minlength="8" required></label>
@@ -1372,7 +1376,8 @@
         : `<form class="block acc-form" id="accF" novalidate><h2>${esc(t(mode === 'up' ? 'accDoSignUp' : 'accDoSignIn'))}</h2>
             ${ACP.CLOUD.google ? `<button class="btn btn-large acc-google" type="button" id="accG">${googleMark()}${esc(t('accGoogle'))}</button>
             <p class="acc-or"><span>${esc(t('accOr'))}</span></p>` : ''}
-            ${mode === 'up' ? `<label class="acc-field"><span>${esc(t('accName'))}</span><input id="accN" type="text" autocomplete="name" required></label>` : ''}
+            ${mode === 'up' ? `<label class="acc-field"><span>${esc(t('accName'))}</span><input id="accN" type="text" autocomplete="name" maxlength="100" required></label>
+              <label class="acc-field"><span>${esc(t('accGroup'))}</span><select id="accGrp"><option value="">${esc(t('accNoGroup'))}</option>${Object.keys(ACP.GROUPS).map(g => `<option value="${esc(g)}"${g === ACP.settings().group ? ' selected' : ''}>${esc(g)}</option>`).join('')}<option value="other"${ACP.settings().group === 'other' ? ' selected' : ''}>${esc(t('calOther'))}</option></select><small class="muted">${esc(t('accGroupHint'))}</small></label>` : ''}
             <label class="acc-field"><span>${esc(t('accEmail'))}</span><input id="accE" type="email" autocomplete="email" required></label>
             <label class="acc-field"><span>${esc(t('accPassword'))}</span><input id="accP" type="password" autocomplete="${mode === 'up' ? 'new-password' : 'current-password'}" minlength="8" required></label>
             <div class="btn-row"><button class="btn btn-primary" type="submit">${esc(t(mode === 'up' ? 'accDoSignUp' : 'accDoSignIn'))}</button>
@@ -1388,7 +1393,7 @@
           if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error(t('accEmailBad'));
           if (mode === 'reset') { await c.resetPassword(email); ACP.toast(t('accResetSent'), 'good'); pageAccount.mode = 'in'; pageAccount(); return; }
           if (pw.length < 8) throw new Error(t('accPassShort'));
-          if (mode === 'up') { const name = document.getElementById('accN').value.trim(); if (!name) throw new Error(t('accNameNeed')); const r = await c.signUp(email, pw, name); if (r.confirm) { ACP.toast(t('accConfirm'), 'good'); pageAccount.mode = 'in'; pageAccount(); } }
+          if (mode === 'up') { const name = document.getElementById('accN').value.trim(); if (!name) throw new Error(t('accNameNeed')); const g = document.getElementById('accGrp').value; if (g) ACP.saveSettings({ group: g }); const r = await c.signUp(email, pw, name); if (r.confirm) { ACP.toast(t('accConfirm'), 'good'); pageAccount.mode = 'in'; pageAccount(); } }
           else await c.signIn(email, pw);
         } catch (err) { accErr(err); } finally { btn.disabled = false; }
       });
@@ -1401,7 +1406,7 @@
       <section class="block acc-card" aria-labelledby="accH"><div class="block-head"><h2 id="accH">${esc(p.name || t('accTitle'))}</h2>${roleTag(role)}</div>
         <p class="muted">${esc(t('accSignedAs', { e: (c.user && c.user.email) || p.email || '' }))}</p>
         <form id="accProf" class="acc-form" novalidate>
-          <label class="acc-field"><span>${esc(t('accName'))}</span><input id="accN" type="text" autocomplete="name" value="${esc(p.name || '')}"></label>
+          <label class="acc-field"><span>${esc(t('accName'))}</span><input id="accN" type="text" autocomplete="name" maxlength="100" value="${esc(p.name || '')}"></label>
           <label class="acc-field"><span>${esc(t('accGroup'))}</span><select id="accGrp"><option value="">${esc(t('accNoGroup'))}</option>${Object.keys(ACP.GROUPS).map(g => `<option value="${esc(g)}"${g === grp ? ' selected' : ''}>${esc(g)}</option>`).join('')}<option value="other"${grp === 'other' ? ' selected' : ''}>${esc(t('calOther'))}</option></select></label>
           <div class="btn-row"><button class="btn btn-primary" type="submit">${esc(t('accSave'))}</button></div></form>
         <p class="acc-sync"><span id="accSync" role="status">${esc(syncLine())}</span> <button class="btn btn-quiet btn-small" type="button" id="accSyncBtn">${esc(t('accSyncNow'))}</button></p>
@@ -1535,6 +1540,7 @@
   let accSig = '';
   function onCloud(c) {
     accChrome();
+    if (c.notice) { ACP.toast(t(c.notice), 'bad'); c.notice = null; }
     const ft = document.getElementById('footText'); if (ft) ft.textContent = t(c.status === 'in' ? 'footerCloud' : 'footer');
     const el = document.getElementById('accSync'); if (el) el.textContent = syncLine();
     const sig = [c.status, c.user && c.user.id, c.profile && c.profile.role, c.profile ? 1 : 0, c.recovery].join('|');
