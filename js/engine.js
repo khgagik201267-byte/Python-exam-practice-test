@@ -621,10 +621,14 @@
       const tp = {}; Q.forEach((q, i) => { if (!q.topic || scores[i].pending) return; const x = tp[q.topic] || (tp[q.topic] = [0, 0]); x[0] += scores[i].earned; x[1] += scores[i].max; });
       Object.keys(tp).forEach(k => { tp[k] = [Math.round(tp[k][0] * 10) / 10, Math.round(tp[k][1] * 10) / 10]; });
       const entry = { key: String(cfg.key), bk: bk != null ? String(bk) : null, label: cfg.label, score, secs: Math.round((st.finished - st.start) / 1000), date: new Date(st.finished).toISOString(), start: st.start, mode: st.mode, pending: scores.filter(s => s.pending).length, tp };
-      const at = p.attempts.findIndex(x => x.start === st.start);
+      const at = p.attempts.findIndex(x => x.start === st.start); const old = at >= 0 ? p.attempts[at] : null;
       if (at >= 0) p.attempts[at] = entry; else p.attempts.unshift(entry);
       p.attempts = p.attempts.slice(0, 60);
-      if (bk) { if (p.best[bk] == null || score > p.best[bk]) p.best[bk] = score; }
+      if (bk) {
+        // marked again after submitting (self-mark changed, "count as mine" undone): a lower score must not leave the old best behind
+        if (old && score < old.score && p.best[bk] === old.score) p.best[bk] = Math.max.apply(null, p.attempts.filter(x => String(x.bk != null ? x.bk : x.key) === String(bk)).map(x => x.score));
+        else if (p.best[bk] == null || score > p.best[bk]) p.best[bk] = score;
+      }
       // topic stats for weak-topic hints
       p.topics = p.topics || {};
       if (at < 0) Q.forEach((q, i) => { if (!q.topic || scores[i].pending) return; const tp = p.topics[q.topic] || { e: 0, m: 0 }; tp.e += scores[i].earned; tp.m += scores[i].max; p.topics[q.topic] = tp; });
@@ -805,6 +809,8 @@
       }
       // 1-6 picks an option in the question nearest the top, an Armenian letter picks that letter; Enter moves on. Not while typing.
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'radio' && el.type !== 'checkbox') return;
+      // Not behind an open dialog (shortcuts list, submit confirmation).
+      if (confirmOpen || document.querySelector('dialog[open]')) return;
       // N / P: next or previous question.
       if (!e.metaKey && !e.ctrlKey && !e.altKey && /^[nNpP]$/.test(e.key)) { const c = currentQ(); if (c != null) { e.preventDefault(); jump(Math.max(0, Math.min(N - 1, c + (/n/i.test(e.key) ? 1 : -1)))); } return; }
       if (e.metaKey || e.ctrlKey || e.altKey || st.done) return;

@@ -813,11 +813,11 @@
         <div class="web-prev"><div class="web-prev-head">${esc(t('webPreview'))}</div><iframe id="wpOut" class="web-frame wp-frame" sandbox="" title="${esc(t('webPreview'))}"></iframe></div></div>
       <p class="hy-note">${esc(t('webPlayNote'))}</p></div>`;
     const ta = document.getElementById('wpCode'), out = document.getElementById('wpOut'); let tm = null;
-    const draw = () => { out.srcdoc = ta.value; ACP.store.set('web-play', ta.value); };
+    const draw = () => { tm = null; out.srcdoc = ta.value; ACP.store.set('web-play', ta.value); };
     ta.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(draw, 300); });
     ta.addEventListener('keydown', e => { if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); } });
     document.getElementById('wpFrom').addEventListener('change', e => { location.hash = '#/web/play' + (e.target.value ? '/' + e.target.value : ''); });
-    out.srcdoc = ta.value; cleanup = () => clearTimeout(tm);
+    out.srcdoc = ta.value; cleanup = () => { if (tm) { clearTimeout(tm); ACP.store.set('web-play', ta.value); } }; // typed just before leaving: keep it
   }
   /* Number converter: any base in, every base out, with the working shown the way the exam expects it. */
   function pageCConvert(sub) {
@@ -1218,7 +1218,7 @@
       else { s[c.id] = { b: 0, t: Date.now() }; if (!missedOnce.has(c.id)) { missedOnce.add(c.id); queue.splice(Math.min(queue.length, 3), 0, c); } else done++; }
       ACP.store.set('cards', s); ACP.addActivity(1); draw();
     };
-    const onKey = e => { if (e.target.closest && e.target.closest('input, textarea, select')) return; if (e.key === ' ' && !flipped) { e.preventDefault(); flip(); } else if (flipped && (e.key === '1' || e.key === 'ArrowLeft')) rate(false); else if (flipped && (e.key === '2' || e.key === 'ArrowRight')) rate(true); };
+    const onKey = e => { if (e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]') || (e.target.closest && e.target.closest('input, textarea, select'))) return; if (e.key === ' ' && !flipped) { e.preventDefault(); flip(); } else if (flipped && (e.key === '1' || e.key === 'ArrowLeft')) rate(false); else if (flipped && (e.key === '2' || e.key === 'ArrowRight')) rate(true); };
     document.addEventListener('keydown', onKey); cleanup = () => document.removeEventListener('keydown', onKey);
     main().innerHTML = `<div class="page page-narrow cards-page" style="--subj: var(--c-${sub.id})">
       ${crumbs([[t('navHome'), '#/'], [t('cardsTitle'), '#/cards'], [L(sub.name)]])}
@@ -1274,7 +1274,7 @@
     document.getElementById('impFile').addEventListener('change', e => {
       const f = e.target.files[0]; if (!f) return; const rd = new FileReader();
       rd.onload = () => { try { const j = JSON.parse(rd.result); if (j.app !== 'act-practise' || !j.data || typeof j.data !== 'object') throw 0; importData(j.data); addNewSubjects(); applyTheme(); chrome(); ACP.toast(t('imported'), 'good'); route(); } catch (err) { ACP.toast(t('importBad'), 'bad'); } };
-      rd.readAsText(f);
+      rd.readAsText(f); e.target.value = ''; // the same file can be chosen again
     });
     document.getElementById('resetBtn').addEventListener('click', () => {
       if (!confirm(t('resetConfirm'))) return;
@@ -1290,6 +1290,7 @@
       if (k === 'progress' && v && typeof v === 'object') { const all = ACP.store.get('progress', {}); Object.keys(v).forEach(sub => { all[sub] = ACP.mergeProgress(all[sub], v[sub]); }); ACP.store.set('progress', all); }
       else if (k === 'settings' && v && typeof v === 'object') { const s = ACP.settings(); ACP.saveSettings({ name: s.name || v.name || '', subjects: Array.from(new Set((s.subjects || []).concat(v.subjects || []))), group: s.group || v.group || null }); }
       else if (/-wrong$/.test(k) && Array.isArray(v)) ACP.store.set(k, Array.from(new Set((Array.isArray(mine) ? mine : []).concat(v))));
+      else if (k === 'plan' && v && typeof v === 'object' && !Array.isArray(v)) ACP.store.set('plan', Object.assign({}, v, mine || {}));
       else if (k === 'daily' && v && typeof v === 'object') { const d = Object.assign({}, mine || {}); Object.keys(v).forEach(day => { d[day] = Math.max(d[day] || 0, +v[day] || 0); }); ACP.store.set('daily', d); }
       else if (k === 'cards' && v && typeof v === 'object') { const c = Object.assign({}, v, mine || {}); Object.keys(v).forEach(id => { if (mine && mine[id] && v[id] && (v[id].t || 0) > (mine[id].t || 0)) c[id] = v[id]; }); ACP.store.set('cards', c); }
       else if (mine == null) ACP.store.set(k, v);
