@@ -790,6 +790,26 @@ html[lang="en"] .l-hy, html[lang="hy"] .l-en { display: none; }
 .card-end h2 { margin-top: 0; }
 @media (max-width: 560px) { .card-face { padding: 16px; } .card-acts kbd { display: none; } .card-rate { width: 100%; } .card-rate .btn { flex: 1; } }
 
+/* ---------- daily goal and streak ---------- */
+.goal-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 16px 28px; align-items: center; }
+.goal-num { margin: 0; font-size: 1rem; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.goal-num b { font: 700 1.9rem var(--sans); color: var(--ink); margin-right: 2px; }
+.goal-row .muted { margin: 2px 0 0; font-size: 14px; }
+.goal-bar { display: block; height: 8px; margin-top: 8px; border-radius: 99px; background: var(--rule); overflow: hidden; }
+.goal-bar span { display: block; height: 100%; border-radius: inherit; background: var(--navy); transition: width .4s; }
+.goal.is-done .goal-bar span { background: var(--good); }
+.goal-week { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.goal-week li { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.gw-dot { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--rule-2); color: #fff; }
+.gw-dot .ico { width: 15px; height: 15px; }
+.goal-week li.is-some .gw-dot { border-color: var(--good); border-style: dashed; }
+.goal-week li.is-met .gw-dot { background: var(--good); border-color: var(--good); }
+.goal-week li.is-today .gw-d { font-weight: 700; color: var(--ink); }
+.gw-d { font-size: 12px; color: var(--ink-3); }
+.goal-how { margin: 12px 0 0; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .goal-bar span { transition: none; } }
+@media (max-width: 640px) { .goal-row { grid-template-columns: 1fr 1fr; } .goal-week { grid-column: 1 / -1; justify-content: space-between; } }
+
 /* ---------- countdown and study plan ---------- */
 .cd { display: flex; align-items: center; gap: 20px; margin: 4px 0 14px; padding: 16px 20px; border: 1px solid var(--rule-2); border-left: 4px solid var(--subj); border-radius: var(--r); background: var(--sheet); }
 .cd-num { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 72px; line-height: 1; }

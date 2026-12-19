@@ -110,6 +110,25 @@ ACP.mergeProgress = function (mine, theirs) {
   const best = Object.assign({}, m.best); Object.keys(t.best).forEach(k => { if (best[k] == null || t.best[k] > best[k]) best[k] = t.best[k]; });
   return Object.assign({}, t, m, { attempts, best });
 };
+/* Daily goal and streak: questions answered per day (Yerevan date), the last 120 days.
+   A checked practice question, an answered question of a submitted paper or a rated flashcard counts 1. */
+ACP.GOALS = [0, 10, 20, 40];
+ACP.goal = function () { const g = ACP.settings().goal; return g == null ? 20 : g; };
+ACP.daily = function () { return ACP.store.get('daily', {}); };
+ACP.addActivity = function (n) {
+  if (!n) return; const d = ACP.daily(), k = ACP.today(), before = d[k] || 0; d[k] = before + n;
+  Object.keys(d).sort().slice(0, -120).forEach(x => { delete d[x]; }); ACP.store.set('daily', d);
+  const g = ACP.goal(); if (g && before < g && d[k] >= g) setTimeout(() => ACP.toast(ACP.t('goalDone', { n: ACP.streak().cur }), 'good'), 1400);
+};
+/* cur: days in a row with the goal met, ending today (or yesterday while today is still open); best: the longest run kept. */
+ACP.streak = function () {
+  const g = ACP.goal(), d = ACP.daily(); if (!g) return { cur: 0, best: 0, today: d[ACP.today()] || 0, goal: 0 };
+  const day = n => new Date(Date.parse(ACP.today()) - n * 864e5).toISOString().slice(0, 10), met = k => (d[k] || 0) >= g;
+  let cur = 0, i = met(day(0)) ? 0 : 1; while (met(day(i))) { cur++; i++; }
+  let best = 0, run = 0, prev = null;
+  Object.keys(d).sort().forEach(k => { if (!met(k)) { run = 0; prev = k; return; } run = prev && Date.parse(k) - Date.parse(prev) === 864e5 && run ? run + 1 : 1; prev = k; best = Math.max(best, run); });
+  return { cur, best: Math.max(best, cur), today: d[ACP.today()] || 0, goal: g, week: Array.from({ length: 7 }, (_, j) => { const k = day(6 - j); return { k, n: d[k] || 0, met: met(k) }; }) };
+};
 ACP.saveProgress = function (subj, p) { const all = ACP.store.get('progress', {}); all[subj] = p; ACP.store.set('progress', all); };
 
 /* One-time import from the old Python page (same site, so same localStorage). */

@@ -147,6 +147,9 @@ Where the notes had a slip (`@keyframe`, `san-serif`, "z-index 0 default") the l
 - **Keyboard shortcuts**: press `?` anywhere (or the link in the footer / Settings). New: `N` / `P` move to the
   next / previous question.
 - **Text size** (Settings): normal, large, larger.
+- **Daily goal and streak** (home page; goal in Settings: off, 10, 20 or 40 questions, default 20): a checked
+  practice question, an answered question of a submitted paper and a rated flashcard count 1 (`acp-daily`, per
+  Yerevan day, 120 days kept). The streak counts days in a row with the goal met; today does not break it until it is over.
 - **Install as an app / offline**: `manifest.webmanifest`, `sw.js` (network first for the site's files, cached copy
   when offline; fonts and KaTeX cached). Python and C Run need the internet.
 

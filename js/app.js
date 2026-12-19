@@ -112,6 +112,7 @@
     main().innerHTML = `<div class="page">
       <header class="page-head"><h1 tabindex="-1">${esc(t('homeTitle'))}</h1><p class="lead">${esc(finalsLine())}</p></header>
       <div class="field field-inline"><label for="cand">${esc(t('candidate'))}</label><input id="cand" type="text" autocomplete="name" value="${esc(s.name)}" placeholder="${esc(t('candidatePh'))}"></div>
+      ${goalHTML()}
       ${calendarHTML()}
       <section class="block" aria-labelledby="myH">
         <div class="block-head"><h2 id="myH">${esc(t('myClasses'))}</h2><a class="btn btn-quiet btn-small" href="#/classes">${esc(t('editClasses'))}</a></div>
@@ -1135,6 +1136,23 @@
     dlg.showModal(); dlg.querySelector('[data-close]').focus();
   }
 
+  /* ---------- daily goal and streak ---------- */
+  const HY_WD1 = ['Կ', 'Ե', 'Ե', 'Չ', 'Հ', 'Ու', 'Շ'];
+  function goalHTML() {
+    const s = ACP.streak();
+    if (!s.goal) return '';
+    const pct = Math.min(100, Math.round(100 * s.today / s.goal)), done = s.today >= s.goal;
+    const wd = k => { const d = new Date(k + 'T12:00:00Z'); return ACP.lang() === 'hy' ? HY_WD1[d.getUTCDay()] : d.toLocaleDateString('en-GB', { weekday: 'narrow', timeZone: 'UTC' }); };
+    return `<section class="block goal${done ? ' is-done' : ''}" aria-labelledby="glH"><div class="block-head"><h2 id="glH">${esc(t('goalTitle'))}</h2><a class="btn btn-quiet btn-small" href="#/settings#goal">${esc(t('goalChange'))}</a></div>
+      <div class="goal-row">
+        <div class="goal-today"><p class="goal-num"><b>${s.today}</b> / ${s.goal}</p><p class="muted">${esc(t(done ? 'goalMet' : 'goalLeft', { n: s.goal - s.today }))}</p>
+          <span class="goal-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${s.goal}" aria-valuenow="${Math.min(s.today, s.goal)}" aria-label="${esc(t('goalTitle'))}"><span style="width:${pct}%"></span></span></div>
+        <div class="goal-streak"><p class="goal-num"><b>${s.cur}</b> ${esc(t(s.cur === 1 ? 'goalDay' : 'goalDays'))}</p><p class="muted">${esc(t('goalStreak'))} · ${esc(t('goalBest', { n: s.best }))}</p></div>
+        <ol class="goal-week" aria-label="${esc(t('goalWeek'))}">${s.week.map((d, j) => `<li class="${d.met ? 'is-met' : d.n ? 'is-some' : ''}${j === 6 ? ' is-today' : ''}" title="${esc(ACP.fmtDate(d.k + 'T12:00:00', true))}: ${d.n}"><span class="gw-dot" aria-hidden="true">${d.met ? ACP.icon('check') : ''}</span><span class="gw-d">${esc(wd(d.k))}</span><span class="sr-only">${esc(ACP.fmtDate(d.k + 'T12:00:00', true))}: ${d.n} / ${s.goal}</span></li>`).join('')}</ol>
+      </div>
+      <p class="muted goal-how">${esc(t('goalHow'))}</p></section>`;
+  }
+
   /* ---------- flashcards (spaced repetition: boxes 0-4, a missed card goes back to box 0) ---------- */
   const BOX_DAYS = [0, 1, 3, 7, 16];
   const ansOf = q => q.acceptShow ? L(q.acceptShow)[0] : q.accept ? String(q.accept[0]) : '';
@@ -1198,7 +1216,7 @@
       if (!flipped) return; const c = queue.shift(); const s = cardState(); const cur = s[c.id] || { b: 0, t: 0 };
       if (ok) { if (!missedOnce.has(c.id)) knew++; s[c.id] = { b: Math.min(4, cur.b + 1), t: Date.now() }; done++; }
       else { s[c.id] = { b: 0, t: Date.now() }; if (!missedOnce.has(c.id)) { missedOnce.add(c.id); queue.splice(Math.min(queue.length, 3), 0, c); } else done++; }
-      ACP.store.set('cards', s); draw();
+      ACP.store.set('cards', s); ACP.addActivity(1); draw();
     };
     const onKey = e => { if (e.target.closest && e.target.closest('input, textarea, select')) return; if (e.key === ' ' && !flipped) { e.preventDefault(); flip(); } else if (flipped && (e.key === '1' || e.key === 'ArrowLeft')) rate(false); else if (flipped && (e.key === '2' || e.key === 'ArrowRight')) rate(true); };
     document.addEventListener('keydown', onKey); cleanup = () => document.removeEventListener('keydown', onKey);
@@ -1219,6 +1237,7 @@
       <header class="page-head"><h1 tabindex="-1">${esc(t('settings'))}</h1></header>
       <section class="block set-row"><h2>${esc(t('sLanguage'))}</h2>${seg('lang', [['hy', 'Հայերեն'], ['en', 'English']], s.lang)}</section>
       <section class="block set-row"><h2>${esc(t('sTheme'))}</h2>${seg('theme', [['system', t('themeSystem')], ['light', t('themeLight')], ['dark', t('themeDark')]], s.theme)}</section>
+      <section class="block set-row" id="goal"><h2>${esc(t('goalTitle'))}</h2>${seg('goal', ACP.GOALS.map(g => [String(g), g ? t('goalN', { n: g }) : t('goalOff')]), String(ACP.goal()))}</section>
       <section class="block set-row"><h2>${esc(t('sText'))}</h2>${seg('text', [['m', t('textM')], ['l', t('textL')], ['xl', t('textXL')]], s.text || 'm')}</section>
       <section class="block set-row"><h2>${esc(t('keysTitle'))}</h2><button type="button" class="btn" data-keys>${ACP.icon('keys')}${esc(t('keysOpen'))} <kbd>?</kbd></button></section>
       <section class="block set-row"><h2><label for="sName">${esc(t('sName'))}</label></h2><input id="sName" type="text" autocomplete="name" value="${esc(s.name)}" placeholder="${esc(t('candidatePh'))}"></section>
@@ -1239,9 +1258,11 @@
     const root = main();
     root.querySelectorAll('input[name="lang"]').forEach(r => r.addEventListener('change', () => { ACP.saveSettings({ lang: r.value }); chrome(); route({ keep: true }); }));
     root.querySelectorAll('input[name="theme"]').forEach(r => r.addEventListener('change', () => { ACP.saveSettings({ theme: r.value }); applyTheme(); chrome(); }));
+    root.querySelectorAll('input[name="goal"]').forEach(r => r.addEventListener('change', () => { ACP.saveSettings({ goal: +r.value }); ACP.toast(t('saved')); }));
     root.querySelectorAll('input[name="text"]').forEach(r => r.addEventListener('change', () => { ACP.saveSettings({ text: r.value }); applyTheme(); }));
     bindGroup('setGrp', () => {});
     const ib = document.getElementById('instBtn'); if (ib) ib.addEventListener('click', async () => { const e = installEvt; installEvt = null; if (!e) return; e.prompt(); try { await e.userChoice; } catch (err) {} route({ keep: true }); });
+    if (/#goal$/.test(location.hash)) { const d = document.getElementById('goal'); if (d) setTimeout(() => d.scrollIntoView({ block: 'center' }), 0); }
     if (/#data$/.test(location.hash)) { const d = document.getElementById('data'); if (d) setTimeout(() => d.scrollIntoView({ block: 'start' }), 0); }
     const nm = document.getElementById('sName'); nm.addEventListener('input', () => ACP.saveSettings({ name: nm.value.trim() }));
     bindSwitches(document.getElementById('setPick'), list => { ACP.saveSettings({ subjects: ACP.SUBJECTS.map(x => x.id).filter(id => list.includes(id)), known: ACP.SUBJECTS.map(x => x.id) }); ACP.toast(t('saved')); });
@@ -1269,6 +1290,7 @@
       if (k === 'progress' && v && typeof v === 'object') { const all = ACP.store.get('progress', {}); Object.keys(v).forEach(sub => { all[sub] = ACP.mergeProgress(all[sub], v[sub]); }); ACP.store.set('progress', all); }
       else if (k === 'settings' && v && typeof v === 'object') { const s = ACP.settings(); ACP.saveSettings({ name: s.name || v.name || '', subjects: Array.from(new Set((s.subjects || []).concat(v.subjects || []))), group: s.group || v.group || null }); }
       else if (/-wrong$/.test(k) && Array.isArray(v)) ACP.store.set(k, Array.from(new Set((Array.isArray(mine) ? mine : []).concat(v))));
+      else if (k === 'daily' && v && typeof v === 'object') { const d = Object.assign({}, mine || {}); Object.keys(v).forEach(day => { d[day] = Math.max(d[day] || 0, +v[day] || 0); }); ACP.store.set('daily', d); }
       else if (k === 'cards' && v && typeof v === 'object') { const c = Object.assign({}, v, mine || {}); Object.keys(v).forEach(id => { if (mine && mine[id] && v[id] && (v[id].t || 0) > (mine[id].t || 0)) c[id] = v[id]; }); ACP.store.set('cards', c); }
       else if (mine == null) ACP.store.set(k, v);
     });

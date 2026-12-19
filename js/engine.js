@@ -634,6 +634,7 @@
 
     function finish(auto) {
       if (st.done) return;
+      ACP.addActivity(Q.filter((q, k) => !st.checked[k] && hasAnswer(q, st.ans[k])).length);
       st.done = true; st.finished = st.end ? Math.min(Date.now(), st.end) : Date.now();
       clearInterval(tick); save(); record(); render();
       if (!auto) { const r = root.querySelector('#results'); if (r) { r.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); r.focus({ preventScroll: true }); } }
@@ -747,7 +748,7 @@
     }
     function checkNow(i) {
       st.checked[i] = true; save(); rerenderQ(i); updateBar();
-      const s = scoreOf(Q[i], st, i); if (cfg.onCheck) cfg.onCheck(i, s);
+      const s = scoreOf(Q[i], st, i); if (cfg.onCheck) cfg.onCheck(i, s); ACP.addActivity(1);
       if (!s.pending) ACP.toast(s.ok ? t('correct') + ' · +' + fmtPts(s.earned) : s.earned > 0 ? t('partly') + ' · +' + fmtPts(s.earned) : t('wrong'), s.ok ? 'good' : s.earned > 0 ? 'mid' : 'bad');
       const fb = root.querySelector('#fb' + i); if (fb) { fb.classList.add('is-new'); fb.setAttribute('tabindex', '-1'); fb.focus({ preventScroll: true }); }
     }
