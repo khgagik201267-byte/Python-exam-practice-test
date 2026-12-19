@@ -108,7 +108,7 @@
     const s = ACP.settings(); const patch = {};
     if (C.profile.name) { if (s.name !== C.profile.name) ACP.saveSettings({ name: C.profile.name }); } else if (s.name) patch.name = s.name;
     if (C.profile.grp) { if (s.group !== C.profile.grp) ACP.saveSettings({ group: C.profile.grp }); } else if (s.group) patch.grp = s.group;
-    if (Object.keys(patch).length && data) { await C.client.from('profiles').update(patch).eq('id', C.user.id); Object.assign(C.profile, patch); }
+    if (Object.keys(patch).length && data) { const r = await C.client.from('profiles').update(patch).eq('id', C.user.id); if (!r.error) Object.assign(C.profile, patch); }
   }
   C.saveProfile = async function (patch) {
     const { error } = await C.client.from('profiles').update(patch).eq('id', C.user.id);

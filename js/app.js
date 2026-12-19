@@ -1401,7 +1401,7 @@
     }
     // signed in
     const p = c.profile || {}; const role = p.role || 'student';
-    const grp = p.grp || ACP.settings().group || '';
+    const grp = c.profile ? (p.grp || '') : (ACP.settings().group || '');
     main().innerHTML = `<div class="page page-narrow">${head}
       <section class="block acc-card" aria-labelledby="accH"><div class="block-head"><h2 id="accH">${esc(p.name || t('accTitle'))}</h2>${roleTag(role)}</div>
         <p class="muted">${esc(t('accSignedAs', { e: (c.user && c.user.email) || p.email || '' }))}</p>
@@ -1508,7 +1508,7 @@
       const tgOf = id => tg.filter(x => x.teacher_id === id).map(x => x.grp);
       const row = p => `<tr data-id="${esc(p.id)}" data-q="${esc(((p.name || '') + ' ' + (p.email || '')).toLowerCase())}"><th scope="row">${esc(p.name || '—')}${p.id === c.user.id ? ` <span class="muted">(${esc(t('aSelf'))})</span>` : ''}<small class="a-mail">${esc(p.email || '')}</small></th>
         <td data-label="${esc(t('aRole'))}"><select class="a-role" aria-label="${esc(t('aRole'))}: ${esc(p.name || p.email || '')}"${p.id === c.user.id ? ' disabled' : ''}>${['student', 'teacher', 'admin'].map(r => `<option value="${r}"${p.role === r ? ' selected' : ''}>${esc(t('accRole_' + r))}</option>`).join('')}</select></td>
-        <td data-label="${esc(t('accGroup'))}"><select class="a-grp" aria-label="${esc(t('accGroup'))}: ${esc(p.name || p.email || '')}"><option value="">—</option>${groups.map(g => `<option${p.grp === g ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select></td>
+        <td data-label="${esc(t('accGroup'))}"><select class="a-grp" aria-label="${esc(t('accGroup'))}: ${esc(p.name || p.email || '')}"><option value="">—</option>${groups.map(g => `<option${p.grp === g ? ' selected' : ''}>${esc(g)}</option>`).join('')}<option value="other"${p.grp === 'other' ? ' selected' : ''}>${esc(t('calOther'))}</option></select></td>
         <td data-label="${esc(t('aGroups'))}">${p.role === 'teacher' ? `<span class="a-tg">${groups.map(g => `<label class="a-chk"><input type="checkbox" value="${esc(g)}"${tgOf(p.id).includes(g) ? ' checked' : ''}> ${esc(g)}</label>`).join('')}</span>` : '<span class="muted">—</span>'}</td>
         <td data-label="${esc(t('aJoined'))}" class="num">${esc(ACP.fmtDate(p.created_at, true))}</td></tr>`;
       main().innerHTML = `<div class="page">${head}
