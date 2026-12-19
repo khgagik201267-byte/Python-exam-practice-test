@@ -38,6 +38,7 @@ js/subjects.js      the list of subjects shown on the home page
 js/app.js           the pages and the router
 sw.js               offline copy (service worker); manifest.webmanifest + icons/ for "install as an app"
 data/python-lessons.js  Python topics, theory and ids for the Python bank (data/python.js stays verbatim)
+data/web.js             Web App Development (HTML + CSS): questions, lessons, papers
 data/python.js      Python variants (the same as in pyexam.html)
 data/os.js          OS question bank
 data/armenian.js    Armenian exercises, rule cards and quiz builder
@@ -111,6 +112,16 @@ in `data/c.js`; each question shows both). The time is not given: 90 minutes is 
   it; the other 3 are the `sizeof` of a pointer questions, where 64-bit gives the exam's answer.
 Pages: overview, a paper (`#/c/7`), theory and a quiz per topic (`#/c/t/neg`), the number converter
 (`#/c/convert`) and "My mistakes".
+
+## Web App Development (HTML + CSS)
+
+`data/web.js`. The topics are the teacher's "Exam prep" list (tags, page structure, forms, tables, selectors, box
+model, position, transition/transform, animation, units and fonts) and its spinner + table homework. The teacher
+did not give the test's format, so the paper is **our estimate** (REVIEW.md): Part A 6 HTML multiple choice × 4,
+Part B 6 CSS multiple choice × 4, Part C 6 "write the tag or property" × 3, Part D 2 "read the code" × 7, Part E
+1 "write HTML/CSS" × 20 (self-marked against the model, with a live preview in a sandboxed frame), 60 minutes.
+Each topic has a lesson and a quiz; `#/web/play` is a live HTML/CSS editor that can start from a lesson's example.
+Where the notes had a slip (`@keyframe`, `san-serif`, "z-index 0 default") the lessons teach the correct form.
 
 ## Study tools
 
@@ -198,6 +209,7 @@ sh tests/run.sh tests/armenian-bank.js js/engine.js data/armenian.js          # 
 sh tests/math.sh                                                              # 200 Math papers have the exact structure and total 100; every answer is recomputed; KaTeX parses every formula
 sh tests/physics.sh                                                           # 200 Physics papers in the teacher's structure; every answer recomputed a second way; ±1% checker; problem-book answers; the sample's wording; KaTeX
 sh tests/run.sh tests/python-lessons.js js/engine.js data/python.js data/python-lessons.js js/subjects.js   # every Python question has a topic; 40 papers tagged, unchanged
+sh tests/web.sh                                                               # Web: every question checked, 60 papers × 21 questions × 100 points, short-answer judging
 sh tests/c.sh                                                                 # 200 C papers in the template's structure; variant 1 = the template; Part A recomputed by hand-style steps; output checker; tests for every function; KaTeX
 ```
 

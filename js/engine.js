@@ -180,6 +180,9 @@
   const runnable = q => ((q.type === 'code' || q.type === 'debug') && q.lang === 'py' && !!ACP.py) || (q.type === 'code' && q.lang === 'c' && !!ACP.crun);
   const runner = q => q.lang === 'c' ? ACP.crun : ACP.py;
   const isC = q => q.lang === 'c';
+  /* HTML/CSS answers: a live preview in a sandboxed frame (no scripts run in it). */
+  const isWeb = q => q.type === 'code' && q.lang === 'html';
+  const webFrame = (html, label, id) => `<div class="web-prev"><div class="web-prev-head">${esc(label)}</div><iframe class="web-frame"${id ? ` id="${id}"` : ''} sandbox="" title="${esc(label)}" srcdoc="${esc(html || '')}"></iframe></div>`;
   function runPanel(q, i, st, locked) {
     const inp = (st.stdin || {})[i] || '';
     return `<div class="run" data-run="${i}">
@@ -255,7 +258,7 @@
         }).join('')}</div>${q.author ? `<p class="fill-author">${esc(q.author)}</p>` : ''}`;
       }
       case 'open': case 'code': case 'debug':
-        return `<label class="sr-only" for="t${i}">${esc(t('answerPh'))}</label><textarea id="t${i}" class="answer${q.type !== 'open' ? ' mono' : ''}${runnable(q) ? ' code-edit' : ''}" rows="${q.type === 'open' ? 4 : runnable(q) ? 10 : 7}" placeholder="${esc(t(runnable(q) ? 'codePh' : 'answerPh'))}" spellcheck="false" autocapitalize="off" autocomplete="off"${locked ? ' readonly' : ''}>${esc(a || '')}</textarea>${runnable(q) ? runPanel(q, i, st, locked) : ''}`;
+        return `<label class="sr-only" for="t${i}">${esc(t('answerPh'))}</label><textarea id="t${i}" class="answer${q.type !== 'open' ? ' mono' : ''}${runnable(q) ? ' code-edit' : ''}" rows="${q.type === 'open' ? 4 : runnable(q) ? 10 : 7}" placeholder="${esc(t(runnable(q) ? 'codePh' : 'answerPh'))}" spellcheck="false" autocapitalize="off" autocomplete="off"${locked ? ' readonly' : ''}>${esc(a || '')}</textarea>${runnable(q) ? runPanel(q, i, st, locked) : ''}${isWeb(q) ? webFrame(a, t('webPreview'), 'wf' + i) : ''}`;
       case 'short':
         return `<div class="short"><label class="sr-only" for="s${i}">${esc(t('shortPh'))}</label><input id="s${i}" class="answer-line${q.mono ? ' mono' : ''}" type="text" value="${esc(a || '')}" placeholder="${esc(t('shortPh'))}" spellcheck="false" autocapitalize="off" autocomplete="off"${locked ? ' readonly' : ''}>${q.unit ? `<span class="unit">${esc(L(q.unit))}</span>` : ''}</div>`;
       case 'problem':
@@ -355,13 +358,13 @@
         let model;
         if (q.type === 'open') model = `<div class="fb-block"><h4>${esc(t('rightAnswer'))}</h4><p>${rich(L(q.ans))}</p></div>`;
         const runModel = runnable(q) ? `<p><button type="button" class="btn btn-small btn-quiet" data-act="${isC(q) && q.tests ? 'run-model-tests' : 'run-model'}" data-i="${i}">${ACP.icon('play')}${esc(t(isC(q) && q.tests ? 'runModelTests' : 'runModel'))}</button></p>` : '';
-        if (q.type === 'code') model = `<div class="fb-block"><h4>${esc(t('modelSolution'))}</h4><pre class="code"><code>${ACP.hl(q.ans, q.lang)}</code></pre>${runModel}${q.ex ? `<h4>${esc(t('explanation'))}</h4><p>${rich(L(q.ex))}</p>` : ''}</div>`;
+        if (q.type === 'code') model = `<div class="fb-block"><h4>${esc(t('modelSolution'))}</h4><pre class="code"><code>${ACP.hl(q.ans, q.lang)}</code></pre>${runModel}${isWeb(q) ? webFrame(q.ans, t('webModelPreview')) : ''}${q.ex ? `<h4>${esc(t('explanation'))}</h4><p>${rich(L(q.ex))}</p>` : ''}</div>`;
         else model = `<div class="fb-block"><h4>${esc(t('fixedCode'))}</h4><pre class="code"><code>${ACP.hl(q.fix, q.lang)}</code></pre>${runModel}<h4>${esc(t('whatWrong'))}</h4><p>${rich(L(q.ans))}</p></div>`;
         if (q.extra) model += q.extra();
         if (!s.answered) return verdict('none', 0, s.max) + model;
         const m = st.marks[i]; const half = q.raw != null ? q.pts / 2 : Math.round(q.pts / 2);
         const head = m == null ? verdict('ask') : verdict(m === q.pts ? 'good' : m > 0 ? 'mid' : 'bad', m, q.pts);
-        return head + model + `<p class="fb-hint">${esc(t(q.lang === 'c' ? 'selfHintC' : 'selfHint'))}</p><div class="self" role="group">` +
+        return head + model + `<p class="fb-hint">${esc(t(q.lang === 'c' ? 'selfHintC' : q.lang === 'html' ? 'selfHintWeb' : 'selfHint'))}</p><div class="self" role="group">` +
           [[q.pts, 'selfFull'], [half, 'selfHalf'], [0, 'selfZero']].map(([v, k]) => `<button type="button" class="btn btn-small${m === v ? ' is-on' : ''}" data-act="mark" data-i="${i}" data-v="${v}" aria-pressed="${m === v}">${esc(t(k, { p: fmtPts(v) }))}</button>`).join('') + '</div>';
       }
       case 'short': {
@@ -476,7 +479,7 @@
       ACP.store.set(key, st);
     }
     const save = () => ACP.store.set(key, st);
-    let tick = null, saveTimer = null, confirmOpen = false;
+    let tick = null, saveTimer = null, confirmOpen = false, webTimer = null;
     /* Focus mode: the site's header and footer are hidden. On by itself in exam mode; the bar's button turns it on or off. */
     const timedExam = () => !st.done && st.mode === 'exam';
     let focusOn = timedExam();
@@ -657,6 +660,7 @@
       if (qel && el.dataset.stdin != null) { st.stdin = st.stdin || {}; st.stdin[+el.dataset.stdin] = el.value; clearTimeout(saveTimer); saveTimer = setTimeout(save, 300); return; }
       if (!qel || st.done) return;
       const i = +qel.dataset.i; const q = Q[i]; if (st.checked[i]) return;
+      if (isWeb(q) && el.tagName === 'TEXTAREA') { clearTimeout(webTimer); webTimer = setTimeout(() => { const f = root.querySelector('#wf' + i); if (f) f.srcdoc = el.value; }, 350); }
       if (el.dataset.sp) { st.ans[i] = Object.assign({}, st.ans[i] || {}); st.ans[i][el.dataset.sp] = el.type === 'radio' ? +el.value : el.value; }
       else if (el.type === 'radio') st.ans[i] = +el.value;
       else if (el.type === 'checkbox') { const set = new Set(st.ans[i] || []); if (el.checked) set.add(+el.value); else set.delete(+el.value); st.ans[i] = Array.from(set).sort((x, y) => x - y); }
@@ -895,7 +899,7 @@
     let closed = false;
     const cleanup = () => {
       if (closed) return; closed = true;
-      clearInterval(tick); clearTimeout(saveTimer); save();
+      clearInterval(tick); clearTimeout(saveTimer); clearTimeout(webTimer); save();
       root.removeEventListener('input', onInput); root.removeEventListener('change', onInput);
       root.removeEventListener('click', onClick); root.removeEventListener('submit', onSubmitForm); root.removeEventListener('focusin', onFocus);
       root.removeEventListener('focusin', onLine); root.removeEventListener('mousedown', keepFocus);

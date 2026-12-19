@@ -45,8 +45,23 @@ ACP.rich = s => ACP.escBr(s).replace(/`([^`]+)`/g, '<code>$1</code>');
       return esc(t);
     }).join('');
   }
+  /* HTML and CSS: tags, attribute names, strings, comments; CSS properties, at-rules and numbers. */
+  function web(code, lang) {
+    const re = lang === 'css'
+      ? /(\/\*[\s\S]*?\*\/)|("[^"\n]*"|'[^'\n]*')|(@[\w-]+)|([\w-]+)(?=\s*:[^:{;\n]*[;}\n]|\s*:\s*$)|((?<![\w#.-])-?\d*\.?\d+(?:px|rem|em|ms|s|deg|%|vw|vh|dvh|fr)?)/gm
+      : /(<!--[\s\S]*?-->)|("[^"\n]*")|(<\/?[\w-]+|\/?>)|((?<=\s)[\w-]+(?==))/g;
+    const cls = ['cm', 'st', 'kw', 'fn', 'nm'];
+    let out = '', last = 0, m;
+    while ((m = re.exec(code))) {
+      if (!m[0]) { re.lastIndex++; continue; }
+      const k = [1, 2, 3, 4, 5].find(g => m[g] != null);
+      out += esc(code.slice(last, m.index)) + `<span class="${cls[k - 1]}">${esc(m[0])}</span>`; last = re.lastIndex;
+    }
+    return out + esc(code.slice(last));
+  }
   ACP.hl = function (code, lang) {
     if (lang === 'sh' || lang === 'text') return esc(code);
+    if (lang === 'html' || lang === 'css') return web(String(code), lang);
     const c = lang === 'c';
     return String(code).split('\n').map(l => line(l, c ? C_KW : PY_KW, c ? C_FN : PY_FN, c ? '//' : '#')).join('\n');
   };

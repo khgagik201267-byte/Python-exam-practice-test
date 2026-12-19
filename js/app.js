@@ -705,6 +705,119 @@
     if (!run || (st && st.done) || !st) { if (!ids.length) { ACP.toast(t('mathNoMistakes')); location.replace('#/c'); return; } ACP.store.set('c-run-mistakes', { ids: ids.slice(0, 20), seed: newSeed() }); if (st && st.done) ACP.store.del('exam-c-mistakes'); }
     pageCQuiz(sub, 'mistakes', '#/c', t('mathMistakes'));
   }
+  /* ---------- Web App Development (HTML + CSS): mock papers, lessons + quiz per topic, mistakes, live editor ---------- */
+  const wBank = () => ACP.banks.web;
+  const wWrong = () => ACP.store.get('web-wrong', []);
+  const wOrder = () => wBank().CHAPTERS.reduce((a, c) => a.concat(c.topics), []);
+  const wRules = () => `<div class="math-rules c-rules"><h3>${esc(t('mathRulesTitle'))}</h3><ul>
+      <li>${esc(t('webRule1'))} <code>h1</code> · <code>&lt;h1&gt;</code></li><li>${esc(t('webRule2'))} <code>box-sizing:border-box</code></li><li>${esc(t('webRule3'))}</li></ul></div>`;
+  /* The group's Web dates, from the exam calendar. */
+  function webDates() {
+    const g = ACP.settings().group; const ev = g && ACP.GROUPS[g] ? ACP.groupEvents(g).filter(e => e.id === 'web') : [];
+    return ev.length ? ev.map(e => `${ACP.fmtDate(e.d + 'T12:00:00', true)} · ${t('calK_' + e.k)}`).join(', ') : '';
+  }
+  const wRecord = Q => (st, scores) => { const w = new Set(wWrong());
+    Q.forEach((q, i) => { if (scores[i].pending) return; if (scores[i].ok) w.delete(q.id); else if (scores[i].answered || st.done) w.add(q.id); });
+    ACP.store.set('web-wrong', Array.from(w)); };
+  const wCheck = Q => (i, sc) => { if (sc.pending) return; const w = new Set(wWrong()); if (sc.ok) w.delete(Q[i].id); else w.add(Q[i].id); ACP.store.set('web-wrong', Array.from(w)); };
+  function pageWeb(sub) {
+    const bank = wBank(); const wrong = wWrong().filter(id => bank.byId[id]); const dates = webDates();
+    const head = `<thead><tr><th scope="col">${esc(t('physSection'))}</th><th scope="col" class="num">${esc(t('colQuestions'))}</th><th scope="col" class="num">${esc(t('colBest'))}</th><th scope="col"><span class="sr-only">${esc(t('open'))}</span></th></tr></thead>`;
+    const rows = ids => ids.map(id => { const n = bank.inTopic(id).length; const b = ACP.progress('web').best['t-' + id];
+      return `<tr style="--subj: var(--c-web)"><th scope="row"><a class="reg-link" href="#/web/t/${id}">${esc(L(bank.TOPICS[id]))}</a></th>
+        <td data-label="${esc(t('colQuestions'))}" class="num">${n}</td><td data-label="${esc(t('colBest'))}" class="num">${b != null ? `<b>${b}</b>` : '<span class="muted">—</span>'}</td><td class="reg-go" aria-hidden="true">${ACP.icon('right')}</td></tr>`; }).join('');
+    main().innerHTML = `<div class="page subj" style="--subj: var(--c-web)">
+      ${crumbs([[t('navHome'), '#/'], [L(sub.name)]])}
+      <header class="page-head"><h1 tabindex="-1">${swatch('web')}${esc(L(sub.name))}</h1><p class="lead">${esc(t('webLead'))}</p>${dates ? `<p class="c-date">${esc(t('webDate', { d: dates }))}</p>` : ''}</header>
+      <div class="subj-top">${structureTable(sub)}<div class="subj-side">${modeSwitch(sub)}${wRules()}</div></div>
+      <section class="block" aria-labelledby="vH"><div class="block-head"><h2 id="vH">${esc(t('chooseVariant'))}</h2><button type="button" class="btn btn-quiet btn-small" id="wRandom">${esc(t('mathRandom'))}</button></div>${variantGrid(sub)}</section>
+      <section class="block math-links c-links" aria-label="${esc(t('mathMore'))}">
+        <a class="math-card" href="#/web/play"><b>${esc(t('webPlay'))}</b><span>${esc(t('webPlayLead'))}</span></a>
+        <a class="math-card${wrong.length ? '' : ' is-empty'}" href="#/web/mistakes"><b>${esc(t('mathMistakes'))} · ${wrong.length}</b><span>${esc(wrong.length ? t('mathMistakesLead') : t('mathNoMistakes'))}</span></a>
+        <a class="math-card" href="#/cards/web"><b>${esc(t('cardsTitle'))}</b><span>${esc(t('cardsCard'))}</span></a>
+      </section>
+      ${weakBlock('web')}
+      ${bank.CHAPTERS.map((c, k) => `<section class="block" aria-labelledby="wc${k}"><div class="block-head"><h2 id="wc${k}">${esc(L(c.name))}</h2></div><table class="table register hy-topics">${head}<tbody>${rows(c.topics)}</tbody></table></section>`).join('')}
+      <section class="block" aria-labelledby="cH"><div class="block-head"><h2 id="cH">${esc(t('progTitle'))}</h2></div>${progressChart('web')}</section>
+      <p class="hy-note">${esc(t('webNote'))}</p>
+    </div>`;
+    bindMode(sub);
+    document.getElementById('wRandom').addEventListener('click', () => { location.hash = '#/web/' + (100 + Math.floor(Math.random() * 9900)); });
+  }
+  function pageWebPaper(sub, v) {
+    const settings = ACP.settings(); const mode = (settings.modes || {}).web || sub.defaultMode;
+    const st = ACP.examState('web', v); const Q = wBank().paper(v);
+    cleanup = ACP.renderExam(main(), {
+      subj: sub, key: v, variant: v, label: t('variantN', { v }) + (v > 40 ? ' · ' + t('mathSeed', { s: v }) : ''), questions: Q, minutes: st && st.end == null ? null : wBank().MINUTES,
+      mode: st ? st.mode : mode, notice: wRules(), onRecord: wRecord(Q), onCheck: wCheck(Q), topicHref: tp => '#/web/t/' + tp,
+      nextHash: `#/web/${v % 40 + 1}`
+    });
+  }
+  function pageWebTopic(sub, id) {
+    const bank = wBank(); const name = bank.TOPICS[id]; if (!name) return pageNotFound();
+    const g = bank.GUIDE[id] || {}; const items = bank.inTopic(id); const best = ACP.progress('web').best['t-' + id];
+    const ord = wOrder(), at = ord.indexOf(id), pv = ord[at - 1], nx = ord[at + 1];
+    const prev = pv ? `<a class="btn btn-quiet btn-small" href="#/web/t/${pv}">${ACP.icon('left')}${esc(L(bank.TOPICS[pv]))}</a>` : '<span></span>';
+    const next = nx ? `<a class="btn btn-quiet btn-small" href="#/web/t/${nx}">${esc(L(bank.TOPICS[nx]))}${ACP.icon('right')}</a>` : '<span></span>';
+    const ch = bank.CHAPTERS.find(c => c.topics.includes(id));
+    main().innerHTML = `<div class="page subj hy-topic" style="--subj: var(--c-web)">
+      ${crumbs([[t('navHome'), '#/'], [L(sub.name), '#/web'], [L(name)]])}
+      <header class="page-head"><h1 tabindex="-1">${swatch('web')}${esc(L(name))}</h1><p class="lead">${esc(L(ch.name))} · ${esc(t('hyItems', { n: items.length }))}${best != null ? ' · ' + esc(t('colBest')) + ': ' + best : ''}</p></header>
+      <div class="hy-topic-grid">
+        <div class="hy-rule-col"><article class="rule-card math-theory" aria-labelledby="thH">
+          <h2 id="thH">${esc(t('mathTheory'))}</h2>
+          ${g.eli5 ? `<p class="eli5"><span class="tag">${esc(t('mathEli5'))}</span> ${ACP.rich(L(g.eli5))}</p>` : ''}
+          ${g.formal ? `<div class="formal"><h3>${esc(t('cFormal'))}</h3><ul>${g.formal.map(x => `<li>${ACP.rich(L(x))}</li>`).join('')}</ul></div>` : ''}
+          ${g.code ? `<h3>${esc(t('pyExample'))}</h3><pre class="code"><code>${ACP.hl(g.code, g.lang)}</code></pre><p><a class="reg-link" href="#/web/play/${id}">${esc(t('webTryIt'))} ${ACP.icon('right')}</a></p>` : ''}
+          ${g.traps ? `<div class="traps"><h3>${esc(t('mathTraps'))}</h3><ul>${g.traps.map(x => `<li>${ACP.rich(L(x))}</li>`).join('')}</ul></div>` : ''}
+        </article><nav class="phys-pager" aria-label="${esc(t('physSection'))}">${prev}${next}</nav></div>
+        <aside class="hy-quiz-col" aria-labelledby="qzH"><h2 id="qzH">${esc(t('hyQuiz'))}</h2><p class="muted">${esc(t('physQuizLead', { n: Math.min(items.length, 12) }))}</p>
+          <div class="page-actions"><button type="button" class="btn btn-primary btn-large" id="qStart">${esc(t('hyStart'))}${ACP.icon('right')}</button></div></aside>
+      </div></div>`;
+    document.getElementById('qStart').addEventListener('click', () => {
+      const r = ACP.rng(newSeed()); const ids = ACP.shuffle(items.map(q => q.id), r).slice(0, 12);
+      ACP.store.set('web-run-t-' + id, { ids, seed: newSeed() }); ACP.store.del('exam-web-t-' + id); location.hash = `#/web/t/${id}/quiz`;
+    });
+  }
+  function pageWebQuiz(sub, key, back, label) {
+    const bank = wBank(); const run = ACP.store.get('web-run-' + key, null);
+    if (!run || !run.ids.length) { location.replace(back); return; }
+    const Q = bank.practice(run.ids, run.seed); const st = ACP.examState('web', key);
+    const topic = key.startsWith('t-') ? key.slice(2) : null;
+    cleanup = ACP.renderExam(main(), {
+      subj: sub, key, label, questions: Q, minutes: null, mode: st ? st.mode : 'practice', notice: wRules(), onRecord: wRecord(Q), onCheck: wCheck(Q),
+      countScore: true, bestKey: topic ? 't-' + topic : null, backHash: back, backLabel: t('mathBack'), topicHref: tp => '#/web/t/' + tp,
+      retakeLabel: t('hyAnotherSet'),
+      onRetake: () => { leave(); const ids = topic ? ACP.shuffle(bank.inTopic(topic).map(q => q.id), ACP.rng(newSeed())).slice(0, 12) : wWrong().filter(id => bank.byId[id]).slice(0, 20);
+        if (!ids.length) { ACP.toast(t('mathNoMistakes')); location.hash = back; return; }
+        ACP.store.set('web-run-' + key, { ids, seed: newSeed() }); ACP.store.del('exam-web-' + key); route(); }
+    });
+  }
+  function pageWebMistakes(sub) {
+    const ids = wWrong().filter(id => wBank().byId[id]);
+    const run = ACP.store.get('web-run-mistakes', null); const st = ACP.examState('web', 'mistakes');
+    if (!run || (st && st.done) || !st) { if (!ids.length) { ACP.toast(t('mathNoMistakes')); location.replace('#/web'); return; } ACP.store.set('web-run-mistakes', { ids: ids.slice(0, 20), seed: newSeed() }); if (st && st.done) ACP.store.del('exam-web-mistakes'); }
+    pageWebQuiz(sub, 'mistakes', '#/web', t('mathMistakes'));
+  }
+  /* Live editor: HTML with <style>, previewed in a sandboxed frame (scripts do not run there). Starts from a topic's example. */
+  function pageWebPlay(sub, from) {
+    const bank = wBank(); const g = from && bank.GUIDE[from];
+    const start = g && g.code ? (g.lang === 'css' ? `<style>\n${g.code}\n</style>\n\n<h2 class="title">Title</h2>\n<p>Text</p>\n<div class="circle animation"></div>` : g.code) : ACP.store.get('web-play', '<style>\n  h1 { color: crimson; }\n</style>\n\n<h1>Hello</h1>\n<p>Edit the code: the preview updates by itself.</p>');
+    const opts = Object.keys(bank.GUIDE).filter(k => bank.GUIDE[k].code);
+    main().innerHTML = `<div class="page subj web-play" style="--subj: var(--c-web)">
+      ${crumbs([[t('navHome'), '#/'], [L(sub.name), '#/web'], [t('webPlay')]])}
+      <header class="page-head"><h1 tabindex="-1">${swatch('web')}${esc(t('webPlay'))}</h1><p class="lead">${esc(t('webPlayLead'))}</p></header>
+      <div class="wp-bar"><label class="grp-pick"><span>${esc(t('webStart'))}</span><select id="wpFrom"><option value="">—</option>${opts.map(k => `<option value="${k}"${k === from ? ' selected' : ''}>${esc(L(bank.TOPICS[k]))}</option>`).join('')}</select></label></div>
+      <div class="wp-grid"><div><label class="sr-only" for="wpCode">${esc(t('webCode'))}</label><textarea id="wpCode" class="answer mono wp-code" rows="18" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(start)}</textarea></div>
+        <div class="web-prev"><div class="web-prev-head">${esc(t('webPreview'))}</div><iframe id="wpOut" class="web-frame wp-frame" sandbox="" title="${esc(t('webPreview'))}"></iframe></div></div>
+      <p class="hy-note">${esc(t('webPlayNote'))}</p></div>`;
+    const ta = document.getElementById('wpCode'), out = document.getElementById('wpOut'); let tm = null;
+    const draw = () => { out.srcdoc = ta.value; ACP.store.set('web-play', ta.value); };
+    ta.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(draw, 300); });
+    ta.addEventListener('keydown', e => { if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); ta.setRangeText('  ', ta.selectionStart, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); } });
+    document.getElementById('wpFrom').addEventListener('change', e => { location.hash = '#/web/play' + (e.target.value ? '/' + e.target.value : ''); });
+    out.srcdoc = ta.value; cleanup = () => clearTimeout(tm);
+  }
   /* Number converter: any base in, every base out, with the working shown the way the exam expects it. */
   function pageCConvert(sub) {
     const saved = ACP.store.get('c-conv', { x: '-42', base: 'dec', w: 8, signed: true });
@@ -797,7 +910,7 @@
   /* ================= Study tools: weak topics, all mistakes, exam calendar, flashcards ================= */
   /* Where a topic is taught: its theory page, or the subject page. */
   function topicHref(sub, k) {
-    if (sub.kind === 'c' || sub.kind === 'phys' || sub.kind === 'math') return `#/${sub.id}/t/${k}`;
+    if (sub.kind === 'c' || sub.kind === 'phys' || sub.kind === 'math' || sub.kind === 'web') return `#/${sub.id}/t/${k}`;
     if (sub.kind === 'hy') return k === 'mixed' ? '#/armenian' : '#/armenian/t/' + k;
     if (sub.id === 'python' && ACP.banks.pylessons) return '#/python/t/' + k;
     return '#/' + sub.id;
@@ -827,6 +940,7 @@
     math: { list: () => mWrong(), byId: id => mBank().byId[id], retry: '#/math/mistakes' },
     physics: { list: () => pWrong(), byId: id => pBank().byId[id], retry: '#/physics/mistakes' },
     c: { list: () => cWrong(), byId: id => cBank().byId[id], retry: '#/c/mistakes' },
+    web: { list: () => wWrong(), byId: id => wBank().byId[id], retry: '#/web/mistakes' },
     os: { list: () => ACP.store.get('os-wrong', []), byId: id => osItem(id), retry: '#/os/mistakes' },
     python: { list: () => ACP.store.get('python-wrong', []), byId: id => ACP.banks.pylessons && ACP.banks.pylessons.byId[id], retry: '#/python/mistakes' },
     armenian: { list: () => ACP.store.get('armenian-wrong', []), byId: id => ACP.banks.armenian.byId[id] || ACP.banks.armenian.build({ ids: [id], seed: 1 })[0], retry: '#/armenian/retry-all' }
@@ -1035,9 +1149,10 @@
     if (id === 'os') return ACP.banks.os.MC.map(q => card(q.id, `<p>${ACP.rich(L(q.q))}</p>${codeOf(q)}`, `<p class="card-ans">${ACP.rich(L(q.o[0]))}</p>${why(q)}`, q)).concat(ACP.banks.os.SHORT.map(q => card(q.id, `<p>${ACP.rich(L(q.q))}</p>`, `<p class="card-ans"><code>${esc(String(q.accept[0]))}</code></p>${why(q)}`, q)));
     if (id === 'armenian') return ACP.banks.armenian.ITEMS.filter(q => q.type === 'letter' && q.word && !/\[\?\]/.test(q.mark || '')).map(q => card(q.id, `<p class="card-word" lang="hy">${esc(q.prompt)}</p>`, `<p class="card-ans card-word" lang="hy">${esc(q.mark).replace(/\[([^\]]*)\]/g, '<b class="hy-ins is-good">$1</b>')}</p>`, { topic: q.topic, lang: 'hy' }));
     if (id === 'python' && ACP.banks.pylessons) return ACP.banks.pylessons.cards();
+    if (id === 'web' && ACP.banks.web) return ACP.banks.web.cards();
     return [];
   }
-  const DECKS = ['python', 'c', 'math', 'physics', 'os', 'armenian'];
+  const DECKS = ['python', 'web', 'c', 'math', 'physics', 'os', 'armenian'];
   function cardState() { return ACP.store.get('cards', {}); }
   function deckStats(id) {
     const all = deck(id), st = cardState(), now = Date.now(); const o = { n: all.length, fresh: 0, due: 0, known: 0 };
@@ -1200,6 +1315,12 @@
       else if (sub.kind === 'phys' && parts[1] === 't' && parts[2] && !parts[3]) pagePhysTopic(sub, parts[2]);
       else if (sub.kind === 'phys' && parts[1] === 't' && parts[2] && parts[3] === 'quiz' && !parts[4]) pagePhysQuiz(sub, 't-' + parts[2], '#/physics/t/' + parts[2], t('hyTopicQuiz', { t: L((pBank().TOPICS[parts[2]]) || '') }));
       else if (sub.kind === 'phys') { const v = /^\d{1,5}$/.test(parts[1] || '') ? +parts[1] : 0; if (v >= 1 && !parts[2]) pagePhysPaper(sub, v); else pageNotFound(); }
+      else if (sub.kind === 'web' && !parts[1]) pageWeb(sub);
+      else if (sub.kind === 'web' && parts[1] === 'play' && (!parts[2] || (wBank().GUIDE[parts[2]] && !parts[3]))) pageWebPlay(sub, parts[2]);
+      else if (sub.kind === 'web' && parts[1] === 'mistakes' && !parts[2]) pageWebMistakes(sub);
+      else if (sub.kind === 'web' && parts[1] === 't' && parts[2] && !parts[3]) pageWebTopic(sub, parts[2]);
+      else if (sub.kind === 'web' && parts[1] === 't' && parts[2] && parts[3] === 'quiz' && !parts[4] && wBank().TOPICS[parts[2]]) pageWebQuiz(sub, 't-' + parts[2], '#/web/t/' + parts[2], t('hyTopicQuiz', { t: L(wBank().TOPICS[parts[2]]) }));
+      else if (sub.kind === 'web') { const v = /^\d{1,5}$/.test(parts[1] || '') ? +parts[1] : 0; if (v >= 1 && !parts[2]) pageWebPaper(sub, v); else pageNotFound(); }
       else if (sub.kind === 'c' && !parts[1]) pageC(sub);
       else if (sub.kind === 'c' && parts[1] === 'convert' && !parts[2]) pageCConvert(sub);
       else if (sub.kind === 'c' && parts[1] === 'mistakes' && !parts[2]) pageCMistakes(sub);

@@ -156,3 +156,15 @@ exams (Քննություն). Only Computer Science 10A, 10B and 10C are on the 
 | "Hour" column | Shown as "hour 1/2/3" exactly as on the sheet; we do not know the clock times. |
 | Rooms | Not shown on the site. |
 | 11th grade, Digital Art, Engineering | Not on the site; their subjects are not in ACT Practise. |
+
+# Web App Development: what to check with the teacher
+
+The topics come from the teacher's "Exam prep" list (q.txt) and homework (spinner + table). Not given:
+
+| What | Where | Note |
+|---|---|---|
+| The test's format | `SECTIONS`, `PTS` in `data/web.js` | Our estimate: 6 HTML MC × 4, 6 CSS MC × 4, 6 short × 3, 2 read-the-code × 7, 1 write-HTML/CSS × 20. |
+| The time | `MINUTES` in `data/web.js` | Not given. We use 60 minutes. |
+| The project (CS-10C, 24 Dec) | — | From the user; we do not know what it asks, so the site has no project page. |
+| Slips in the notes | lessons | `@keyframe` → `@keyframes`, `san-serif` → `sans-serif`, "z-index: 0 (default)" → the default is `auto`. The site teaches the correct forms and says so. |
+| JavaScript | — | The notes are HTML + CSS; only the homework's `classList.toggle` appears (one read-the-code question). |
