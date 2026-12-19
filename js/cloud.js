@@ -234,6 +234,14 @@
     return { people, tg };
   };
   C.setRole = async (id, role) => { await q(C.client.from('profiles').update({ role }).eq('id', id)); if (role !== 'teacher') await q(C.client.from('teacher_groups').delete().eq('teacher_id', id)); };
+  // teacher codes, the role history and sign-in methods: database functions that check again who is asking
+  const rpc = async (fn, args) => { const r = await C.client.rpc(fn, args || {}); if (r.error) throw r.error; return r.data; };
+  C.createCode = (groups, days) => rpc('create_teacher_code', { p_groups: groups, p_days: days });
+  C.revokeCode = id => rpc('revoke_teacher_code', { p_id: id });
+  C.listCodes = async () => (await rpc('list_teacher_codes')) || [];
+  C.history = async () => (await rpc('list_role_history')) || [];
+  C.accountsMeta = async () => { try { return (await rpc('admin_accounts_meta')) || []; } catch (e) { return []; } };
+  C.redeemCode = async code => { const r = await rpc('redeem_teacher_code', { p_code: String(code || '').slice(0, 100) }); if (r === 'ok') { await loadProfile(); emit(); } return r; };
   C.setGroupOf = async (id, grp) => q(C.client.from('profiles').update({ grp: grp || null }).eq('id', id));
   C.setTeacherGroup = async (id, grp, on) => on
     ? q(C.client.from('teacher_groups').upsert({ teacher_id: id, grp }, { onConflict: 'teacher_id,grp' }))

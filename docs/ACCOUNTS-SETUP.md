@@ -73,9 +73,19 @@ That key is meant to be public. **Never** send or commit the `service_role` / se
 
 ## 7. Add teachers
 
-1. The teacher creates an account on the site.
-2. In the **Admin panel**, set that account's role to **Teacher** and tick the groups they teach (CS-10A, CS-10B, CS-10C).
-3. The teacher's account page now has **Teacher panel**. It shows only the students whose group is ticked.
+**With a teacher code (recommended):**
+
+1. In the **Admin panel → Teacher codes**, tick the groups the teacher teaches, choose how long the code is valid (1 to 30 days) and press **Make code**.
+2. Copy the code (it looks like `TCH-XXXX-XXXX-XXXX`) and give it to the teacher in person. It is shown only once; the database keeps only its fingerprint.
+3. The teacher creates an account (Google is best: the Admin panel then shows a **Google** badge, because Google has confirmed the address), opens **Account → Teacher code** and enters it.
+4. The account becomes a teacher of those groups. The code cannot be used again. After 10 wrong tries in an hour, an account has to wait.
+
+A code never makes anyone an admin. Open codes can be cancelled in the same list.
+
+**By hand:** in the **Admin panel**, set the account's role to **Teacher** and tick the groups they teach.
+
+Either way, the teacher's account page now has **Teacher panel**, which shows only the students of the ticked groups.
+Every role change and every teacher-group change, with who made it and how, is listed under **Admin panel → Role history**.
 
 ## What is stored, and who sees it
 

@@ -1412,10 +1412,21 @@
         <p class="acc-sync"><span id="accSync" role="status">${esc(syncLine())}</span> <button class="btn btn-quiet btn-small" type="button" id="accSyncBtn">${esc(t('accSyncNow'))}</button></p>
         ${c.isTeacher() || c.isAdmin() ? `<div class="btn-row">${c.isTeacher() ? `<a class="btn" href="#/teacher">${esc(t('accTeacherPanel'))}</a>` : ''}${c.isAdmin() ? `<a class="btn" href="#/admin">${esc(t('accAdminPanel'))}</a>` : ''}</div>` : ''}
         <div class="btn-row"><button class="btn btn-danger" type="button" id="accOut">${esc(t('accSignOut'))}</button></div></section>
+      ${role !== 'admin' ? `<details class="block acc-code"><summary>${esc(t('codeTitle'))}</summary><form id="accCode" novalidate><p class="muted">${esc(t('codeLead'))}</p>
+        <div class="acc-code-row"><input id="accCodeIn" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="TCH-XXXX-XXXX-XXXX" aria-label="${esc(t('codeTitle'))}"><button class="btn" type="submit">${esc(t('codeUse'))}</button></div></form></details>` : ''}
       ${privacy}</div>`;
     document.getElementById('accProf').addEventListener('submit', async e => { e.preventDefault();
       try { await c.saveProfile({ name: document.getElementById('accN').value.trim(), grp: document.getElementById('accGrp').value || null }); ACP.toast(t('saved'), 'good'); chrome(); } catch (err) { accErr(err); } });
     document.getElementById('accSyncBtn').addEventListener('click', () => c.syncNow());
+    const codeF = document.getElementById('accCode');
+    if (codeF) codeF.addEventListener('submit', async e => { e.preventDefault();
+      const inp = document.getElementById('accCodeIn'), btn = codeF.querySelector('[type="submit"]'), v = inp.value.trim(); if (!v) { inp.focus(); return; }
+      btn.disabled = true;
+      try {
+        const r = await c.redeemCode(v);
+        if (r === 'ok') { ACP.toast(t('codeOk'), 'good'); pageAccount(); return; }
+        ACP.toast(t(['invalid', 'expired', 'used', 'too_many', 'admin', 'signin'].includes(r) ? 'code_' + r : 'errGeneric'), 'bad'); inp.select();
+      } catch (err) { accErr(err); } finally { btn.disabled = false; } });
     document.getElementById('accOut').addEventListener('click', async () => { const clear = confirm(t('accSignOutClear'));
       try { await c.signOut(clear); ACP.toast(t('accSignedOut')); pageAccount.mode = 'in'; location.hash = '#/'; route(); } catch (err) { accErr(err); } });
   }
@@ -1502,18 +1513,41 @@
     const head = `${crumbs([[t('navHome'), '#/'], [t('accTitle'), '#/account'], [t('aTitle')]])}<header class="page-head"><h1 tabindex="-1">${esc(t('aTitle'))}</h1><p class="lead">${esc(t('aLead'))}</p><p class="a-warn" role="note">${esc(t('aWarn'))}</p></header>`;
     main().innerHTML = `<div class="page">${head}<p class="muted" role="status">${esc(t('accLoading'))}</p></div>`;
     const myHash = location.hash;
+    // a database without the latest schema has no code or history functions yet: say what to do instead of failing
+    const soft = p => p.then(v => ({ v }), e => ({ e }));
+    const noFn = e => !!e && (e.code === 'PGRST202' || e.code === '42883' || /could not find the function|does not exist/i.test(String(e.message || '')));
+    const failBox = e => `<p class="empty">${esc(noFn(e) ? t('aNeedSql') : t('accError', { e: CL().nice(e) }))}</p>`;
+    const when = d => d ? `${ACP.fmtDate(d, true)} ${new Date(d).toLocaleTimeString(ACP.lang() === 'hy' ? 'hy-AM' : 'en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}` : '';
     try {
-      const { people, tg } = await c.allAccounts(); if (location.hash !== myHash) return;
+      const [{ people, tg }, codes, hist, meta] = await Promise.all([c.allAccounts(), soft(c.listCodes()), soft(c.history()), c.accountsMeta()]);
+      if (location.hash !== myHash) return;
       const groups = Array.from(new Set(Object.keys(ACP.GROUPS).concat(people.map(p => p.grp).filter(g => g && g !== 'other')))).sort();
       const tgOf = id => tg.filter(x => x.teacher_id === id).map(x => x.grp);
-      const row = p => `<tr data-id="${esc(p.id)}" data-q="${esc(((p.name || '') + ' ' + (p.email || '')).toLowerCase())}"><th scope="row">${esc(p.name || '—')}${p.id === c.user.id ? ` <span class="muted">(${esc(t('aSelf'))})</span>` : ''}<small class="a-mail">${esc(p.email || '')}</small></th>
+      const viaGoogle = id => meta.some(m => m.id === id && Array.isArray(m.providers) && m.providers.includes('google'));
+      const row = p => `<tr data-id="${esc(p.id)}" data-q="${esc(((p.name || '') + ' ' + (p.email || '')).toLowerCase())}"><th scope="row">${esc(p.name || '—')}${p.id === c.user.id ? ` <span class="muted">(${esc(t('aSelf'))})</span>` : ''}<small class="a-mail">${esc(p.email || '')}${viaGoogle(p.id) ? ` <span class="tag tag-google" title="${esc(t('aGoogleT'))}">${googleMark()}Google<span class="sr-only">: ${esc(t('aGoogleT'))}</span></span>` : ''}</small></th>
         <td data-label="${esc(t('aRole'))}"><select class="a-role" aria-label="${esc(t('aRole'))}: ${esc(p.name || p.email || '')}"${p.id === c.user.id ? ' disabled' : ''}>${['student', 'teacher', 'admin'].map(r => `<option value="${r}"${p.role === r ? ' selected' : ''}>${esc(t('accRole_' + r))}</option>`).join('')}</select></td>
         <td data-label="${esc(t('accGroup'))}"><select class="a-grp" aria-label="${esc(t('accGroup'))}: ${esc(p.name || p.email || '')}"><option value="">—</option>${groups.map(g => `<option${p.grp === g ? ' selected' : ''}>${esc(g)}</option>`).join('')}<option value="other"${p.grp === 'other' ? ' selected' : ''}>${esc(t('calOther'))}</option></select></td>
         <td data-label="${esc(t('aGroups'))}">${p.role === 'teacher' ? `<span class="a-tg">${groups.map(g => `<label class="a-chk"><input type="checkbox" value="${esc(g)}"${tgOf(p.id).includes(g) ? ' checked' : ''}> ${esc(g)}</label>`).join('')}</span>` : '<span class="muted">—</span>'}</td>
         <td data-label="${esc(t('aJoined'))}" class="num">${esc(ACP.fmtDate(p.created_at, true))}</td></tr>`;
+      const codeStatus = k => k.revoked_at ? `<span class="muted">${esc(t('aCodeRevoked'))}</span>`
+        : k.used_at ? esc(t('aCodeUsedBy', { w: k.used_by_label || '—', d: ACP.fmtDate(k.used_at, true) }))
+        : Date.parse(k.expires_at) <= Date.now() ? `<span class="muted">${esc(t('aCodeExpired'))}</span>`
+        : `<b class="a-open">${esc(t('aCodeOpen', { d: when(k.expires_at) }))}</b>`;
+      const codeOpen = k => !k.revoked_at && !k.used_at && Date.parse(k.expires_at) > Date.now();
+      const codeRows = list => list.length ? `<table class="table a-codes-t"><thead><tr><th scope="col">${esc(t('aCodeCol'))}</th><th scope="col">${esc(t('aCodeGroups'))}</th><th scope="col">${esc(t('aCodeStatus'))}</th><th scope="col">${esc(t('aCodeMade'))}</th><th scope="col"><span class="sr-only">${esc(t('aCodeCancel'))}</span></th></tr></thead><tbody>${list.map(k => `<tr${codeOpen(k) ? '' : ' class="is-deleted"'}><td data-label="${esc(t('aCodeCol'))}" class="mono">TCH-····-····-${esc(k.hint)}</td><td data-label="${esc(t('aCodeGroups'))}">${esc((k.groups || []).join(', '))}</td><td data-label="${esc(t('aCodeStatus'))}">${codeStatus(k)}</td><td data-label="${esc(t('aCodeMade'))}" class="num">${esc(ACP.fmtDate(k.created_at, true))}</td><td>${codeOpen(k) ? `<button class="btn btn-quiet btn-small" type="button" data-cancel="${esc(String(+k.id))}">${esc(t('aCodeCancel'))}</button>` : ''}</td></tr>`).join('')}</tbody></table>` : `<p class="empty">${esc(t('aCodesNone'))}</p>`;
+      const how = h => /^code /.test(h || '') ? t('aHowCode', { h: String(h).replace(/^code [·.]*/, '') }) : h === 'admin panel' ? t('aHowPanel') : h === 'database' ? t('aHowDb') : (h || '—');
+      const roleName = r => ['student', 'teacher', 'admin'].includes(r) ? t('accRole_' + r) : (r || '—');
+      const change = h => h.what === 'role' ? `${esc(roleName(h.old_value))} → <b>${esc(roleName(h.new_value))}</b>` : esc(t(h.what === 'group-' ? 'aHistGrpDel' : 'aHistGrpAdd', { g: h.new_value || '' }));
+      const histHTML = r => r.e ? failBox(r.e) : r.v.length ? `<table class="table a-hist"><thead><tr><th scope="col">${esc(t('aHistWhen'))}</th><th scope="col">${esc(t('aHistWho'))}</th><th scope="col">${esc(t('aHistWhat'))}</th><th scope="col">${esc(t('aHistHow'))}</th><th scope="col">${esc(t('aHistBy'))}</th></tr></thead><tbody>${r.v.map(h => `<tr><td data-label="${esc(t('aHistWhen'))}" class="num">${esc(when(h.at))}</td><td data-label="${esc(t('aHistWho'))}" class="a-wrap">${esc(h.user_label || '—')}</td><td data-label="${esc(t('aHistWhat'))}">${change(h)}</td><td data-label="${esc(t('aHistHow'))}">${esc(how(h.how))}</td><td data-label="${esc(t('aHistBy'))}" class="a-wrap">${esc(h.by_label === 'database' ? t('aHowDb') : h.by_label || '—')}</td></tr>`).join('')}</tbody></table>` : `<p class="empty">${esc(t('aHistNone'))}</p>`;
+      const codeForm = `<form id="aCF" class="a-code-form" novalidate><fieldset><legend>${esc(t('aCodeGroups'))}</legend><span class="a-tg">${groups.map(g => `<label class="a-chk"><input type="checkbox" name="g" value="${esc(g)}"> ${esc(g)}</label>`).join('')}</span></fieldset>
+          <label class="grp-pick a-search"><span>${esc(t('aCodeDays'))}</span><select id="aCD">${[1, 3, 7, 14, 30].map(n => `<option value="${n}"${n === 7 ? ' selected' : ''}>${esc(t(n === 1 ? 'aCodeDay1' : 'aCodeDaysN', { n }))}</option>`).join('')}</select></label>
+          <div class="btn-row"><button class="btn btn-primary" type="submit">${esc(t('aCodeMake'))}</button></div></form><div id="aCOut"></div>`;
       main().innerHTML = `<div class="page">${head}
         <div class="t-bar"><label class="grp-pick a-search"><span>${esc(t('aSearch'))}</span><input type="search" id="aQ" autocomplete="off"></label><p class="muted" id="aN">${esc(t('aCount', { n: people.length }))}</p></div>
-        <table class="table register a-table"><thead><tr><th scope="col">${esc(t('tStudent'))}</th><th scope="col">${esc(t('aRole'))}</th><th scope="col">${esc(t('accGroup'))}</th><th scope="col">${esc(t('aGroups'))}</th><th scope="col" class="num">${esc(t('aJoined'))}</th></tr></thead><tbody>${people.map(row).join('')}</tbody></table></div>`;
+        <table class="table register a-table"><thead><tr><th scope="col">${esc(t('tStudent'))}</th><th scope="col">${esc(t('aRole'))}</th><th scope="col">${esc(t('accGroup'))}</th><th scope="col">${esc(t('aGroups'))}</th><th scope="col" class="num">${esc(t('aJoined'))}</th></tr></thead><tbody>${people.map(row).join('')}</tbody></table>
+        <section class="block a-sec" aria-labelledby="aCH"><h2 id="aCH">${esc(t('aCodes'))}</h2><p class="muted a-lead">${esc(t('aCodesLead'))}</p>
+          ${codes.e ? failBox(codes.e) : `${codeForm}<div id="aCL">${codeRows(codes.v)}</div>`}</section>
+        <section class="block a-sec" aria-labelledby="aHH"><h2 id="aHH">${esc(t('aHist'))}</h2><p class="muted a-lead">${esc(t('aHistLead'))}</p><div id="aHL">${histHTML(hist)}</div></section></div>`;
       const root = main();
       root.querySelector('#aQ').addEventListener('input', e => { const v = e.target.value.trim().toLowerCase(); let n = 0; root.querySelectorAll('.a-table tbody tr').forEach(tr => { const on = !v || tr.dataset.q.includes(v); tr.hidden = !on; if (on) n++; }); root.querySelector('#aN').textContent = t('aCount', { n }); });
       root.querySelector('.a-table').addEventListener('change', async e => {
@@ -1523,10 +1557,34 @@
             if (e.target.value === 'admin' && !confirm(t('aConfirmAdmin'))) { pageAdmin(); return; }
             await c.setRole(id, e.target.value); ACP.toast(t('saved'), 'good'); pageAdmin();
           } else if (e.target.classList.contains('a-grp')) { await c.setGroupOf(id, e.target.value); ACP.toast(t('saved'), 'good'); }
-          else if (e.target.type === 'checkbox') { await c.setTeacherGroup(id, e.target.value, e.target.checked); ACP.toast(t('saved'), 'good'); }
+          else if (e.target.type === 'checkbox') { await c.setTeacherGroup(id, e.target.value, e.target.checked); ACP.toast(t('saved'), 'good'); refreshHist(); }
         } catch (err) { accErr(err); pageAdmin(); }
       });
-    } catch (err) { main().innerHTML = `<div class="page">${head}<p class="empty">${esc(t('accError', { e: String(err && err.message || err) }))}</p></div>`; }
+      // the lists below the form are re-drawn on their own, so a new code stays on screen until the page is left
+      async function refreshCodes() { try { const l = await c.listCodes(); const box = root.querySelector('#aCL'); if (box && location.hash === myHash) box.innerHTML = codeRows(l); } catch (e) {} }
+      async function refreshHist() { const r = await soft(c.history()); const box = root.querySelector('#aHL'); if (box && location.hash === myHash && !r.e) box.innerHTML = histHTML(r); }
+      const cf = root.querySelector('#aCF');
+      if (cf) cf.addEventListener('submit', async e => { e.preventDefault();
+        const gs = Array.from(cf.querySelectorAll('input[name="g"]:checked')).map(x => x.value);
+        if (!gs.length) { ACP.toast(t('aCodeNeedGroup'), 'bad'); return; }
+        const btn = cf.querySelector('[type="submit"]'); btn.disabled = true;
+        try {
+          const code = await c.createCode(gs, +root.querySelector('#aCD').value);
+          const out = root.querySelector('#aCOut');
+          out.innerHTML = `<div class="a-code-new" role="status"><p class="a-code-line"><code id="aCode" class="mono">${esc(String(code))}</code> <button class="btn btn-small" type="button" id="aCopy">${esc(t('aCopy'))}</button></p><p class="muted">${esc(gs.join(', '))} · ${esc(t('aCodeShown'))}</p></div>`;
+          out.querySelector('#aCopy').addEventListener('click', async () => {
+            try { await navigator.clipboard.writeText(String(code)); ACP.toast(t('aCopied'), 'good'); }
+            catch (err) { const r = document.createRange(); r.selectNodeContents(out.querySelector('#aCode')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+          });
+          cf.querySelectorAll('input[name="g"]').forEach(x => { x.checked = false; });
+          refreshCodes();
+        } catch (err) { accErr(err); } finally { btn.disabled = false; }
+      });
+      const cl = root.querySelector('#aCL');
+      if (cl) cl.addEventListener('click', async e => { const b = e.target.closest('[data-cancel]'); if (!b) return;
+        if (!confirm(t('aCodeConfirmCancel'))) return;
+        b.disabled = true; try { await c.revokeCode(+b.dataset.cancel); ACP.toast(t('saved'), 'good'); refreshCodes(); } catch (err) { accErr(err); b.disabled = false; } });
+    } catch (err) { main().innerHTML = `<div class="page">${head}<p class="empty">${esc(t('accError', { e: CL().nice(err) }))}</p></div>`; }
   }
   // header button and re-drawing when the account changes
   function accChrome() {
