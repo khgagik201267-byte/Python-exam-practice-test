@@ -137,8 +137,22 @@ The paper follows the teacher's template (Part A 4, Part B 2, Part C 4). Variant
 |---|---|---|
 | Points per question | `RAW` in `data/c.js` | **Given by the teacher (18 Dec):** number systems 5, code output 8, problems 10, 12, 12, 15 (85), scaled to 100. Which problem gets 10 and which 12 is our reading: the simplest first. |
 | The time | `MINUTES` in `data/c.js` | Not given. We use 90 minutes. |
-| Exam dates of the other subjects and groups | `ACP.GROUPS` in `js/subjects.js` | We have CS-10C Physics 25 Dec and C 28 Dec only. |
+| Exam dates | `ACP.GROUPS` in `js/subjects.js` | Now from the college's "List of exams" sheet; see the exam calendar section below. |
 | Topics outside the template | Part A octal and 16-bit items, Part B loops/strings/recursion | Added for practice in the template's style; the template itself has only the 10 questions above. |
 | `foo(int *nums)` prints 2 | `b-sizefn-*` | Assumes a 64-bit computer (pointer 8 bytes, int 4), as agreed. On a 32-bit one it would print 1. |
 | Function names in Part C | `c-*` items | The template does not name the functions; the names (`sum_to`, `all_even`, ...) are ours. The teacher checks by hand. |
 
+
+# Exam calendar: what the sheet did not say
+
+The dates come from the college's "List of exams" sheet (screenshots, 19 Dec): the credit tests (Ստուգարք) and the
+exams (Քննություն). Only Computer Science 10A, 10B and 10C are on the site (the user chose this).
+
+| What | Note |
+|---|---|
+| CS-10C Armenian and OS | Not on the sheet's visible rows (rows 1–3 of the Ստուգարք sheet were cut off; the user says nothing is there). The site says "the dates will be known soon". |
+| CS-10C Web project, 24 Dec | From the user, not on the sheet (the sheet has the Web credit test on 23 Dec only). |
+| "Computer Science" exam | Read as our C subject (Intro to CS), 28 Dec. |
+| "Hour" column | Shown as "hour 1/2/3" exactly as on the sheet; we do not know the clock times. |
+| Rooms | Not shown on the site. |
+| 11th grade, Digital Art, Engineering | Not on the site; their subjects are not in ACT Practise. |

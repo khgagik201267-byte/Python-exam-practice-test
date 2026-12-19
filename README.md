@@ -114,8 +114,10 @@ Pages: overview, a paper (`#/c/7`), theory and a quiz per topic (`#/c/t/neg`), t
 
 ## Study tools
 
-- **Exam calendar** (home page): choose your group; each class shows its exam date and the days left, and the next
-  exam suggests your weakest topic. Dates are in `ACP.GROUPS` (`js/subjects.js`); only dates we were given are
+- **Exam calendar** (home page): choose your group; each class shows its exam date and the days left. The next
+  exam is shown in big numbers with a **study plan** for each day until it: the subject's topics, weakest first
+  (then the ones not tried yet), a full paper every third day, and a full rehearsal on the last day. The plan is
+  made again every day from the latest results; ticked days are kept in `acp-plan`. Dates are in `ACP.GROUPS` (`js/subjects.js`); only dates we were given are
   there (CS-10C: Physics 25 Dec, C 28 Dec), the rest say "date not known yet".
 - **Weak topics** (home page and each subject page): topics under 80%, summed from the per-topic points every
   result stores (`tp` in an attempt; `ACP.topicStats`). Deleting a result removes its points too.
@@ -127,6 +129,13 @@ Pages: overview, a paper (`#/c/7`), theory and a quiz per topic (`#/c/t/neg`), t
 - **Python lessons** (`data/python-lessons.js`): gives each question of `data/python.js` an id and a topic by its
   position (the Python bank itself is untouched); theory in Armenian and English for 8 topics.
 - **Backup** (Settings): export a file, import it on another device; importing merges the results.
+- **Progress** (each subject page): the mock papers' scores over time (Armenian: every test), last, best, the
+  average of the last 5 and the change since the first; hover or Tab to a point for its date and paper; also as a table.
+- **Focus mode**: in exam mode a paper hides the site's header and footer, and leaving it (Back, a link, closing
+  the tab) asks first, because the timer keeps running. The button in the paper's bar turns it on or off.
+- **Keyboard shortcuts**: press `?` anywhere (or the link in the footer / Settings). New: `N` / `P` move to the
+  next / previous question.
+- **Text size** (Settings): normal, large, larger.
 - **Install as an app / offline**: `manifest.webmanifest`, `sw.js` (network first for the site's files, cached copy
   when offline; fonts and KaTeX cached). Python and C Run need the internet.
 

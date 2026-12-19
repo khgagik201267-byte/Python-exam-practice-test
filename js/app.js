@@ -10,6 +10,8 @@
   function applyTheme() {
     const th = ACP.settings().theme;
     if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th; else delete document.documentElement.dataset.theme;
+    const tx = ACP.settings().text;   // text size: m (default), l, xl
+    if (tx === 'l' || tx === 'xl') document.documentElement.dataset.text = tx; else delete document.documentElement.dataset.text;
   }
   function chrome() {
     document.documentElement.lang = ACP.lang();
@@ -18,7 +20,7 @@
     set('brandSub', esc(t('appSub')));
     set('skipLink', esc(t('skip')));
     set('footText', esc(t('footer')));
-    set('footDev', `${esc(t('devBy'))} · <a href="${ACP.AUTHOR.github}" rel="noopener" target="_blank">GitHub</a> · 2026`);
+    set('footDev', `${esc(t('devBy'))} · <a href="${ACP.AUTHOR.github}" rel="noopener" target="_blank">GitHub</a> · <button type="button" class="foot-link" data-keys>${esc(t('keysTitle'))} <kbd>?</kbd></button>`);
     const lb = document.getElementById('langBtn'); lb.textContent = t('langSwitch'); lb.setAttribute('aria-label', t('langSwitchLabel')); lb.lang = ACP.lang() === 'hy' ? 'en' : 'hy';
     const th = s.theme; const tb = document.getElementById('themeBtn');
     tb.innerHTML = ACP.icon(th === 'dark' ? 'moon' : th === 'light' ? 'sun' : 'monitor');
@@ -36,7 +38,7 @@
     const d = ACP.daysUntil(ACP.FINALS);
     if (d > 0) return t('finalsLeft', { n: d });
     if (d === 0) return t('finalsToday');
-    if (d > -5) return t('finalsNow');
+    if (d > -3) return t('finalsNow');
     return t('finalsOver');
   }
   const mySubjects = () => (ACP.settings().subjects || []).map(ACP.subject).filter(Boolean);
@@ -118,7 +120,7 @@
       ${studyHTML(subs)}
       <section class="block" aria-labelledby="recH"><div class="block-head"><h2 id="recH" tabindex="-1">${esc(t('recent'))}</h2></div>${recentHTML}</section>
     </div>`;
-    bindGroup('calGrp', () => pageHome());
+    bindGroup('calGrp', () => pageHome()); bindPlan();
     const cand = document.getElementById('cand');
     cand.addEventListener('input', () => ACP.saveSettings({ name: cand.value.trim() }));
     main().querySelectorAll('[data-del-start]').forEach(b => b.addEventListener('click', () => {
@@ -180,6 +182,7 @@
       <div class="subj-top">${structureTable(sub)}<div class="subj-side">${modeSwitch(sub)}</div></div>
       <section class="block" aria-labelledby="vH"><div class="block-head"><h2 id="vH">${esc(t('chooseVariant'))}</h2></div>${variantGrid(sub)}</section>
       ${MISTAKES[sub.id] ? `<section class="block math-links" aria-label="${esc(t('mathMore'))}"><a class="math-card${mistakeCount(sub.id) ? '' : ' is-empty'}" href="#/${sub.id}/mistakes"><b>${esc(t('mathMistakes'))} · ${mistakeCount(sub.id)}</b><span>${esc(mistakeCount(sub.id) ? t('mathMistakesLead') : t('mathNoMistakes'))}</span></a><a class="math-card" href="#/cards/${sub.id}"><b>${esc(t('cardsTitle'))}</b><span>${esc(t('cardsCard'))}</span></a></section>` : ''}
+      <section class="block" aria-labelledby="cH"><div class="block-head"><h2 id="cH">${esc(t('progTitle'))}</h2></div>${progressChart(sub.id)}</section>
       ${weakBlock(sub.id)}
       ${sub.id === 'python' && ACP.banks.pylessons ? pyTopicsHTML() : topics.length ? `<section class="block" aria-labelledby="tH"><div class="block-head"><h2 id="tH">${esc(t('topics'))}</h2></div><ol class="topics">${topics.map(x => `<li>${esc(L(x))}</li>`).join('')}</ol></section>` : ''}
     </div>`;
@@ -236,6 +239,7 @@
       <section class="block" aria-labelledby="tpH"><div class="block-head"><h2 id="tpH">${esc(t('hyTopics'))}</h2></div>
         <table class="table register hy-topics"><thead><tr><th scope="col">${esc(t('hyTopic'))}</th><th scope="col" class="num">${esc(t('colQuestions'))}</th><th scope="col">${esc(t('hyRule'))}</th><th scope="col" class="num">${esc(t('colBest'))}</th><th scope="col"><span class="sr-only">${esc(t('open'))}</span></th></tr></thead><tbody>${rows}</tbody></table>
       </section>
+      <section class="block" aria-labelledby="cH"><div class="block-head"><h2 id="cH">${esc(t('progTitle'))}</h2></div>${progressChart('armenian')}</section>
       <p class="hy-note">${esc(t('hyUnverifiedNote'))}</p>
     </div>`;
     const save = () => {
@@ -350,16 +354,6 @@
   function mathCheck(Q) {
     return (i, sc) => { if (sc.pending) return; const w = new Set(mWrong()); if (sc.ok) w.delete(Q[i].id); else w.add(Q[i].id); ACP.store.set('math-wrong', Array.from(w)); };
   }
-  function mathChart() {
-    const at = ACP.progress('math').attempts.filter(a => /^\d+$/.test(a.key)).slice(0, 12).reverse();
-    if (!at.length) return `<p class="empty">${esc(t('mathChartEmpty'))}</p>`;
-    const W = 34, H = 120;
-    return `<svg class="chart" viewBox="0 0 ${at.length * W + 10} ${H + 34}" role="img" aria-label="${esc(t('mathChart'))}">
-      <line x1="0" y1="${H}" x2="${at.length * W + 10}" y2="${H}" class="chart-axis"/>
-      ${[50, 100].map(v => `<line x1="0" y1="${H - v * H / 100}" x2="${at.length * W + 10}" y2="${H - v * H / 100}" class="chart-grid"/>`).join('')}
-      ${at.map((a, k) => { const h = Math.max(2, a.score * H / 100); return `<g><rect x="${k * W + 8}" y="${H - h}" width="${W - 12}" height="${h}" class="chart-bar${a.score >= 85 ? ' is-good' : a.score < 50 ? ' is-bad' : ''}"/><text x="${k * W + 8 + (W - 12) / 2}" y="${H - h - 4}" text-anchor="middle" class="chart-n">${a.score}</text><text x="${k * W + 8 + (W - 12) / 2}" y="${H + 16}" text-anchor="middle" class="chart-l">${esc(a.key)}</text></g>`; }).join('')}
-    </svg>`;
-  }
   function pageMath(sub) {
     const bank = mBank(); const wrong = mWrong().filter(id => bank.byId[id]);
     const lessons = (ids) => ids.map(id => { const n = bank.inTopic(id).length; const b = ACP.progress('math').best['t-' + id];
@@ -381,7 +375,7 @@
       ${weakBlock('math')}
       <section class="block" aria-labelledby="gH"><div class="block-head"><h2 id="gH">${esc(t('mathPart1'))}</h2></div><table class="table register hy-topics">${head}<tbody>${lessons(bank.GEO_T)}</tbody></table></section>
       <section class="block" aria-labelledby="aH"><div class="block-head"><h2 id="aH">${esc(t('mathPart2'))}</h2></div><table class="table register hy-topics">${head}<tbody>${lessons(alg)}</tbody></table></section>
-      <section class="block" aria-labelledby="cH"><div class="block-head"><h2 id="cH">${esc(t('mathChart'))}</h2></div>${mathChart()}</section>
+      <section class="block" aria-labelledby="cH"><div class="block-head"><h2 id="cH">${esc(t('progTitle'))}</h2></div>${progressChart('math')}</section>
       <p class="hy-note">${esc(t('mathNote'))}</p>
     </div>`;
     bindMode(sub);
@@ -459,16 +453,6 @@
       ACP.store.set('physics-wrong', Array.from(w)); };
   }
   function physCheck(Q) { return (i, sc) => { if (sc.pending) return; const w = new Set(pWrong()); if (sc.ok) w.delete(Q[i].id); else w.add(Q[i].id); ACP.store.set('physics-wrong', Array.from(w)); }; }
-  function physChart(subj) {
-    const at = ACP.progress(subj || 'physics').attempts.filter(a => /^\d+$/.test(a.key)).slice(0, 12).reverse();
-    if (!at.length) return `<p class="empty">${esc(t('mathChartEmpty'))}</p>`;
-    const W = 34, H = 120;
-    return `<svg class="chart chart-${subj || 'phys'}" viewBox="0 0 ${at.length * W + 10} ${H + 34}" role="img" aria-label="${esc(t('mathChart'))}">
-      <line x1="0" y1="${H}" x2="${at.length * W + 10}" y2="${H}" class="chart-axis"/>
-      ${[50, 100].map(v => `<line x1="0" y1="${H - v * H / 100}" x2="${at.length * W + 10}" y2="${H - v * H / 100}" class="chart-grid"/>`).join('')}
-      ${at.map((a, k) => { const h = Math.max(2, a.score * H / 100); return `<g><rect x="${k * W + 8}" y="${H - h}" width="${W - 12}" height="${h}" class="chart-bar${a.score >= 85 ? ' is-good' : a.score < 50 ? ' is-bad' : ''}"/><text x="${k * W + 8 + (W - 12) / 2}" y="${H - h - 4}" text-anchor="middle" class="chart-n">${a.score}</text><text x="${k * W + 8 + (W - 12) / 2}" y="${H + 16}" text-anchor="middle" class="chart-l">${esc(a.key)}</text></g>`; }).join('')}
-    </svg>`;
-  }
   function pagePhys(sub) {
     const bank = pBank(); const wrong = pWrong().filter(id => bank.byId[id]);
     const head = `<thead><tr><th scope="col">${esc(t('physSection'))}</th><th scope="col" class="num">${esc(t('colQuestions'))}</th><th scope="col" class="num">${esc(t('colBest'))}</th><th scope="col"><span class="sr-only">${esc(t('open'))}</span></th></tr></thead>`;
@@ -486,7 +470,7 @@
       </section>
       ${weakBlock('physics')}
       ${bank.CHAPTERS.map((c, k) => `<section class="block" aria-labelledby="pc${k}"><div class="block-head"><h2 id="pc${k}">${esc(L(c.name))}</h2></div><table class="table register hy-topics">${head}<tbody>${rows(c.topics)}</tbody></table></section>`).join('')}
-      <section class="block" aria-labelledby="cH"><div class="block-head"><h2 id="cH">${esc(t('mathChart'))}</h2></div>${physChart()}</section>
+      <section class="block" aria-labelledby="cH"><div class="block-head"><h2 id="cH">${esc(t('progTitle'))}</h2></div>${progressChart('physics')}</section>
       <p class="hy-note">${esc(t('physNote'))}</p>
     </div>`;
     bindMode(sub);
@@ -658,7 +642,7 @@
       </section>
       ${weakBlock('c')}
       ${bank.CHAPTERS.map((c, k) => `<section class="block" aria-labelledby="cc${k}"><div class="block-head"><h2 id="cc${k}">${esc(L(c.name))}</h2></div><table class="table register hy-topics">${head}<tbody>${rows(c.topics)}</tbody></table></section>`).join('')}
-      <section class="block" aria-labelledby="cH"><div class="block-head"><h2 id="cH">${esc(t('mathChart'))}</h2></div>${physChart('c')}</section>
+      <section class="block" aria-labelledby="cH"><div class="block-head"><h2 id="cH">${esc(t('progTitle'))}</h2></div>${progressChart('c')}</section>
       <p class="hy-note">${esc(t('cNote'))}</p>
     </div>`;
     bindMode(sub);
@@ -904,22 +888,137 @@
     return `<label class="grp-pick"><span>${esc(t('calGroup'))}</span><select id="${id}"><option value=""${cur ? '' : ' selected'}>${esc(t('calPick'))}</option>${Object.keys(ACP.GROUPS).map(g => `<option value="${esc(g)}"${cur === g ? ' selected' : ''}>${esc(g)}</option>`).join('')}<option value="other"${cur === 'other' ? ' selected' : ''}>${esc(t('calOther'))}</option></select></label>`;
   }
   function bindGroup(id, after) { const el = document.getElementById(id); if (el) el.addEventListener('change', () => { ACP.saveSettings({ group: el.value || null }); ACP.toast(t('saved')); after(); }); }
+  const kindLine = e => [e.k ? t('calK_' + e.k) : '', e.h ? t(e.h === 1 ? 'calHour1' : 'calHour', { h: e.h }) : ''].filter(Boolean).join(' · ');
   function calendarHTML() {
-    const g = ACP.settings().group; const dates = (g && ACP.GROUPS[g]) || {};
+    const g = ACP.settings().group;
     const subs = mySubjects();
     let body;
     if (!g) body = `<p class="muted">${esc(t('calNoGroup'))}</p>`;
-    else if (g === 'other') body = `<p class="muted">${esc(t('calOtherNote'))}</p>`;
+    else if (g === 'other' || !ACP.GROUPS[g]) body = `<p class="muted">${esc(t('calOtherNote'))}</p>`;
     else {
-      const rows = subs.map(s => ({ s, d: dates[s.id] || null })).sort((a, b) => (a.d || '9999').localeCompare(b.d || '9999'));
-      const next = rows.find(x => x.d && ACP.daysUntil(x.d) >= 0);
-      body = `<table class="table cal-table"><tbody>${rows.map(({ s, d }) => { const n = d != null ? ACP.daysUntil(d) : null;
-        const when = n == null ? `<span class="muted">${esc(t('calUnknown'))}</span>` : n < 0 ? `<span class="muted">${esc(t('calPast'))}</span>` : n === 0 ? `<b class="cal-today">${esc(t('calToday'))}</b>` : `<b>${esc(t('calDays', { n }))}</b>`;
-        return `<tr class="${next && next.s === s ? 'is-next' : ''}${n != null && n < 0 ? ' is-past' : ''}" style="--subj: var(--c-${s.id})"><td class="cal-date">${d ? esc(ACP.fmtDate(d, true)) : '—'}</td><th scope="row">${swatch(s.id)}${s.ready ? `<a class="reg-link" href="#/${s.id}">${esc(L(s.name))}</a>` : esc(L(s.name))}</th><td class="num">${when}</td></tr>`; }).join('')}</tbody></table>`;
-      if (next) { const w = weakTopics([next.s.id])[0];
-        body += `<p class="cal-tip">${ACP.icon('flag')}<span>${esc(t('calNext', { s: L(next.s.name), n: ACP.daysUntil(next.d) }))} ${w ? `${esc(t('calRevise'))} <a href="${topicHref(w.sub, w.k)}">${esc(w.name)}</a> (${w.pct}%).` : next.s.ready ? `<a href="#/${next.s.id}">${esc(t('calPractise'))}</a>` : ''}</span></p>`; }
+      const evs = ACP.groupEvents(g).filter(e => subs.some(s => s.id === e.id)).map(e => Object.assign({ s: ACP.subject(e.id), n: ACP.daysUntil(e.d) }, e)).sort((a, b) => a.d.localeCompare(b.d) || (a.h || 0) - (b.h || 0));
+      const soon = subs.filter(s => !evs.some(e => e.id === s.id));
+      const next = evs.find(e => e.n >= 0);
+      body = (next ? countdownHTML(next.s, next.d, g, next) : '') + (evs.length ? `<table class="table cal-table"><tbody>${evs.map(e => { const n = e.n, s = e.s;
+        const when = n < 0 ? `<span class="muted">${esc(t('calPast'))}</span>` : n === 0 ? `<b class="cal-today">${esc(t('calToday'))}</b>` : `<b>${esc(t('calDays', { n }))}</b>`;
+        return `<tr class="${e === next ? 'is-next' : ''}${n < 0 ? ' is-past' : ''}" style="--subj: var(--c-${s.id})"><td class="cal-date">${esc(ACP.fmtDate(e.d + 'T12:00:00', true))}</td><th scope="row">${swatch(s.id)}${s.ready ? `<a class="reg-link" href="#/${s.id}">${esc(L(s.name))}</a>` : esc(L(s.name))}<span class="cal-kind">${esc(kindLine(e))}</span></th><td class="num">${when}</td></tr>`; }).join('')}</tbody></table>` : '')
+        + (soon.length ? `<p class="cal-soon">${esc(t(soon.length === 1 ? 'calSoon1' : 'calSoonN', { s: soon.map(s => L(s.short || s.name)).join(', ') }))}</p>` : '');
     }
     return `<section class="block cal" aria-labelledby="calH"><div class="block-head"><h2 id="calH">${esc(t('calTitle'))}</h2>${groupPicker('calGrp')}</div>${body}</section>`;
+  }
+
+
+  /* The next exam in big numbers, and a study plan for the days until it.
+     The plan is made from the subject's topics: weakest first, then the ones not tried yet; the last day is a full rehearsal.
+     It is made again every day from the latest results; the ticks are kept per day. */
+  const HY_WD = ['կիրակի', 'երկուշաբթի', 'երեքշաբթի', 'չորեքշաբթի', 'հինգշաբթի', 'ուրբաթ', 'շաբաթ'];
+  const isoPlus = n => new Date(Date.parse(ACP.today()) + n * 864e5).toISOString().slice(0, 10);
+  function dayLabel(iso, i) {
+    if (i === 0) return t('planToday'); if (i === 1) return t('planTomorrow');
+    const d = new Date(iso + 'T12:00:00Z'); const wd = ACP.lang() === 'hy' ? HY_WD[d.getUTCDay()] : d.toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' });
+    return wd + ', ' + ACP.fmtDate(iso + 'T12:00:00', true);
+  }
+  function studyPlan(sub, d) {
+    const names = sub.topics || {}; const st = ACP.topicStats(sub.id); const keys = Object.keys(names);
+    const sc = k => st[k] && st[k].m >= 1 ? st[k].e / st[k].m : null;
+    const order = keys.filter(k => sc(k) != null && sc(k) < 0.8).sort((a, b) => sc(a) - sc(b))
+      .concat(keys.filter(k => sc(k) == null), keys.filter(k => sc(k) != null && sc(k) >= 0.8).sort((a, b) => sc(a) - sc(b)));
+    const studyDays = Math.max(0, d - 1);
+    const per = studyDays && order.length ? Math.min(3, Math.ceil(order.length / studyDays)) : 0;
+    const days = []; let ti = 0;
+    for (let i = 0; i < d; i++) {
+      const tasks = [];
+      if (i === d - 1) {
+        tasks.push({ text: t('planFull'), href: '#/' + sub.id });
+        tasks.push({ text: t('planMistakes'), href: '#/mistakes' });
+        if (DECKS.includes(sub.id)) tasks.push({ text: t('planCards'), href: '#/cards/' + sub.id });
+      } else {
+        for (let j = 0; j < per; j++) { const k = order[ti++ % order.length]; const p = sc(k); tasks.push({ text: L(names[k]) + (p != null ? ` · ${Math.round(p * 100)}%` : ''), href: topicHref(sub, k) }); }
+        if (i % 3 === 2) tasks.push({ text: t('planPaper'), href: '#/' + sub.id });
+      }
+      days.push({ iso: isoPlus(i), i, tasks });
+    }
+    return days;
+  }
+  function countdownHTML(sub, date, group, ev) {
+    const d = ACP.daysUntil(date); const done = ACP.store.get('plan', {});
+    const num = d === 0 ? `<b class="cd-today">${esc(t('calToday'))}</b>` : `<b>${d}</b><span>${esc(t(d === 1 ? 'cdDay' : 'cdDays'))}</span>`;
+    let plan = '';
+    if (d === 0) plan = `<p class="cd-luck">${esc(t('cdLuck'))}</p>`;
+    else if (sub.ready) {
+      const days = studyPlan(sub, d); const shown = days.slice(0, 7);
+      plan = `<details class="plan"${d <= 7 ? ' open' : ''}><summary>${esc(t('planTitle'))}</summary>
+        <ol class="plan-list">${shown.map(x => { const id = sub.id + '|' + x.iso; const on = !!done[id];
+          return `<li class="plan-day${on ? ' is-done' : ''}${x.i === 0 ? ' is-today' : ''}"><label class="plan-check"><input type="checkbox" data-plan="${esc(id)}"${on ? ' checked' : ''}><span>${esc(dayLabel(x.iso, x.i))}</span></label>
+            <ul class="plan-tasks">${x.tasks.map(k => `<li><a href="${k.href}">${esc(k.text)}</a></li>`).join('')}</ul></li>`; }).join('')}</ol>
+        <p class="muted plan-note">${esc(t(days.length > 7 ? 'planMore' : 'planNote'))}</p></details>`;
+    } else plan = `<p class="muted">${esc(t('opensLater'))}</p>`;
+    return `<div class="cd" style="--subj: var(--c-${sub.id})"><div class="cd-num">${num}</div>
+      <div class="cd-text"><p class="cd-k">${esc(t('cdNext', { g: group }))}</p><p class="cd-s">${swatch(sub.id)}${sub.ready ? `<a href="#/${sub.id}">${esc(L(sub.name))}</a>` : esc(L(sub.name))}</p><p class="muted">${esc(dayLabel(date, 99))}${ev && kindLine(ev) ? ' · ' + esc(kindLine(ev)) : ''}</p></div></div>${plan}`;
+  }
+  function bindPlan() {
+    main().querySelectorAll('[data-plan]').forEach(cb => cb.addEventListener('change', () => {
+      const all = ACP.store.get('plan', {}); if (cb.checked) all[cb.dataset.plan] = 1; else delete all[cb.dataset.plan];
+      // keep only this year's ticks small: drop days that are over
+      Object.keys(all).forEach(k => { if (k.split('|')[1] < isoPlus(-30)) delete all[k]; });
+      ACP.store.set('plan', all); cb.closest('.plan-day').classList.toggle('is-done', cb.checked);
+      if (cb.checked) ACP.toast(t('planDone'), 'good');
+    }));
+  }
+
+  /* ---------- progress chart: the mock papers of a subject over time, oldest first ---------- */
+  function progressChart(id) {
+    const sub = ACP.subject(id);
+    const all = ACP.progress(id).attempts.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+    const at = (sub.kind === 'hy' ? all : all.filter(a => /^\d+$/.test(a.key))).slice(-20);
+    if (!at.length) return `<p class="empty">${esc(t(sub.kind === 'hy' ? 'progEmptyQuiz' : 'progEmpty'))}</p>`;
+    const W = Math.round(Math.max(300, Math.min(720, (main().clientWidth || 720) - 40))), H = 200, pl = 34, pr = 18, pt = 18, pb = 28;
+    const iw = W - pl - pr, ih = H - pt - pb;
+    const P = at.map((a, k) => ({ a, x: +(pl + (at.length === 1 ? iw / 2 : k * iw / (at.length - 1))).toFixed(1), y: +(pt + ih - a.score * ih / 100).toFixed(1) }));
+    const sum = l => l.reduce((s, a) => s + a.score, 0), last = at[at.length - 1].score, best = Math.max(...at.map(a => a.score));
+    const avg = Math.round(sum(at.slice(-5)) / Math.min(5, at.length)), diff = last - at[0].score;
+    const tip = a => `${ACP.fmtDate(a.date, true)} · ${a.label} · ${a.score}`;
+    const lab = (x, txt, anchor) => `<text x="${x}" y="${H - 8}" text-anchor="${anchor}" class="pc-x">${esc(txt)}</text>`;
+    const lp = P[P.length - 1];
+    return `<dl class="pc-stats"><div><dt>${esc(t('progLast'))}</dt><dd>${last}</dd></div><div><dt>${esc(t('progBest'))}</dt><dd>${best}</dd></div><div><dt>${esc(t('progAvg'))}</dt><dd>${avg}</dd></div>${at.length > 1 ? `<div><dt>${esc(t('progDiff'))}</dt><dd>${diff > 0 ? '+' : diff < 0 ? '−' : ''}${Math.abs(diff)}</dd></div>` : ''}</dl>
+      <div class="pc-wrap" style="--subj: var(--c-${id})"><svg class="pc" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="${esc(t('progAria', { n: at.length, l: last, b: best }))}">
+        ${[0, 50, 100].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${pt + ih - v * ih / 100}" y2="${pt + ih - v * ih / 100}" class="${v ? 'pc-grid' : 'pc-axis'}"/><text x="${pl - 8}" y="${pt + ih - v * ih / 100 + 4}" text-anchor="end" class="pc-y">${v}</text>`).join('')}
+        ${P.length > 1 ? `<polyline points="${P.map(p => p.x + ',' + p.y).join(' ')}" class="pc-line"/>` : ''}
+        ${P.map((p, k) => `<circle cx="${p.x}" cy="${p.y}" r="4" class="pc-dot" data-k="${k}"/>`).join('')}
+        <text x="${lp.x}" y="${lp.y - 10}" text-anchor="${P.length > 1 ? 'end' : 'middle'}" class="pc-n">${last}</text>
+        ${lab(P[0].x, ACP.fmtDate(at[0].date, true), P.length > 1 ? 'start' : 'middle')}${P.length > 1 ? lab(lp.x, ACP.fmtDate(lp.a.date, true), 'end') : ''}
+        ${P.map((p, k) => `<circle cx="${p.x}" cy="${p.y}" r="12" class="pc-hit" tabindex="0" data-k="${k}" data-px="${(100 * p.x / W).toFixed(1)}" data-py="${(100 * p.y / H).toFixed(1)}" data-tip="${esc(tip(p.a))}" aria-label="${esc(tip(p.a))}"/>`).join('')}
+      </svg><div class="pc-tip" role="status" hidden></div></div>
+      <details class="pc-table"><summary>${esc(t('progTable'))}</summary><table class="table"><thead><tr><th scope="col">${esc(t('colDate'))}</th><th scope="col">${esc(t('colVariant'))}</th><th scope="col" class="num">${esc(t('colScore'))}</th></tr></thead>
+        <tbody>${at.slice().reverse().map(a => `<tr><td class="num">${ACP.fmtDate(a.date, true)}</td><td>${esc(a.label)}</td><td class="num"><b>${a.score}</b></td></tr>`).join('')}</tbody></table></details>`;
+  }
+  function chartHover(e) {
+    const h = e.target.closest && e.target.closest('.pc-hit'); if (!h) return;
+    const wrap = h.closest('.pc-wrap'), tip = wrap.querySelector('.pc-tip'), on = e.type === 'mouseover' || e.type === 'focusin';
+    wrap.querySelectorAll('.pc-dot').forEach(d => d.classList.toggle('is-on', on && d.dataset.k === h.dataset.k));
+    if (!on) { tip.hidden = true; return; }
+    tip.textContent = h.dataset.tip; tip.style.left = h.dataset.px + '%'; tip.style.top = h.dataset.py + '%';
+    tip.classList.toggle('is-l', +h.dataset.px < 20); tip.classList.toggle('is-r', +h.dataset.px > 80); tip.hidden = false;
+  }
+
+  /* ---------- keyboard shortcuts (press ?) ---------- */
+  function openKeys() {
+    const old = document.getElementById('keysDlg'); if (old) old.remove();
+    const k = s => s.split(' + ').map(x => `<kbd>${esc(x)}</kbd>`).join(' + ');
+    const groups = [
+      [t('keysAll'), [['?', t('kHelp')], ['Esc', t('kClose')]]],
+      [t('keysPaper'), [['1 – 6', t('kPick')], ['Enter', t('kEnter')], ['N', t('kNext')], ['P', t('kPrev')], ['Ctrl + Enter', t('kRun')], ['Tab', t('kTab')]]],
+      [t('keysTerm'), [['Tab', t('kComplete')], ['↑ ↓', t('kHist')], ['Ctrl + L', t('kClear')]]],
+      [t('keysCards'), [['Space', t('kFlip')], ['1 / ←', t('kNo')], ['2 / →', t('kYes')]]]
+    ];
+    const dlg = document.createElement('dialog'); dlg.id = 'keysDlg'; dlg.className = 'keys-dlg'; dlg.setAttribute('aria-labelledby', 'keysH');
+    dlg.innerHTML = `<div class="dlg-head"><h2 id="keysH">${esc(t('keysTitle'))}</h2><button type="button" class="btn btn-quiet btn-small btn-icon" data-close aria-label="${esc(t('kClose'))}">${ACP.icon('cross')}</button></div>
+      <div class="keys-grid">${groups.map(([h, rows]) => `<section><h3>${esc(h)}</h3><dl class="keys">${rows.map(([key, what]) => `<div><dt>${k(key)}</dt><dd>${esc(what)}</dd></div>`).join('')}</dl></section>`).join('')}</div>
+      <p class="muted keys-mac">${esc(t('keysMac'))}</p>`;
+    document.body.appendChild(dlg);
+    dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
+    dlg.addEventListener('close', () => dlg.remove());
+    dlg.showModal(); dlg.querySelector('[data-close]').focus();
   }
 
   /* ---------- flashcards (spaced repetition: boxes 0-4, a missed card goes back to box 0) ---------- */
@@ -1005,6 +1104,8 @@
       <header class="page-head"><h1 tabindex="-1">${esc(t('settings'))}</h1></header>
       <section class="block set-row"><h2>${esc(t('sLanguage'))}</h2>${seg('lang', [['hy', 'Հայերեն'], ['en', 'English']], s.lang)}</section>
       <section class="block set-row"><h2>${esc(t('sTheme'))}</h2>${seg('theme', [['system', t('themeSystem')], ['light', t('themeLight')], ['dark', t('themeDark')]], s.theme)}</section>
+      <section class="block set-row"><h2>${esc(t('sText'))}</h2>${seg('text', [['m', t('textM')], ['l', t('textL')], ['xl', t('textXL')]], s.text || 'm')}</section>
+      <section class="block set-row"><h2>${esc(t('keysTitle'))}</h2><button type="button" class="btn" data-keys>${ACP.icon('keys')}${esc(t('keysOpen'))} <kbd>?</kbd></button></section>
       <section class="block set-row"><h2><label for="sName">${esc(t('sName'))}</label></h2><input id="sName" type="text" autocomplete="name" value="${esc(s.name)}" placeholder="${esc(t('candidatePh'))}"></section>
       <section class="block"><h2>${esc(t('sClasses'))}</h2><div id="setPick">${switches(s.subjects || [])}</div></section>
       <section class="block set-row"><h2>${esc(t('calTitle'))}</h2>${groupPicker('setGrp')}</section>
@@ -1023,6 +1124,7 @@
     const root = main();
     root.querySelectorAll('input[name="lang"]').forEach(r => r.addEventListener('change', () => { ACP.saveSettings({ lang: r.value }); chrome(); route({ keep: true }); }));
     root.querySelectorAll('input[name="theme"]').forEach(r => r.addEventListener('change', () => { ACP.saveSettings({ theme: r.value }); applyTheme(); chrome(); }));
+    root.querySelectorAll('input[name="text"]').forEach(r => r.addEventListener('change', () => { ACP.saveSettings({ text: r.value }); applyTheme(); }));
     bindGroup('setGrp', () => {});
     const ib = document.getElementById('instBtn'); if (ib) ib.addEventListener('click', async () => { const e = installEvt; installEvt = null; if (!e) return; e.prompt(); try { await e.userChoice; } catch (err) {} route({ keep: true }); });
     if (/#data$/.test(location.hash)) { const d = document.getElementById('data'); if (d) setTimeout(() => d.scrollIntoView({ block: 'start' }), 0); }
@@ -1067,8 +1169,12 @@
     if (ACP.renderExam.cleanup) { ACP.renderExam.cleanup(); ACP.renderExam.cleanup = null; }
   }
   /* opt.keep: same screen drawn again (language switch), so stay at the same place. */
+  let lastHash = location.hash;
   function route(opt) {
     const keep = !!(opt && opt.keep === true); const y = window.scrollY;
+    // A paper in exam mode asks before it is left (its answers stay; its timer keeps running).
+    if (!keep && ACP.leaveGuard && location.hash !== lastHash && !ACP.leaveGuard()) { history.replaceState(null, '', lastHash || '#/'); return; }
+    lastHash = location.hash;
     leave();
     const parts = (location.hash.replace(/^#\/?/, '').split('?')[0].split('#')[0]).split('/').filter(Boolean);
     const s = ACP.settings();
@@ -1154,6 +1260,13 @@
     main().addEventListener('click', onRowClick);
     document.getElementById('themeBtn').addEventListener('click', () => { const order = ['system', 'light', 'dark']; const cur = ACP.settings().theme; ACP.saveSettings({ theme: order[(order.indexOf(cur) + 1) % 3] }); applyTheme(); chrome(); });
     window.addEventListener('hashchange', route);
+    ['mouseover', 'mouseout', 'focusin', 'focusout'].forEach(ev => main().addEventListener(ev, chartHover));
+    document.addEventListener('click', e => { if (e.target.closest && e.target.closest('[data-keys]')) openKeys(); });
+    document.addEventListener('keydown', e => {
+      if (e.ctrlKey || e.metaKey || e.altKey || document.getElementById('keysDlg')) return;
+      const el = e.target; if (el && el.closest && el.closest('input:not([type=radio]):not([type=checkbox]), textarea, select, [contenteditable="true"]')) return;
+      if (e.key === '?' || (e.shiftKey && e.code === 'Slash')) { e.preventDefault(); openKeys(); }
+    });
     route();
     // Offline copy and "install as an app" (only over http/https; a double-clicked file has no service worker)
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});

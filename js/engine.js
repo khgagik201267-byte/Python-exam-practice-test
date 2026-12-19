@@ -36,7 +36,9 @@
     flag: '<path d="M5.5 21V4.5M5.5 4.5h11l-2 4 2 4h-11"/>',
     download: '<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/>',
     upload: '<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 19.5h14"/>',
-    code: '<path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5M13.5 5l-3 14"/>'
+    code: '<path d="M8.5 7L3.5 12l5 5M15.5 7l5 5-5 5M13.5 5l-3 14"/>',
+    focus: '<path d="M4 9V5.5A1.5 1.5 0 0 1 5.5 4H9M15 4h3.5A1.5 1.5 0 0 1 20 5.5V9M20 15v3.5a1.5 1.5 0 0 1-1.5 1.5H15M9 20H5.5A1.5 1.5 0 0 1 4 18.5V15"/>',
+    keys: '<rect x="2.75" y="6.25" width="18.5" height="11.5" rx="1.5"/><path d="M6.5 10h1M10 10h1M13.5 10h1M17 10h.5M7.5 14h9"/>'
   };
   ACP.icon = (name, cls) => `<svg class="ico${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${ICONS[name] || ''}</svg>`;
 
@@ -475,6 +477,14 @@
     }
     const save = () => ACP.store.set(key, st);
     let tick = null, saveTimer = null, confirmOpen = false;
+    /* Focus mode: the site's header and footer are hidden. On by itself in exam mode; the bar's button turns it on or off. */
+    const timedExam = () => !st.done && st.mode === 'exam';
+    let focusOn = timedExam();
+    const applyFocus = () => { document.body.classList.toggle('is-focus', focusOn && !st.done); const b = root.querySelector('[data-act="focus"]'); if (b) b.setAttribute('aria-pressed', String(focusOn)); };
+    /* Leaving a paper in exam mode asks first: the answers are kept, but the timer keeps running. */
+    ACP.leaveGuard = () => !timedExam() || confirm(t('focusLeave'));
+    const onUnload = e => { if (timedExam()) { e.preventDefault(); e.returnValue = ''; } };
+    window.addEventListener('beforeunload', onUnload);
 
     const answeredCount = () => Q.filter((q, i) => hasAnswer(q, st.ans[i])).length;
     const total = () => Q.reduce((s, q, i) => s + scoreOf(q, st, i).earned, 0);
@@ -485,6 +495,7 @@
           <div class="eb-title"><a class="eb-back" href="${cfg.backHash || '#/' + cfg.subj.id}" aria-label="${esc(cfg.backLabel || t('allVariants'))}">${ACP.icon('left')}</a><span><b>${esc(L(cfg.subj.short || cfg.subj.name))}</b> · ${esc(cfg.label)}</span></div>
           <div class="eb-count" id="ebCount"></div>
           ${cfg.minutes ? `<div class="eb-timer" id="ebTimer" role="timer" aria-label="${esc(t('timeLeft'))}">${ACP.icon('clock')}<span id="ebTime"></span></div>` : ''}
+          ${st.done ? '' : `<button type="button" class="btn btn-quiet btn-small btn-icon eb-focus" data-act="focus" aria-pressed="${focusOn}" title="${esc(t('focusBtn'))}" aria-label="${esc(t('focusBtn'))}">${ACP.icon('focus')}</button>`}
           <button type="button" class="btn btn-primary eb-submit" id="ebSubmit" data-act="submit">${esc(t('submit'))}</button>
         </div>
         <nav class="eb-nav" aria-label="Questions"><ol id="ebNav">${Q.map((q, i) => `<li><a href="#q${i}" data-jump="${i}" aria-label="${esc(t('jumpTo', { n: i + 1 }))}">${i + 1}</a></li>`).join('')}</ol></nav>
@@ -510,7 +521,7 @@
       root.innerHTML = `${barHTML()}<article class="paper" id="paper">${coverHTML()}<div class="questions" id="qs">${Q.map((q, i) => questionHTML(q, i, st, cfg)).join('')}</div>
         <div class="paper-end" id="paperEnd"></div></article>`;
       Q.forEach((q, i) => { if (q.type === 'term') drawTerm(root, q, i, st); });
-      updateBar(); drawEnd();
+      updateBar(); drawEnd(); applyFocus();
       if (cfg.typeset) ACP.typeset(root.querySelector('#paper'));
     }
     function rerenderQ(i) {
@@ -789,6 +800,8 @@
       }
       // 1-6 picks an option in the question nearest the top, an Armenian letter picks that letter; Enter moves on. Not while typing.
       if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'radio' && el.type !== 'checkbox') return;
+      // N / P: next or previous question.
+      if (!e.metaKey && !e.ctrlKey && !e.altKey && /^[nNpP]$/.test(e.key)) { const c = currentQ(); if (c != null) { e.preventDefault(); jump(Math.max(0, Math.min(N - 1, c + (/n/i.test(e.key) ? 1 : -1)))); } return; }
       if (e.metaKey || e.ctrlKey || e.altKey || st.done) return;
       const cur = currentQ(); if (cur == null) return;
       const q = Q[cur];
@@ -851,6 +864,7 @@
       else if (act === 'run' || act === 'run-model') runCode(i, act === 'run-model');
       else if (act === 'run-tests' || act === 'run-model-tests') runTests(i, act === 'run-model-tests');
       else if (act === 'run-stop') runner(Q[i]).stop();
+      else if (act === 'focus') { focusOn = !focusOn; applyFocus(); ACP.toast(t(focusOn ? 'focusOn' : 'focusOff')); }
       else if (act === 'run-paste') {
         const ta = root.querySelector('#t' + i);
         if (ta.value.trim() && !confirm(t('runPasteConfirm'))) return;
@@ -888,6 +902,7 @@
       if (ACP.py && ACP.py.busy) ACP.py.stop();
       if (ACP.crun && ACP.crun.busy) ACP.crun.stop();
       document.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('beforeunload', onUnload); document.body.classList.remove('is-focus'); ACP.leaveGuard = null;
     };
     ACP.renderExam.cleanup = cleanup;
     return cleanup;

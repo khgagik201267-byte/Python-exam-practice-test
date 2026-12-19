@@ -1,14 +1,25 @@
 /* The classes on the site. A subject adds data only; the engine does the rest.
    ready:false shows the class as "opens later". */
 (function () {
-  const finals = '2026-12-25';
+  const finals = '2026-12-27';   // the exams (Քննություն) are 27–29 Dec; the credit tests (Ստուգարք) start 21 Dec
   ACP.FINALS = finals;
   ACP.AUTHOR = { name: { hy: 'Գագիկ Խաչատրյան', en: 'Gagik Khachatryan' }, group: 'CS-10C', github: 'https://github.com/khgagik201267-byte', repo: 'https://github.com/khgagik201267-byte/Python-exam-practice-test' };
-  /* Exam dates per group (YYYY-MM-DD). Only dates the user gave us: a subject without a date shows
-     "date not known yet". Add a group as 'NAME': { subject id: date }. */
+  /* Exam dates per group, from the college's "List of exams" sheet (19 Dec): d = date, h = the hour (period)
+     on the sheet, k = credit (Ստուգարք), exam (Քննություն) or project. A subject may have more than one.
+     Only what the sheet (or the user) says: a subject without a date shows "the dates will be known soon".
+     "Computer Science" on the sheet = our C subject (Intro to CS). The CS-10C Web project on 24 Dec is from the user. */
+  const cr = (d, h) => ({ d, h, k: 'credit' }), ex = (d, h) => ({ d, h, k: 'exam' });
   ACP.GROUPS = {
-    'CS-10C': { physics: '2026-12-25', c: '2026-12-28' }
+    'CS-10A': { armenian: cr('2026-12-22', 3), web: cr('2026-12-24', 1), physics: cr('2026-12-25', 1), os: cr('2026-12-27', 2),
+      math: ex('2026-12-27', 1), c: ex('2026-12-28', 1), english: ex('2026-12-28', 3), python: ex('2026-12-29', 1) },
+    'CS-10B': { physics: cr('2026-12-23', 3), armenian: cr('2026-12-24', 1), web: cr('2026-12-25', 2), os: cr('2026-12-27', 1),
+      math: ex('2026-12-27', 2), c: ex('2026-12-28', 1), english: ex('2026-12-28', 3), python: ex('2026-12-29', 1) },
+    'CS-10C': { web: [cr('2026-12-23', 1), { d: '2026-12-24', k: 'project' }], physics: cr('2026-12-25', 2),
+      math: ex('2026-12-27', 3), c: ex('2026-12-28', 1), english: ex('2026-12-28', 3), python: ex('2026-12-29', 1) }
   };
+  /* The events of a group as a list: [{ id, d, h, k }] */
+  ACP.groupEvents = g => { const o = ACP.GROUPS[g] || {}; const out = [];
+    Object.keys(o).forEach(id => [].concat(o[id]).forEach(e => out.push(Object.assign({ id }, typeof e === 'string' ? { d: e } : e)))); return out; };
 
   ACP.SUBJECTS = [
     {

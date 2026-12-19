@@ -790,6 +790,77 @@ html[lang="en"] .l-hy, html[lang="hy"] .l-en { display: none; }
 .card-end h2 { margin-top: 0; }
 @media (max-width: 560px) { .card-face { padding: 16px; } .card-acts kbd { display: none; } .card-rate { width: 100%; } .card-rate .btn { flex: 1; } }
 
+/* ---------- countdown and study plan ---------- */
+.cd { display: flex; align-items: center; gap: 20px; margin: 4px 0 14px; padding: 16px 20px; border: 1px solid var(--rule-2); border-left: 4px solid var(--subj); border-radius: var(--r); background: var(--sheet); }
+.cd-num { flex: none; display: flex; flex-direction: column; align-items: center; min-width: 72px; line-height: 1; }
+.cd-num b { font: 700 2.75rem var(--sans); font-variant-numeric: tabular-nums; color: var(--ink); }
+.cd-num span { margin-top: 4px; font-size: 13px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+.cd-num .cd-today { font-size: 1.4rem; color: var(--navy); }
+.cd-text p { margin: 0; }
+.cd-k { font-size: 13px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; }
+.cd-s { margin: 2px 0 !important; font: 600 1.25rem var(--sans); overflow-wrap: anywhere; }
+.cd-s a { color: inherit; text-decoration: none; } .cd-s a:hover { text-decoration: underline; }
+.cd-luck { margin: 0 0 14px; }
+.plan { margin: 0 0 16px; }
+.plan > summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.plan-list { list-style: none; margin: 8px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.plan-day { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 6px 16px; padding: 10px 0; border-bottom: 1px solid var(--rule); }
+.plan-day.is-today .plan-check span { font-weight: 600; }
+.plan-check { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.plan-check input { width: 18px; height: 18px; margin: 2px 0 0; flex: none; accent-color: var(--navy); }
+.plan-tasks { margin: 0; padding-left: 1.1em; }
+.plan-tasks li { margin: 0 0 2px; }
+.plan-day.is-done .plan-tasks, .plan-day.is-done .plan-check span { color: var(--ink-3); text-decoration: line-through; }
+.plan-day.is-done .plan-tasks a { color: var(--ink-3); }
+.plan-note { margin: 8px 0 0; font-size: 14px; }
+@media (max-width: 560px) { .cd { gap: 14px; padding: 12px 14px; } .cd-num { min-width: 56px; } .cd-num b { font-size: 2.2rem; } .plan-day { grid-template-columns: 1fr; } .plan-tasks { padding-left: 2.2em; } }
+
+.cal-kind { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--ink-3); }
+.cal-soon { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--rule-2); background: var(--sheet); color: var(--ink-2); }
+
+/* ---------- progress chart ---------- */
+.pc-stats { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 0 0 10px; }
+.pc-stats div { display: flex; flex-direction: column; }
+.pc-stats dt { font-size: 13px; color: var(--ink-3); }
+.pc-stats dd { margin: 0; font: 600 1.25rem var(--sans); font-variant-numeric: tabular-nums; }
+.pc-wrap { position: relative; max-width: 720px; }
+.pc { display: block; width: 100%; height: auto; overflow: visible; }
+.pc-grid { stroke: var(--rule); stroke-width: 1; stroke-dasharray: 3 3; }
+.pc-axis { stroke: var(--rule-2); stroke-width: 1; }
+.pc-y, .pc-x { font: 400 11px var(--sans); fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+.pc-n { font: 600 12px var(--sans); fill: var(--ink); font-variant-numeric: tabular-nums; }
+.pc-line { fill: none; stroke: var(--subj); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.pc-dot { fill: var(--subj); stroke: var(--sheet); stroke-width: 2; transition: r .12s; }
+.pc-dot.is-on { r: 6; }
+.pc-hit { fill: transparent; cursor: default; outline: none; }
+.pc-hit:focus-visible { stroke: var(--navy); stroke-width: 2; }
+.pc-tip { position: absolute; transform: translate(-50%, calc(-100% - 12px)); padding: 4px 8px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--sheet); color: var(--ink); font-size: 13px; white-space: nowrap; pointer-events: none; box-shadow: 0 4px 12px -6px rgba(0,0,0,.3); font-variant-numeric: tabular-nums; }
+.pc-tip.is-l { transform: translate(-12px, calc(-100% - 12px)); } .pc-tip.is-r { transform: translate(calc(-100% + 12px), calc(-100% - 12px)); }
+.pc-table { margin-top: 8px; } .pc-table > summary { cursor: pointer; color: var(--ink-2); font-size: 14px; } .pc-table .table { margin-top: 8px; max-width: 480px; }
+@media (prefers-reduced-motion: reduce) { .pc-dot { transition: none; } }
+
+/* ---------- focus mode: the site's header and footer step aside during a timed paper ---------- */
+body.is-focus .mast, body.is-focus .foot { display: none; }
+.eb-focus[aria-pressed="true"] { color: var(--navy); background: color-mix(in srgb, var(--navy) 10%, transparent); }
+
+/* ---------- keyboard shortcuts ---------- */
+.foot-link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.foot-link kbd, .set-row kbd { margin-left: 4px; }
+kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; border: 1px solid var(--rule-2); border-bottom-width: 2px; border-radius: 4px; background: var(--sheet); font: 500 .8rem/1.5 var(--mono); text-align: center; color: var(--ink); }
+.keys-dlg { width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--paper, var(--sheet)); color: var(--ink); box-shadow: 0 24px 48px -16px rgba(0,0,0,.35); }
+.keys-dlg::backdrop { background: rgba(10, 20, 40, .45); }
+.dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--rule); }
+.dlg-head h2 { margin: 0; font-size: 1.15rem; }
+.keys-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 4px 24px; padding: 8px 18px; }
+.keys-grid h3 { margin: 10px 0 6px; font-size: 13px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; }
+.keys { margin: 0; } .keys div { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid var(--rule); }
+.keys dt { flex: none; } .keys dd { margin: 0; text-align: right; color: var(--ink-2); }
+.keys-mac { margin: 6px 18px 16px; font-size: 13px; }
+
+/* ---------- text size (Settings) ---------- */
+html[data-text="l"] body { zoom: 1.12; }
+html[data-text="xl"] body { zoom: 1.25; }
+
 /* Code shows the characters the student types: <= stays <=, == stays == (no font ligatures).
    Last in the file because the font shorthand above resets font-variant-ligatures. */
 code, pre, pre *, .mono, .code, .answer-line, textarea.answer { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
