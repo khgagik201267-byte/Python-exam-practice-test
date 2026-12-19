@@ -31,7 +31,7 @@
   }
 
   /* ---------- small building blocks ---------- */
-  const swatch = id => `<span class="swatch s-${id}" aria-hidden="true"></span>`;
+  const swatch = id => `<span class="swatch s-${String(id).replace(/[^a-z0-9-]/gi, '')}" aria-hidden="true"></span>`;
   function crumbs(items) {
     return `<nav class="crumbs" aria-label="Breadcrumb"><ol>${items.map((it, i) => i < items.length - 1 ? `<li><a href="${it[1]}">${esc(it[0])}</a></li>` : `<li aria-current="page">${esc(it[0])}</li>`).join('')}</ol></nav>`;
   }
@@ -1333,7 +1333,7 @@
       else if (k === 'settings' && v && typeof v === 'object') { const s = ACP.settings(); ACP.saveSettings({ name: s.name || v.name || '', subjects: Array.from(new Set((s.subjects || []).concat(v.subjects || []))), group: s.group || v.group || null }); }
       else if (/-wrong$/.test(k) && Array.isArray(v)) ACP.store.set(k, Array.from(new Set((Array.isArray(mine) ? mine : []).concat(v))));
       else if (k === 'plan' && v && typeof v === 'object' && !Array.isArray(v)) ACP.store.set('plan', Object.assign({}, v, mine || {}));
-      else if ((k === 'daily' || /-seen$/.test(k)) && v && typeof v === 'object') { const d = Object.assign({}, mine || {}); Object.keys(v).forEach(day => { d[day] = Math.max(d[day] || 0, +v[day] || 0); }); ACP.store.set('daily', d); }
+      else if ((k === 'daily' || /-seen$/.test(k)) && v && typeof v === 'object') { const d = Object.assign({}, mine || {}); Object.keys(v).forEach(day => { d[day] = Math.max(d[day] || 0, +v[day] || 0); }); ACP.store.set(k, d); }
       else if (k === 'cards' && v && typeof v === 'object') { const c = Object.assign({}, v, mine || {}); Object.keys(v).forEach(id => { if (mine && mine[id] && v[id] && (v[id].t || 0) > (mine[id].t || 0)) c[id] = v[id]; }); ACP.store.set('cards', c); }
       else if (mine == null) ACP.store.set(k, v);
     });
@@ -1421,11 +1421,13 @@
   const avg = l => l.length ? Math.round(l.reduce((a, x) => a + x, 0) / l.length) : null;
   const dayKey = d => new Date(d).toISOString().slice(0, 10);
   function weakOf(attempts, n) {
-    const by = {}; attempts.forEach(a => { if (!a.tp) return; Object.keys(a.tp).forEach(k => { const id = a.subj + '|' + k; const o = by[id] || (by[id] = { subj: a.subj, k, e: 0, m: 0 }); o.e += +a.tp[k][0] || 0; o.m += +a.tp[k][1] || 0; }); });
+    const by = {}; attempts.forEach(a => { if (!a.tp || typeof a.tp !== 'object') return; Object.keys(a.tp).forEach(k => { const v = a.tp[k]; if (!Array.isArray(v)) return; const id = a.subj + '|' + k; const o = by[id] || (by[id] = { subj: a.subj, k, e: 0, m: 0 }); o.e += +v[0] || 0; o.m += +v[1] || 0; }); });
     return Object.values(by).filter(o => o.m >= 4).map(o => Object.assign(o, { p: o.e / o.m })).filter(o => o.p < 0.85).sort((a, b) => a.p - b.p).slice(0, n);
   }
   const topicName = (subj, k) => { const s = ACP.subject(subj); const tp = s && s.topics; return tp && tp[k] ? L(tp[k].name || tp[k]) : k; };
-  function week(daily) { return Array.from({ length: 7 }, (_, j) => { const k = new Date(Date.parse(ACP.today()) - (6 - j) * 864e5).toISOString().slice(0, 10); return { k, n: (daily || {})[k] || 0 }; }); }
+  // a count from a student's synced data: a whole number or 0 (the data is the student's, so never trusted as text)
+  const cnt = v => { const n = Math.floor(+v); return Number.isFinite(n) && n > 0 ? Math.min(n, 99999) : 0; };
+  function week(daily) { return Array.from({ length: 7 }, (_, j) => { const k = new Date(Date.parse(ACP.today()) - (6 - j) * 864e5).toISOString().slice(0, 10); return { k, n: cnt((daily || {})[k]) }; }); }
   const weekHTML = (daily, goal) => `<span class="wk" aria-label="${esc(week(daily).map(d => d.k + ': ' + d.n).join(', '))}">${week(daily).map(d => `<span class="wk-d${d.n >= (goal || 20) ? ' is-met' : d.n ? ' is-some' : ''}" title="${esc(ACP.fmtDate(d.k + 'T12:00:00', true))}: ${d.n}"></span>`).join('')}</span>`;
   function panelGate(c, admin) {
     if (!cloudOn()) { pageNotFound(); return false; }
@@ -1478,7 +1480,7 @@
       const bySub = subs.map(sid => { const l = live.filter(a => a.subj === sid); return `<tr><th scope="row">${swatch(sid)}${esc(subjName(sid))}</th><td class="num">${l.length}</td><td class="num">${l.length ? Math.max.apply(null, l.map(a => a.score)) : '—'}</td><td class="num">${l.length ? avg(l.slice(0, 5).map(a => a.score)) : '—'}</td></tr>`; }).join('');
       const weak = weakOf(at, 6);
       const daily = d.blob && d.blob.daily || {};
-      const days = Array.from({ length: 14 }, (_, j) => { const k = new Date(Date.parse(ACP.today()) - (13 - j) * 864e5).toISOString().slice(0, 10); return { k, n: daily[k] || 0 }; });
+      const days = Array.from({ length: 14 }, (_, j) => { const k = new Date(Date.parse(ACP.today()) - (13 - j) * 864e5).toISOString().slice(0, 10); return { k, n: cnt(daily[k]) }; });
       const mx = Math.max(1, ...days.map(x => x.n));
       main().innerHTML = `<div class="page">
         ${crumbs([[t('navHome'), '#/'], [t('tTitle'), '#/teacher'], [s.name || s.email || '—']])}
@@ -1492,7 +1494,7 @@
   }
   async function pageAdmin() {
     const c = CL(); if (!panelGate(c, true)) return;
-    const head = `${crumbs([[t('navHome'), '#/'], [t('accTitle'), '#/account'], [t('aTitle')]])}<header class="page-head"><h1 tabindex="-1">${esc(t('aTitle'))}</h1><p class="lead">${esc(t('aLead'))}</p></header>`;
+    const head = `${crumbs([[t('navHome'), '#/'], [t('accTitle'), '#/account'], [t('aTitle')]])}<header class="page-head"><h1 tabindex="-1">${esc(t('aTitle'))}</h1><p class="lead">${esc(t('aLead'))}</p><p class="a-warn" role="note">${esc(t('aWarn'))}</p></header>`;
     main().innerHTML = `<div class="page">${head}<p class="muted" role="status">${esc(t('accLoading'))}</p></div>`;
     const myHash = location.hash;
     try {

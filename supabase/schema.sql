@@ -77,7 +77,7 @@ create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
   insert into public.profiles (id, email, name)
-  values (new.id, new.email, coalesce(new.raw_user_meta_data ->> 'name', new.raw_user_meta_data ->> 'full_name', ''))
+  values (new.id, new.email, left(btrim(coalesce(new.raw_user_meta_data ->> 'name', new.raw_user_meta_data ->> 'full_name', '')), 100))
   on conflict (id) do nothing;
   return new;
 end;
@@ -96,6 +96,7 @@ begin
   end if;
   new.id := old.id;
   new.email := old.email;
+  new.created_at := old.created_at;
   return new;
 end;
 $$;
@@ -109,6 +110,8 @@ language plpgsql as $$
 begin
   new.deleted_by_student := old.deleted_by_student or new.deleted_by_student;
   new.user_id := old.user_id;
+  new.subj := old.subj;
+  new.start := old.start;
   new.updated_at := now();
   return new;
 end;
@@ -116,6 +119,35 @@ $$;
 drop trigger if exists guard_attempt on public.attempts;
 create trigger guard_attempt before update on public.attempts
   for each row execute function public.guard_attempt();
+
+-- one account cannot fill the free database: at most 20 000 stored results each
+-- (the site keeps 60 per subject on the device, so a real student stays far below)
+create or replace function public.limit_attempts() returns trigger
+language plpgsql as $$
+begin
+  if (select count(*) from public.attempts where user_id = new.user_id) >= 20000 then
+    raise exception 'too many results stored for this account';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists limit_attempts on public.attempts;
+create trigger limit_attempts before insert on public.attempts
+  for each row execute function public.limit_attempts();
+
+-- ---------- size and shape limits (what the site sends always fits; anything else is refused) ----------
+alter table public.profiles drop constraint if exists profiles_sizes;
+alter table public.profiles add constraint profiles_sizes check (
+  char_length(name) <= 100 and (grp is null or grp ~ '^[A-Za-z0-9 ._-]{1,40}$')) not valid;
+alter table public.teacher_groups drop constraint if exists teacher_groups_sizes;
+alter table public.teacher_groups add constraint teacher_groups_sizes check (grp ~ '^[A-Za-z0-9 ._-]{1,40}$') not valid;
+alter table public.attempts drop constraint if exists attempts_sizes;
+alter table public.attempts add constraint attempts_sizes check (
+  subj ~ '^[a-z0-9_-]{1,30}$' and char_length(key) <= 60 and char_length(coalesce(label, '')) <= 200
+  and char_length(coalesce(mode, '')) <= 20 and score between 0 and 1000 and pending between 0 and 1000
+  and (secs is null or secs between 0 and 864000) and (tp is null or pg_column_size(tp) <= 20000)) not valid;
+alter table public.progress_blobs drop constraint if exists progress_blobs_size;
+alter table public.progress_blobs add constraint progress_blobs_size check (pg_column_size(data) <= 2000000) not valid;
 
 -- ---------- row level security ----------
 alter table public.profiles enable row level security;
@@ -126,6 +158,7 @@ alter table public.progress_blobs enable row level security;
 -- the site reaches these tables only as a signed-in user; the policies below decide which rows
 -- (explicit, because new projects can be set not to grant API access to new tables)
 grant usage on schema public to anon, authenticated;
+revoke all on public.profiles, public.teacher_groups, public.attempts, public.progress_blobs from anon;
 grant select, insert, update, delete on public.profiles, public.teacher_groups, public.attempts, public.progress_blobs to authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 grant execute on function public.is_admin(), public.teaches(uuid) to authenticated;
