@@ -161,7 +161,7 @@
     }
     return false;
   }
-// this is developed by Gagik Jhachatryan CS10-C ACT College 2026 All rights are saved to the author. The code is free to use for educational purposes, but please give credit to the author.
+// this is developed by Gagik Khachatryan CS10-C ACT College 2026 All rights are saved to the author. The code is free to use for educational purposes, but please give credit to the author.
   /* Exact-looking form of a number: 12, 11.5, 2\sqrt{5}, \frac{9\sqrt{41}}{2}; otherwise ≈ 2 decimals. */
   function nice(v) {
     if (Math.abs(v - Math.round(v)) < 1e-9) return String(Math.round(v));
